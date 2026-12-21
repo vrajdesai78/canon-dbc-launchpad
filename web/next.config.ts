@@ -1,0 +1,26 @@
+import type { NextConfig } from "next"
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
+import { createRequire } from "node:module"
+
+// Kit 0.2.6 ignores env in registerMwa. Its default selector prefers
+// mainnet. Build a Devnet-only copy without editing installed dependencies.
+const loadPackage = createRequire(import.meta.url)
+const entry = loadPackage.resolve("@jup-ag/wallet-adapter")
+let kit = readFileSync(entry, "utf8")
+function replaceOnce(before: string, after: string) {
+  if (kit.split(before).length !== 2)
+    throw Error(
+      "Review Jupiter Devnet restrictions before upgrading the wallet kit."
+    )
+  kit = kit.replace(before, after)
+}
+replaceOnce(
+  "chains: ['solana:mainnet', 'solana:devnet']",
+  "chains: ['solana:devnet']"
+)
+const output = "build/jupiter-devnet.js"
+mkdirSync("build", { recursive: true })
+if (!existsSync(output) || readFileSync(output, "utf8") !== kit)
+  writeFileSync(output, kit)
+const nextConfig: NextConfig = { devIndicators: false }
+export default nextConfig

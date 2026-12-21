@@ -1,0 +1,122 @@
+import { cache } from "react"
+export type Project = {
+  stats?: {
+    price: string
+    estimatedMarketCap: string
+    fdv: string
+    supply: string
+    estimatedFloat: string
+    baseReserve: string
+    quoteReserve: string
+    liquidity: string
+    pool: string
+    slot: string
+  }
+  quoteMint: string
+  quoteSymbol?: string
+  builderUnclaimedUnits?: string
+  artistUnclaimedUnits?: string
+  quoteReserveUnits?: string
+  thresholdUnits?: string
+  network: string
+  preset: string
+  pool: string
+  mint: string
+  config: string
+  builder: string
+  artist: string
+  leftoverReceiver: string
+  name: string
+  symbol: string
+  uri: string
+  mintAccountsSlot: string
+  supplyBaseUnits: string
+  decimals: number
+  quoteReserveLamports: string
+  thresholdLamports: string
+  builderTradingSharePercent: number
+  artistTradingSharePercent: number
+  builderLockedPercentConfigured: number
+  artistLockedPercentConfigured: number
+  builderUnclaimedLamports: string
+  artistUnclaimedLamports: string
+  protocolUnclaimedLamports: string
+  lifetimeDistributableLamports: string
+  status: string
+  approval: string
+  positionLocks: string
+}
+
+export type Catalog = {
+  staleAt?: number
+  network: string
+  projects: Project[]
+  unread: { mint: string; error: string }[]
+}
+
+export function statusLabel(status: string) {
+  if (status === "graduated") return "Graduated"
+  if (status === "awaiting-migration") return "Threshold met"
+  if (status === "active") return "Curve open"
+  return "Status unknown"
+}
+
+export function wholeAndFraction(raw: string, scale: bigint) {
+  const value = BigInt(raw)
+  const whole = value / scale
+  const fraction = value % scale
+  if (fraction === BigInt(0)) return whole.toString()
+  const width = scale.toString().length - 1
+  const digits = fraction.toString().padStart(width, "0").replace(/0+$/, "")
+  return `${whole.toString()}.${digits}`
+}
+
+export function sol(lamports: string) {
+  return wholeAndFraction(lamports, BigInt("1000000000"))
+}
+
+export function tokens(baseUnits: string, decimals: number) {
+  return wholeAndFraction(baseUnits, BigInt(10) ** BigInt(decimals))
+}
+
+let snapshot: { data: Catalog; at: number } | undefined
+function fallback() {
+  if (snapshot && Date.now() - snapshot.at < 300000)
+    return { ...snapshot.data, staleAt: snapshot.at }
+  return null
+}
+export const loadCatalog = cache(
+  async function loadCatalog(): Promise<Catalog | null> {
+    const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+    try {
+      const response = await fetch(`${base}/v1/projects`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(21000),
+      })
+      if (!response.ok) return fallback()
+      const body = (await response.json()) as Catalog
+      if (
+        body.network !== "devnet" ||
+        !Array.isArray(body.projects) ||
+        !Array.isArray(body.unread)
+      )
+        return null
+      if (!body.projects.length && body.unread.length) return fallback()
+      if (!body.unread.length) snapshot = { data: body, at: Date.now() }
+      else if (snapshot && Date.now() - snapshot.at < 300000) {
+        const missing = new Set(body.unread.map((m) => m.mint))
+        return {
+          ...body,
+          projects: [
+            ...body.projects,
+            ...snapshot.data.projects.filter((p) => missing.has(p.mint)),
+          ],
+          staleAt: snapshot.at,
+        }
+      }
+      return body
+    } catch {
+      return fallback()
+    }
+  }
+)

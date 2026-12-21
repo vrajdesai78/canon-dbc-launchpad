@@ -1,0 +1,48 @@
+[
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR",
+    "config": "2RqChhE2d55g81cUvtgizyhxnBDSLzqxP9Y4NyKoEuqk",
+    "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR",
+    "config": "4pr5284fdWHVF5c16px1d9hZ2Y4onhq51QmqTzEa5AQq",
+    "mint": "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+    "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+    "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "9JEv4Vdg2r56nQacnSYpj8fx9PTXFF8SmfiB551T8NxT",
+    "mint": "E8p2wdtoyErv6io1G1GqH6nQ2rJ3ShJgReEcJqFbLjhm",
+    "quoteMint": "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF",
+    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "9r3J3tW8RKFRyk7r7Pdtqz4rEAfoowtbWogGLMESoE2v",
+    "mint": "BRK6kPXpS4sMuxQZM3YXhVAnN4U59uNN2DPhqjxxwknT",
+    "quoteMint": "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "D78FLCajxaNxo5ScuBp2kzTETm4E7ZkuBwWgMLZfrYA2",
+    "mint": "938TWntug5KqmCXnikzTXpcHF8MLgbQ8kU43YPsNZr8m",
+    "quoteMint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+  }
+]

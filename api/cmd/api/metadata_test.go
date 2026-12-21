@@ -1,0 +1,69 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"image"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestMetadata(t *testing.T) {
+	for _, origin := range []string{"", "https://canon.example"} {
+		dir := t.TempDir()
+		mux := http.NewServeMux()
+		metadataRoutes(mux, dir, origin)
+		var picture bytes.Buffer
+		if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 64, 64))); err != nil {
+			t.Fatal(err)
+		}
+		draft := tokenInput{Name: "Paper Kite", Symbol: "KITE", Image: picture.Bytes(), Description: "A paper kite.", Website: "https://example.org"}
+		upload := func(status int) string {
+			data, _ := json.Marshal(draft)
+			req := httptest.NewRequest("POST", "/v1/metadata", bytes.NewReader(data))
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, req)
+			if w.Code != status {
+				t.Fatalf("status %d: %s", w.Code, w.Body)
+			}
+			var result struct{ URI string }
+			json.Unmarshal(w.Body.Bytes(), &result)
+			return result.URI
+		}
+		uri := upload(200)
+		if uri == "" || uri != upload(200) {
+			t.Fatal("not stable")
+		}
+		prefix := "ipfs://"
+		if origin != "" {
+			prefix = origin + "/api/assets/"
+		}
+		read := func(uri, kind string) []byte {
+			id := strings.TrimPrefix(uri, prefix)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, httptest.NewRequest("GET", "/v1/assets/"+id, nil))
+			if w.Code != 200 || w.Header().Get("Content-Type") != kind || contentID(w.Body.Bytes()) != id {
+				t.Fatal("bad asset", uri, w.Code)
+			}
+			return w.Body.Bytes()
+		}
+		var doc tokenDocument
+		if json.Unmarshal(read(uri, "application/json"), &doc) != nil || doc.Symbol != "KITE" || doc.Extensions["website"] != draft.Website {
+			t.Fatal(doc)
+		}
+		read(doc.Image, "image/jpeg")
+		draft.Name = "Other"
+		if upload(200) == uri {
+			t.Fatal("changed content reused URI")
+		}
+		draft.Website = "javascript:alert(1)"
+		upload(422)
+		draft.Website = ""
+		draft.Image = []byte("invalid")
+		upload(422)
+	}
+}

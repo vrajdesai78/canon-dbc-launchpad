@@ -1,0 +1,71 @@
+import type { Metadata } from "next"
+import {
+  Schibsted_Grotesk,
+  Source_Code_Pro,
+  Source_Serif_4,
+} from "next/font/google"
+
+import "./globals.css"
+import { WalletProvider } from "@/components/wallet"
+import { SiteHeader } from "@/components/site-header"
+import { ThemeProvider } from "@/components/theme-provider"
+import { cn } from "@/lib/utils"
+
+const sans = Schibsted_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-sans",
+})
+
+const serif = Source_Serif_4({
+  subsets: ["latin"],
+  variable: "--font-serif",
+})
+
+const mono = Source_Code_Pro({
+  subsets: ["latin"],
+  variable: "--font-mono",
+})
+
+export const metadata: Metadata = {
+  title: {
+    default: "Canon",
+    template: "%s · Canon",
+  },
+  description: "Launch and trade tokens paired with existing currencies.",
+}
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <html
+      lang="en"
+      className={cn(
+        "dark antialiased",
+        sans.variable,
+        serif.variable,
+        mono.variable
+      )}
+      suppressHydrationWarning
+    >
+      <body>
+        <ThemeProvider>
+          <a
+            href="#content"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:bg-foreground focus:px-3 focus:py-2 focus:text-background"
+          >
+            Skip to content
+          </a>
+          <WalletProvider>
+            <SiteHeader />
+            <main id="content" className="shell content">
+              {children}
+            </main>
+          </WalletProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  )
+}

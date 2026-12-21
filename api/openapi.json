@@ -1,0 +1,1954 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Canon Devnet HTTP API",
+    "version": "1.2.0",
+    "description": "Loopback Go API. Amounts, slots and heights use decimal strings. Request bodies are limited to 4096 bytes except for the 2 MiB metadata upload. Send public keys only. The API never signs or broadcasts transactions. See docs/api.md for the Studio signing format."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Check process liveness",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "network": "devnet",
+                  "preset": "canon-v1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "Read catalog markets and unread mints",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Catalog unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio": {
+      "get": {
+        "operationId": "listStudio",
+        "summary": "Read the public signed journal",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Journal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "publishStudio",
+        "summary": "Append one signed message and return the complete journal",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Journal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service or upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/launch/config": {
+      "post": {
+        "operationId": "buildConfig",
+        "summary": "Build unsigned configuration",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deployment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/launch/pool": {
+      "post": {
+        "operationId": "buildPool",
+        "summary": "Build unsigned pool using confirmed configuration",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deployment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePool"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/launch/inspect": {
+      "post": {
+        "operationId": "inspectMarket",
+        "summary": "Check preset, mint, vaults, metadata and approval",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                },
+                "example": {
+                  "approval": "unchecked",
+                  "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                  "artistLockedPercentConfigured": 20,
+                  "artistTradingSharePercent": 20,
+                  "artistUnclaimedLamports": "145617",
+                  "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                  "builderLockedPercentConfigured": 80,
+                  "builderTradingSharePercent": 80,
+                  "builderUnclaimedLamports": "582465",
+                  "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                  "decimals": 6,
+                  "leftoverReceiver": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                  "lifetimeDistributableLamports": "808082",
+                  "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5",
+                  "mintAccountsSlot": "534685652",
+                  "name": "Canon Devnet Trial",
+                  "network": "devnet",
+                  "pool": "GXsJeuV2xps7MBdr9ee5wGGqbiyzAaAwwDe6oAcutpjT",
+                  "positionLocks": "unverified",
+                  "preset": "canon-v1",
+                  "protocolUnclaimedLamports": "202020",
+                  "quoteReserveLamports": "100000000",
+                  "status": "graduated",
+                  "supplyBaseUnits": "100000000000",
+                  "symbol": "CANON",
+                  "thresholdLamports": "100000000",
+                  "uri": ""
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              },
+              "example": {
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                "migration": "42oQKDiVyUHEaERbTfGPkoMTM5oFahhKzUukMrWK8zpfGZV8RaBEPDMTwCs6q2qFGrijpDGcgwYFywvSLQfr43UR",
+                "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/launch/locks": {
+      "post": {
+        "operationId": "verifyLocks",
+        "summary": "Verify finalized DAMM v2 position ownership and permanent liquidity",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Locks"
+                },
+                "example": {
+                  "pool": "26XmjKztwkTUHeicEjSeixahjTepxbB4NsMQQ85emYyw",
+                  "migrationSlot": "534458556",
+                  "slot": "534685655",
+                  "totalLiquidity": "29108529724041892683391270390",
+                  "builder": {
+                    "position": "6D9HJn6Jo92RWVPzJ4z2w7iXmj1TYGNWf9cZjbBhgMgy",
+                    "nftMint": "FAhEBn5JtVUF9QqWJTT5ApyvjUGTsEk2iafuqTSZVPhB",
+                    "nftAccount": "4w1Z8RhFJrRTa15mKrbbrtVoZTT6RRitrnsZKNahQdpp",
+                    "owner": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "permanent": "23286823779233514146713016312",
+                    "unlocked": "0",
+                    "vested": "0"
+                  },
+                  "artist": {
+                    "position": "AdKzCeVmLbq5mDXixRTY4GbsqLpgbfKhM5xr7RohsEp1",
+                    "nftMint": "2BsPQXWZqrdvNVvo9shj89Vpd6mGF6fsWLwiSNbwtjdU",
+                    "nftAccount": "Cq8gBCapas9xU4ecYXMGKgzncmfqiStz89tdpSrQNsvH",
+                    "owner": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                    "permanent": "5821705944808378536678254078",
+                    "unlocked": "0",
+                    "vested": "0"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyLocks"
+              },
+              "example": {
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                "migration": "42oQKDiVyUHEaERbTfGPkoMTM5oFahhKzUukMrWK8zpfGZV8RaBEPDMTwCs6q2qFGrijpDGcgwYFywvSLQfr43UR",
+                "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/quote": {
+      "post": {
+        "operationId": "quote",
+        "summary": "Simulate a wallet-specific order. DAMM requires migration and exactOut on DAMM requires budget",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                },
+                "example": {
+                  "expiresAt": "2026-12-19T06:06:27.586585Z",
+                  "quote": {
+                    "network": "devnet",
+                    "venue": "dbc",
+                    "pool": "6J1gtPkcCiLa2YWPKga3aLU4oGFCSck3quJ2gEXNH7Ka",
+                    "wallet": "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq",
+                    "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "side": "buy",
+                    "mode": "exactIn",
+                    "amountIn": "1000000",
+                    "amountOut": "1542037678",
+                    "minimumAmountOut": "1534327489",
+                    "distributableFeeLamports": "8000",
+                    "protocolFeeLamports": "2000",
+                    "networkFeeLamports": "5000",
+                    "ataRentLamports": "0",
+                    "slot": "534685669"
+                  },
+                  "quoteId": "8e7576a84bf0c40f41563df39f7386a1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quote cache full",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service or upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              },
+              "example": {
+                "amount": "1000000",
+                "migration": "",
+                "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                "side": "buy",
+                "wallet": "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/buy": {
+      "post": {
+        "operationId": "buy",
+        "summary": "Recheck the cached buy and return the unsigned transaction",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prepared"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quote missing, expired, mismatched or changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Build"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sell": {
+      "post": {
+        "operationId": "sell",
+        "summary": "Recheck the cached sell and return the unsigned transaction",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prepared"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Quote missing, expired, mismatched or changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Build"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/fees/claim": {
+      "post": {
+        "operationId": "claimFees",
+        "summary": "Build a claim for one role and source. DAMM requires migration",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prepared"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service or upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Claim"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/metadata": {
+      "post": {
+        "operationId": "createMetadata",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Content addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request or over 2 MiB"
+          },
+          "415": {
+            "description": "Expected JSON"
+          },
+          "422": {
+            "description": "Invalid token data or image"
+          },
+          "503": {
+            "description": "Storage unavailable"
+          }
+        }
+      }
+    },
+    "/v1/assets/{cid}": {
+      "get": {
+        "operationId": "getAsset",
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^bafkrei[a-z2-7]{52}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable asset",
+            "content": {
+              "image/jpeg": {},
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset unavailable"
+          }
+        }
+      }
+    },
+    "/v1/launch/list": {
+      "post": {
+        "operationId": "listParent",
+        "summary": "Persist a verified parent market. Pass the launch keys and quoteMint.",
+        "responses": {
+          "200": {
+            "description": "Idempotent listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mint"
+                  ],
+                  "properties": {
+                    "mint": {
+                      "$ref": "#/components/schemas/PublicKey"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              },
+              "example": {
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                "migration": "42oQKDiVyUHEaERbTfGPkoMTM5oFahhKzUukMrWK8zpfGZV8RaBEPDMTwCs6q2qFGrijpDGcgwYFywvSLQfr43UR",
+                "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/history/{mint}": {
+      "get": {
+        "operationId": "recentTrades",
+        "summary": "Finalized net swaps from at most twelve recent signatures per venue",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PublicKey"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent swaps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PublicKey": {
+        "type": "string",
+        "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+        "description": "Base58 Solana public key, 32 bytes after decoding."
+      },
+      "Signature": {
+        "type": "string",
+        "pattern": "^[1-9A-HJ-NP-Za-km-z]{64,88}$",
+        "description": "Base58 signature, 64 bytes after decoding."
+      },
+      "Units": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$"
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unverified"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "canon-v1"
+            ]
+          }
+        },
+        "required": [
+          "network",
+          "preset"
+        ]
+      },
+      "Launch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "builder": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+          },
+          "config": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "name": {
+            "type": "string",
+            "description": "Pool name, 1–32 UTF-8 bytes."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Pool symbol, 1–10 UTF-8 bytes."
+          },
+          "uri": {
+            "type": "string",
+            "description": "Metadata URI, up to 200 UTF-8 bytes."
+          },
+          "migration": {
+            "$ref": "#/components/schemas/Signature"
+          },
+          "quoteMint": {
+            "enum": [
+              "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A",
+              "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+              "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD",
+              "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+            ],
+            "description": "Supported parent preset. Omit for legacy native pairs."
+          }
+        },
+        "required": [
+          "builder",
+          "artist",
+          "config",
+          "mint"
+        ]
+      },
+      "CreatePool": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "builder": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+          },
+          "config": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "name": {
+            "type": "string",
+            "description": "Pool name, 1–32 UTF-8 bytes."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Pool symbol, 1–10 UTF-8 bytes."
+          },
+          "uri": {
+            "type": "string",
+            "description": "Metadata URI, up to 200 UTF-8 bytes."
+          },
+          "migration": {
+            "$ref": "#/components/schemas/Signature"
+          },
+          "quoteMint": {
+            "enum": [
+              "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A",
+              "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+              "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD",
+              "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+            ],
+            "description": "Supported parent preset. Omit for legacy native pairs."
+          }
+        },
+        "required": [
+          "builder",
+          "artist",
+          "config",
+          "mint",
+          "name",
+          "symbol"
+        ]
+      },
+      "VerifyLocks": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "builder": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+          },
+          "config": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "name": {
+            "type": "string",
+            "description": "Pool name, 1–32 UTF-8 bytes."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Pool symbol, 1–10 UTF-8 bytes."
+          },
+          "uri": {
+            "type": "string",
+            "description": "Metadata URI, up to 200 UTF-8 bytes."
+          },
+          "migration": {
+            "$ref": "#/components/schemas/Signature"
+          },
+          "quoteMint": {
+            "enum": [
+              "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A",
+              "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+              "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD",
+              "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+            ],
+            "description": "Supported parent preset. Omit for legacy native pairs."
+          }
+        },
+        "required": [
+          "builder",
+          "artist",
+          "config",
+          "mint",
+          "migration"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "builder": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "config": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "canon-v1",
+              "parent-v1"
+            ]
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "leftoverReceiver": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "mintAccountsSlot": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "supplyBaseUnits": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "quoteReserveLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "thresholdLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "builderTradingSharePercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "artistTradingSharePercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "builderLockedPercentConfigured": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "artistLockedPercentConfigured": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "builderUnclaimedLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "artistUnclaimedLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "protocolUnclaimedLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "lifetimeDistributableLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "awaiting-migration",
+              "graduated"
+            ]
+          },
+          "approval": {
+            "type": "string",
+            "enum": [
+              "unchecked",
+              "approved",
+              "independent"
+            ]
+          },
+          "positionLocks": {
+            "type": "string",
+            "enum": [
+              "unverified"
+            ]
+          },
+          "quoteMint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "quoteReserveUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "thresholdUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "builderUnclaimedUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "artistUnclaimedUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "protocolUnclaimedUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "lifetimeDistributableUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "quoteSymbol": {
+            "enum": [
+              "TIDE",
+              "NOTES",
+              "PROOF",
+              "CANON"
+            ]
+          },
+          "quoteDecimals": {
+            "const": 6
+          },
+          "treasury": {
+            "const": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+          },
+          "burnPercentOfTreasury": {
+            "const": 50
+          },
+          "stats": {
+            "$ref": "#/components/schemas/MarketStats"
+          }
+        },
+        "required": [
+          "builder",
+          "artist",
+          "config",
+          "mint",
+          "network",
+          "preset",
+          "pool",
+          "leftoverReceiver",
+          "name",
+          "symbol",
+          "uri",
+          "mintAccountsSlot",
+          "supplyBaseUnits",
+          "decimals",
+          "builderTradingSharePercent",
+          "artistTradingSharePercent",
+          "builderLockedPercentConfigured",
+          "artistLockedPercentConfigured",
+          "status",
+          "approval",
+          "positionLocks",
+          "quoteMint"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "quoteReserveLamports",
+              "thresholdLamports",
+              "builderUnclaimedLamports",
+              "artistUnclaimedLamports",
+              "protocolUnclaimedLamports",
+              "lifetimeDistributableLamports"
+            ]
+          },
+          {
+            "required": [
+              "quoteReserveUnits",
+              "thresholdUnits",
+              "builderUnclaimedUnits",
+              "artistUnclaimedUnits",
+              "protocolUnclaimedUnits",
+              "lifetimeDistributableUnits"
+            ]
+          }
+        ]
+      },
+      "Catalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          },
+          "unread": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mint": {
+                  "$ref": "#/components/schemas/PublicKey"
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mint",
+                "error"
+              ]
+            }
+          }
+        },
+        "required": [
+          "network",
+          "projects",
+          "unread"
+        ]
+      },
+      "Position": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "nftMint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "nftAccount": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "permanent": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "unlocked": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "vested": {
+            "$ref": "#/components/schemas/Units"
+          }
+        },
+        "required": [
+          "position",
+          "nftMint",
+          "nftAccount",
+          "owner",
+          "permanent",
+          "unlocked",
+          "vested"
+        ]
+      },
+      "Locks": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pool": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "migrationSlot": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "totalLiquidity": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "builder": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "artist": {
+            "$ref": "#/components/schemas/Position"
+          }
+        },
+        "required": [
+          "pool",
+          "migrationSlot",
+          "slot",
+          "totalLiquidity",
+          "builder",
+          "artist"
+        ]
+      },
+      "Submission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Exact signed message including prefix and canonical pretty-printed note. See docs/api.md."
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Signature"
+          }
+        },
+        "required": [
+          "message",
+          "signature"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "message": {
+            "type": "string",
+            "description": "Exact signed message including prefix and canonical pretty-printed note. See docs/api.md."
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Signature"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "signature"
+        ]
+      },
+      "Journal": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Entry"
+        }
+      },
+      "StudioNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "original",
+              "proposal",
+              "approve",
+              "decline",
+              "bind"
+            ]
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "config": {
+            "type": "string"
+          },
+          "mint": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "wallet",
+          "parent",
+          "title",
+          "details",
+          "url",
+          "symbol",
+          "config",
+          "mint",
+          "deadline"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "description": "Positive base units, at most 18446744073709551615."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "exactIn",
+              "exactOut",
+              "partialFill"
+            ],
+            "default": "exactIn"
+          },
+          "budget": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "description": "Positive base units, at most 18446744073709551615."
+          },
+          "slippageBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 50
+          },
+          "migration": {
+            "type": "string",
+            "description": "Finalized migration signature for DAMM. Omit or leave empty on DBC."
+          }
+        },
+        "required": [
+          "mint",
+          "wallet",
+          "side",
+          "amount"
+        ]
+      },
+      "Claim": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "builder",
+              "treasury"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "dbc",
+              "damm"
+            ]
+          },
+          "migration": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "wallet",
+          "role",
+          "source"
+        ]
+      },
+      "Build": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "wallet": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "quoteId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "wallet",
+          "quoteId"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "venue": {
+            "type": "string",
+            "enum": [
+              "dbc",
+              "damm"
+            ]
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "claim"
+            ]
+          },
+          "amountIn": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "amountOut": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "distributableFeeLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "protocolFeeLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "networkFeeLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "ataRentLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "exactIn",
+              "exactOut",
+              "partialFill"
+            ]
+          },
+          "minimumAmountOut": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "maximumAmountIn": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "quoteMint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "distributableFeeUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "protocolFeeUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "burnUnits": {
+            "type": "string",
+            "description": "Amount burned from gross amountOut in the same treasury transaction."
+          }
+        },
+        "required": [
+          "network",
+          "venue",
+          "pool",
+          "wallet",
+          "mint",
+          "side",
+          "amountIn",
+          "amountOut",
+          "networkFeeLamports",
+          "ataRentLamports",
+          "slot",
+          "quoteMint"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "distributableFeeLamports",
+              "protocolFeeLamports"
+            ]
+          },
+          {
+            "required": [
+              "distributableFeeUnits",
+              "protocolFeeUnits"
+            ]
+          }
+        ]
+      },
+      "Quote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Preview"
+          }
+        },
+        "required": [
+          "quoteId",
+          "expiresAt",
+          "quote"
+        ]
+      },
+      "Deployment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "unsignedTransaction": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKey"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "lastValidBlockHeight": {
+            "$ref": "#/components/schemas/Units"
+          }
+        },
+        "required": [
+          "network",
+          "unsignedTransaction",
+          "signers",
+          "lastValidBlockHeight"
+        ]
+      },
+      "Prepared": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quote": {
+            "$ref": "#/components/schemas/Preview"
+          },
+          "unsignedTransaction": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicKey"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "lastValidBlockHeight": {
+            "$ref": "#/components/schemas/Units"
+          }
+        },
+        "required": [
+          "quote",
+          "unsignedTransaction",
+          "signers",
+          "lastValidBlockHeight"
+        ]
+      },
+      "MetadataInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "symbol",
+          "image"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,10}$"
+          },
+          "image": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "description": "Square JPEG or PNG up to 1024 pixels per side."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2400
+          },
+          "twitter": {
+            "type": "string",
+            "pattern": "^(https://.*)?$",
+            "maxLength": 300
+          },
+          "telegram": {
+            "type": "string",
+            "pattern": "^(https://.*)?$",
+            "maxLength": 300
+          },
+          "website": {
+            "type": "string",
+            "pattern": "^(https://.*)?$",
+            "maxLength": 300
+          }
+        }
+      },
+      "MetadataResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uri",
+          "image",
+          "localOnly"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "localOnly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MarketStats": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "string"
+          },
+          "estimatedMarketCap": {
+            "type": "string"
+          },
+          "fdv": {
+            "type": "string"
+          },
+          "supply": {
+            "type": "string"
+          },
+          "estimatedFloat": {
+            "type": "string"
+          },
+          "baseReserve": {
+            "type": "string"
+          },
+          "quoteReserve": {
+            "type": "string"
+          },
+          "liquidity": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PublicKey"
+          }
+        },
+        "required": [
+          "price",
+          "estimatedMarketCap",
+          "fdv",
+          "supply",
+          "estimatedFloat",
+          "baseReserve",
+          "quoteReserve",
+          "liquidity",
+          "slot",
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "Fill": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Signature"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "venue": {
+            "enum": [
+              "dbc",
+              "damm"
+            ]
+          },
+          "estimatedMarketCap": {
+            "type": "string",
+            "description": "Execution price times post-trade circulating estimate. After graduation uses original issuance."
+          }
+        },
+        "required": [
+          "price",
+          "base",
+          "quote",
+          "signature",
+          "payer",
+          "at",
+          "side",
+          "venue"
+        ],
+        "additionalProperties": false
+      },
+      "History": {
+        "type": "object",
+        "properties": {
+          "fills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fill"
+            }
+          },
+          "complete24h": {
+            "type": "boolean"
+          },
+          "asOf": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fills",
+          "complete24h",
+          "asOf"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
