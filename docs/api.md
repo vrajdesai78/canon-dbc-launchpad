@@ -268,6 +268,11 @@ standard 1,000-token target. Older targets need `-execute MINT1,MINT2`.
 Without either flag it never signs. `-max-spend` caps the lamports one process
 may spend, 0.1 SOL by default. A BMAS simulation cost 0.01204 SOL.
 
+The keeper follows listed pools over a websocket and checks a market as soon as it
+changes, so a filled curve does not wait for the next scan. The scan still runs
+after every 20 seconds of rest and covers anything the socket misses. Both use the
+same selection, spending cap and receipts. `-once` does not open a socket.
+
 | Variable | Use |
 | --- | --- |
 | CANON_KEEPER_KEYPAIR | Path to a dedicated Devnet keypair, or its JSON array as a host secret |

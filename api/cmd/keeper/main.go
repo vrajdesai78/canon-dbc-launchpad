@@ -141,6 +141,11 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 		}
 		slog.Info("keeper signing enabled", "payer", k.payer.PublicKey().String(), "auto", k.auto, "maxSpendLamports", k.budget)
 	}
+	live := make(waker, 64)
+	if !once {
+		go live.follow(ctx, s, os.Getenv("SOLANA_RPC_URL"))
+	}
+	check := func(mint solana.PublicKey) { k.changed(ctx, mint) }
 	for {
 		rows, failed := []launch.Market{}, false
 		if rows, err = markets(ctx, s, os.Getenv("CANON_API_URL")); err != nil {
@@ -174,10 +179,8 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 				failed = true
 			}
 			slog.Info("migration", "mint", m.Mint.String(), "state", state)
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Second):
+			if err := live.wait(ctx, scanGap, check); err != nil {
+				return err
 			}
 		}
 		if once {
@@ -186,10 +189,8 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 			}
 			return nil
 		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(20 * time.Second):
+		if err := live.wait(ctx, scanEvery, check); err != nil {
+			return err
 		}
 	}
 }
