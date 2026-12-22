@@ -106,6 +106,27 @@ func TestCapacity(t *testing.T) {
 	exercise(t, mux, "/v1/metadata", "invalid", 503, nil)
 }
 
+func TestListenAddr(t *testing.T) {
+	t.Setenv("PORT", "")
+	addr, err := listenAddr()
+	require(t, err)
+	if addr != "127.0.0.1:8080" {
+		t.Fatal(addr)
+	}
+	t.Setenv("PORT", "8080")
+	addr, err = listenAddr()
+	require(t, err)
+	if addr != "0.0.0.0:8080" {
+		t.Fatal(addr)
+	}
+	for _, port := range []string{"0", "65536", "08", "http", "+8080"} {
+		t.Setenv("PORT", port)
+		if _, err := listenAddr(); err == nil {
+			t.Fatal(port)
+		}
+	}
+}
+
 func TestDrain(t *testing.T) {
 	for _, force := range []bool{false, true} {
 		l, e := net.Listen("tcp", "127.0.0.1:0")

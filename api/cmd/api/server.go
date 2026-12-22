@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -39,6 +41,20 @@ func serve(ctx context.Context, s *http.Server, l net.Listener, timeout time.Dur
 	return errors.Join(err, shutdown)
 }
 
+// listenAddr keeps local runs on loopback. A platform that sets PORT, such as
+// Railway, needs the process to accept connections on every interface.
+func listenAddr() (string, error) {
+	port := strings.TrimSpace(os.Getenv("PORT"))
+	if port == "" {
+		return "127.0.0.1:8080", nil
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port {
+		return "", errors.New("invalid PORT")
+	}
+	return net.JoinHostPort("0.0.0.0", port), nil
+}
+
 func run(ctx context.Context) error {
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
 	s, err := launch.Open(startup, os.Getenv("SOLANA_RPC_URL"))
@@ -58,7 +74,11 @@ func run(ctx context.Context) error {
 			return errors.New("invalid shutdown timeout")
 		}
 	}
-	l, err := net.Listen("tcp", "127.0.0.1:8080")
+	addr, err := listenAddr()
+	if err != nil {
+		return err
+	}
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}

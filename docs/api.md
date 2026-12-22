@@ -29,7 +29,7 @@ The browser updates visible quotes every five seconds and stops on review. Walle
 
 ## Process limits
 
-The Go listener binds to loopback. POSTs share a fixed minute window per direct peer (CANON_POST_RATE_LIMIT, default 30) and CANON_MAX_IN_FLIGHT_POSTS (default 8). A 429 includes Retry-After in seconds. The Next.js proxy shares one bucket across users. Forwarded headers do not change peer identity. These limits are per process. CANON_SHUTDOWN_TIMEOUT accepts a Go duration (default 25s). Logs include method, route template, status, elapsed time and category.
+The Go listener binds to `127.0.0.1:8080` unless `PORT` is set. With `PORT`, it listens on `0.0.0.0` and that port so a host proxy can reach the process. POSTs share a fixed minute window per direct peer (CANON_POST_RATE_LIMIT, default 30) and CANON_MAX_IN_FLIGHT_POSTS (default 8). A 429 includes Retry-After in seconds. The Next.js proxy shares one bucket across users. Forwarded headers do not change peer identity. These limits are per process. CANON_SHUTDOWN_TIMEOUT accepts a Go duration (default 25s). Logs include method, route template, status, elapsed time and category.
 
 ## Market data
 
@@ -52,7 +52,7 @@ export SOLANA_RPC_URL=https://api.devnet.solana.com
 go run ./cmd/api
 ```
 
-The server checks the Devnet genesis hash at startup, then listens on `http://127.0.0.1:8080`. Keep credentials in server-side environment variables. Use a same-origin server proxy for browser requests. Only immutable assets allow cross-origin reads. The current Next.js proxy handles Studio, launch and trading routes, while server components fetch the catalog directly. The paths below are the Go routes, independent of that proxy.
+The server checks the Devnet genesis hash at startup, then listens on `http://127.0.0.1:8080`. Set `SOLANA_RPC_URL` to a Devnet endpoint. When `PORT` is set, the same process listens on `0.0.0.0:$PORT` instead. Keep credentials in server-side environment variables. Use a same-origin server proxy for browser requests. Only immutable assets allow cross-origin reads. The current Next.js proxy handles Studio, launch and trading routes, while server components fetch the catalog directly. The paths below are the Go routes, independent of that proxy.
 
 * Send one JSON object per POST with `Content-Type: application/json`, at most 4,096 bytes including escaping except for the 2 MiB metadata route. Unknown fields, malformed values and trailing objects fail. Use the lower camel case field names in the contract.
 * Public keys and signatures use base58. Transaction bytes use standard base64. Raw amounts, lamports, slots and block heights use decimal strings. Preserve them as strings or BigInt. Percentages, decimals and slippage basis points are JSON numbers. One SOL is 1,000,000,000 lamports.

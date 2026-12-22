@@ -1,4 +1,4 @@
-// Command api serves Canon's Devnet API on loopback.
+// Command api serves Canon's Devnet API.
 package main
 
 import (

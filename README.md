@@ -12,7 +12,7 @@ The current parent-v1 flow supersedes the artist walkthrough below. Historical n
 
 [API integration guide](docs/api.md) · [Scalar](http://127.0.0.1:8080/docs) · [OpenAPI 3.1](api/openapi.json) · [Verification evidence](docs/devnet.md)
 
-Run from api/ with Go 1.26+ and access to Devnet. The module pins the published fork. No sibling checkout, signing key or custom program is required to run the API.
+Run from api/ with Go 1.26+ and access to Devnet. The module pins the published fork. No sibling checkout, signing key or custom program is required to run the API. Local runs listen on `127.0.0.1:8080`. A host that sets `PORT` makes the process listen on `0.0.0.0` and that port. On Railway, set the service root to `api`, set `RAILPACK_GO_BIN=api`, and set `SOLANA_RPC_URL` to a Devnet endpoint. Railpack otherwise builds the module-root `package api` from `docs.go`, and the resulting `out` file is not executable.
 
 ```sh
 go mod verify
