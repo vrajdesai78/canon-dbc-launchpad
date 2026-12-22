@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"math/big"
 	"os"
 	"testing"
 	"time"
@@ -58,6 +59,31 @@ func TestPositionTampering(t *testing.T) {
 		return err
 	}
 	check(t, verify())
+	// Migration rounding can leave a few raw units unlocked. Nothing larger passes.
+	move := func(n byte) {
+		data[1][152] += n
+		for _, at := range [][]byte{data[1][184:200], data[0][552:568]} {
+			v := new(big.Int).Sub(liquidity(at), big.NewInt(int64(n)))
+			for i := range at {
+				at[i] = byte(new(big.Int).Rsh(v, uint(8*i)).Uint64())
+			}
+		}
+	}
+	move(1)
+	check(t, verify())
+	move(lockDust - 1)
+	check(t, verify())
+	move(1)
+	if verify() == nil {
+		t.Error("accepted unlocked liquidity above the rounding limit")
+	}
+	raw, err = os.ReadFile("../../testdata/damm-534458584.json")
+	check(t, err)
+	check(t, json.Unmarshal(raw, &encoded))
+	for i, v := range encoded {
+		data[i], err = base64.StdEncoding.DecodeString(v)
+		check(t, err)
+	}
 	for _, tc := range []struct {
 		name          string
 		index, offset int

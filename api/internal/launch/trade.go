@@ -99,9 +99,15 @@ func (s *Service) lookupMarket(ctx context.Context, mint solana.PublicKey) (Mark
 }
 
 func (s *Service) positions(ctx context.Context, m Market, signature string) (LockProof, error) {
-	sig, err := solana.SignatureFromBase58(signature)
-	if err != nil {
-		return LockProof{}, Invalid("provide the finalized migration signature")
+	var sig solana.Signature
+	var err error
+	if signature == "" {
+		sig, err = s.Migration(ctx, m)
+		if err != nil {
+			return LockProof{}, err
+		}
+	} else if sig, err = solana.SignatureFromBase58(signature); err != nil {
+		return LockProof{}, Invalid("invalid migration signature")
 	}
 	proof, err := s.VerifyLocks(ctx, m, sig)
 	var network net.Error

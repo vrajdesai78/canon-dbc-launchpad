@@ -10,17 +10,21 @@ import (
 	"strconv"
 
 	"github.com/MeteoraAg/dbc-go/common"
-	dbc "github.com/MeteoraAg/dbc-go/generated"
 	"github.com/MeteoraAg/dbc-go/helpers"
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
 )
+
+// lockDust is the raw liquidity a migration may leave unlocked through integer
+// rounding. It is far below one base unit of either token.
+const lockDust = 10
 
 const dammConfig = "7F6dnUcRuyM2TwR8myT1dYypFXpPSxqwKNSFNkxyNESd"
 
 // LockProof reports only a verified Canon v1 migration at a finalized snapshot.
 type LockProof struct {
 	Pool          solana.PublicKey `json:"pool"`
+	Migration     solana.Signature `json:"migration"`
 	MigrationSlot string           `json:"migrationSlot"`
 	Slot          string           `json:"slot"`
 	Total         string           `json:"totalLiquidity"`
@@ -75,21 +79,8 @@ func (s *Service) VerifyLocks(ctx context.Context, m Market, sig solana.Signatur
 	if len(tx.Signatures) == 0 || tx.Signatures[0] != sig {
 		return proof, errors.New("wrong receipt")
 	}
-	keys := tx.Message.AccountKeys
-	var accounts []solana.PublicKey
-	for _, ix := range tx.Message.Instructions {
-		if int(ix.ProgramIDIndex) >= len(keys) || keys[ix.ProgramIDIndex] != dbc.ProgramID || !bytes.Equal(ix.Data, dbc.MigrationDammV2Discriminator) {
-			continue
-		}
-		for _, i := range ix.Accounts {
-			if int(i) >= len(keys) {
-				return proof, errors.New("unresolved account")
-			}
-			accounts = append(accounts, keys[i])
-		}
-	}
-	// DBC MigrationDammV2 account order from the SDK's generated builder.
-	if len(accounts) != 26 || accounts[0] != source || accounts[2] != m.Config || accounts[4] != dest || accounts[25].String() != dammConfig {
+	accounts := migrationAccounts(tx, source, m.Config, dest)
+	if accounts == nil {
 		return proof, errors.New("migration not bound to this market")
 	}
 	addresses := []solana.PublicKey{dest, accounts[7], accounts[6], accounts[10], accounts[9]}
@@ -115,6 +106,7 @@ func (s *Service) VerifyLocks(ctx context.Context, m Market, sig solana.Signatur
 	if err != nil {
 		return LockProof{}, err
 	}
+	proof.Migration = sig
 	proof.MigrationSlot = strconv.FormatUint(receipt.Slot, 10)
 	proof.Slot = strconv.FormatUint(snapshot.Context.Slot, 10)
 	return proof, nil
@@ -131,10 +123,10 @@ func checkLocks(m Market, dest, first, second solana.PublicKey, addresses []sola
 		return out, errors.New("unexpected DAMM pool layout or pair")
 	}
 	total := liquidity(pool[360:376])
-	if total.Sign() == 0 || total.Cmp(liquidity(pool[552:568])) != 0 {
-		return out, errors.New("pool liquidity is not entirely permanently locked")
+	if total.Sign() == 0 {
+		return out, errors.New("empty DAMM pool")
 	}
-	var sum big.Int
+	var sum, permanent big.Int
 	for i, mint := range []solana.PublicKey{first, second} {
 		j := 1 + 2*i
 		pos, nft := data[j], data[j+1]
@@ -155,14 +147,19 @@ func checkLocks(m Market, dest, first, second solana.PublicKey, addresses []sola
 			return out, errors.New("position NFT ownership mismatch")
 		}
 		unlocked, vested, locked := liquidity(pos[152:168]), liquidity(pos[168:184]), liquidity(pos[184:200])
-		if unlocked.Sign() != 0 || vested.Sign() != 0 || locked.Cmp(expectedLock(total, i)) != 0 {
+		held := new(big.Int).Add(locked, unlocked)
+		if unlocked.Cmp(big.NewInt(lockDust)) > 0 || vested.Sign() != 0 || held.Cmp(expectedLock(total, i)) != 0 {
 			return out, fmt.Errorf("position %s fails expected %d%% permanent lock", addresses[j], percent)
 		}
-		sum.Add(&sum, locked)
+		sum.Add(&sum, held)
+		permanent.Add(&permanent, locked)
 		*record = LockedPosition{addresses[j], mint, addresses[j+1], owner, locked.String(), unlocked.String(), vested.String()}
 	}
 	if sum.Cmp(total) != 0 {
 		return LockProof{}, errors.New("positions do not cover pool liquidity")
+	}
+	if permanent.Cmp(liquidity(pool[552:568])) != 0 {
+		return LockProof{}, errors.New("pool lock total does not match its positions")
 	}
 	out.Pool = dest
 	out.Total = total.String()
@@ -177,8 +174,8 @@ func liquidity(b []byte) *big.Int {
 	return new(big.Int).SetBytes(buf[:])
 }
 
-// DAMM integer allocations round the partner share down. Any residual
-// creator liquidity must also be permanently locked before trading.
+// DAMM integer allocations round the partner share down. The creator holds the
+// rest, of which migration may leave up to lockDust unlocked.
 func expectedLock(total *big.Int, index int) *big.Int {
 	partner := new(big.Int).Mul(total, big.NewInt(artistPercent))
 	partner.Quo(partner, big.NewInt(100))

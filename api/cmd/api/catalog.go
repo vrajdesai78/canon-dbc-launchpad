@@ -13,10 +13,31 @@ import (
 type inspectFunc func(context.Context, launch.Market) (any, error)
 type marketRead struct {
 	result any
-	until  time.Time
+	at     time.Time
 }
 
-func catalog(markets func() ([]launch.Market, error), inspect inspectFunc) http.HandlerFunc {
+// freshness records when a new trade was seen, so older snapshots are re-read.
+type freshness struct {
+	mu   sync.Mutex
+	seen map[string]time.Time
+}
+
+func (f *freshness) touch(mint string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.seen == nil {
+		f.seen = map[string]time.Time{}
+	}
+	f.seen[mint] = time.Now()
+}
+
+func (f *freshness) since(mint string) time.Time {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.seen[mint]
+}
+
+func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trades *freshness) http.HandlerFunc {
 	var mu sync.Mutex
 	reads := map[launch.Market]marketRead{}
 	var group flight.Group[launch.Market, any]
@@ -24,7 +45,7 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc) http.
 		mu.Lock()
 		defer mu.Unlock()
 		v, ok := reads[m]
-		return v.result, ok && time.Now().Before(v.until)
+		return v.result, ok && time.Since(v.at) < 25*time.Second && v.at.After(trades.since(m.Mint.String()))
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		rows, err := markets()
@@ -54,6 +75,7 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc) http.
 					if v, ok := cached(m); ok {
 						return v, nil
 					}
+					start := time.Now()
 					v, e := inspect(ctx, m)
 					if e != nil {
 						select {
@@ -61,11 +83,12 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc) http.
 							return nil, ctx.Err()
 						case <-time.After(250 * time.Millisecond):
 						}
+						start = time.Now()
 						v, e = inspect(ctx, m)
 					}
 					if e == nil && ctx.Err() == nil {
 						mu.Lock()
-						reads[m] = marketRead{v, time.Now().Add(25 * time.Second)}
+						reads[m] = marketRead{v, start}
 						mu.Unlock()
 					}
 					return v, e

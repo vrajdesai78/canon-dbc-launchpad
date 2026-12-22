@@ -29,7 +29,7 @@ func TestCatalogConcurrency(t *testing.T) {
 			}
 			count++
 			return "ready", nil
-		})
+		}, &freshness{})
 		for range 2 {
 			w := httptest.NewRecorder()
 			h(w, httptest.NewRequest("GET", "/", nil))
@@ -40,6 +40,35 @@ func TestCatalogConcurrency(t *testing.T) {
 		if count != 1 {
 			t.Fatal(count)
 		}
+	})
+}
+
+// A new trade makes an older snapshot stale before its 25 seconds are up.
+func TestCatalogFreshness(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rows, err := launch.Catalog()
+		require(t, err)
+		count := 0
+		var trades freshness
+		h := catalog(func() ([]launch.Market, error) { return rows[:1], nil }, func(context.Context, launch.Market) (any, error) {
+			count++
+			return "ready", nil
+		}, &trades)
+		read := func(want int) {
+			t.Helper()
+			time.Sleep(time.Second)
+			h(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+			if count != want {
+				t.Fatal(count, want)
+			}
+		}
+		read(1)
+		read(1)
+		trades.touch(rows[1].Mint.String())
+		read(1)
+		trades.touch(rows[0].Mint.String())
+		read(2)
+		read(2)
 	})
 }
 

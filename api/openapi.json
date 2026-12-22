@@ -631,6 +631,7 @@
                 },
                 "example": {
                   "pool": "2Z5EFNLdiRHix9xdFv96cRHwmQwVuT9b9Dz7oUQqTcFP",
+                  "migration": "5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH",
                   "migrationSlot": "535785126",
                   "slot": "535786053",
                   "totalLiquidity": "29108529724041892683391270390",
@@ -718,7 +719,7 @@
         "tags": [
           "Launch"
         ],
-        "description": "Provide the finalized migration signature to inspect both position owners and lock amounts."
+        "description": "Inspect both position owners and lock amounts. The finalized migration signature is optional. Up to 10 raw units of rounding may be unlocked."
       }
     },
     "/v1/quote": {
@@ -1773,8 +1774,7 @@
           "builder",
           "artist",
           "config",
-          "mint",
-          "migration"
+          "mint"
         ]
       },
       "Project": {
@@ -2076,6 +2076,9 @@
           "pool": {
             "$ref": "#/components/schemas/PublicKey"
           },
+          "migration": {
+            "$ref": "#/components/schemas/Signature"
+          },
           "migrationSlot": {
             "$ref": "#/components/schemas/Units"
           },
@@ -2094,6 +2097,7 @@
         },
         "required": [
           "pool",
+          "migration",
           "migrationSlot",
           "slot",
           "totalLiquidity",
@@ -2245,7 +2249,7 @@
           },
           "migration": {
             "type": "string",
-            "description": "Finalized migration signature for DAMM. Omit or leave empty on DBC."
+            "description": "Optional finalized migration signature for DAMM. The API finds it when omitted. Leave empty on DBC."
           }
         },
         "required": [
@@ -2750,7 +2754,7 @@
           },
           "migration": {
             "type": "string",
-            "description": "Finalized migration signature for DAMM. Omit or leave empty on DBC."
+            "description": "Optional finalized migration signature for DAMM. The API finds it when omitted. Leave empty on DBC."
           }
         },
         "required": [

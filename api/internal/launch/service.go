@@ -24,10 +24,11 @@ const (
 
 // Service shares confirmed RPC and SDK clients. It never holds signing keys.
 type Service struct {
-	history receiptCache
-	Studio  *Studio
-	RPC     *rpc.Client
-	DBC     *sdk.DbcClient
+	history    receiptCache
+	migrations migrationCache
+	Studio     *Studio
+	RPC        *rpc.Client
+	DBC        *sdk.DbcClient
 }
 
 // Open checks the genesis hash before allowing Devnet operations.

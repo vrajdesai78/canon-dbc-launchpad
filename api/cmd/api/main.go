@@ -36,7 +36,8 @@ func routes(s *launch.Service) *http.ServeMux {
 	mux := http.NewServeMux()
 	documentation(mux)
 	trading(mux, s)
-	history(mux, s)
+	var trades freshness
+	history(mux, s, &trades)
 	studio(mux, s)
 	metadataRoutes(mux, "uploads.local", os.Getenv("CANON_METADATA_ORIGIN"))
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +45,7 @@ func routes(s *launch.Service) *http.ServeMux {
 	})
 	mux.HandleFunc("GET /v1/projects", catalog(s.Markets, func(ctx context.Context, m launch.Market) (any, error) {
 		return execute(ctx, s, "inspect", request{Market: m})
-	}))
+	}, &trades))
 	mux.HandleFunc("POST /v1/launch/{step}", func(w http.ResponseWriter, r *http.Request) {
 		var req request
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -96,7 +97,12 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		}
 		ix, err = s.PoolInstructions(ctx, m, q.Name, q.Symbol, q.URI)
 	case "locks":
-		sig, err := solana.SignatureFromBase58(q.Migration)
+		var sig solana.Signature
+		if q.Migration == "" {
+			sig, err = s.Migration(ctx, m)
+		} else {
+			sig, err = solana.SignatureFromBase58(q.Migration)
+		}
 		if err != nil {
 			return nil, err
 		}
