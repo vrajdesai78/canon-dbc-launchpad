@@ -56,7 +56,7 @@ func listenAddr() (string, error) {
 }
 
 func run(ctx context.Context) error {
-	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
+	startup, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	s, err := launch.Open(startup, os.Getenv("SOLANA_RPC_URL"))
 	cancel()
 	if err != nil {
@@ -76,7 +76,7 @@ func run(ctx context.Context) error {
 	}
 	watch, stop := context.WithCancel(ctx)
 	defer stop()
-	go s.Watch(watch, 30*time.Second, func(error) {
+	go s.Watch(watch, time.Minute, func(error) {
 		// The error can carry the RPC URL. The last good list stays in use.
 		slog.Warn("market discovery incomplete", "category", "server")
 	})
@@ -97,7 +97,11 @@ func main() {
 	err := run(ctx)
 	stop()
 	if err != nil {
-		slog.Error("api stopped", "category", "server")
+		reason := "see configuration, storage or port"
+		if errors.Is(err, launch.ErrNoRPC) || errors.Is(err, launch.ErrWrongNetwork) {
+			reason = err.Error()
+		}
+		slog.Error("api stopped", "category", "server", "reason", reason)
 		os.Exit(1)
 	}
 }

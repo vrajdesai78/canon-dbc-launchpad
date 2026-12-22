@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"time"
+
 	"github.com/MeteoraAg/dbc-go/common"
 	dbc "github.com/MeteoraAg/dbc-go/generated"
 	"github.com/MeteoraAg/dbc-go/helpers"
@@ -27,6 +30,7 @@ type Service struct {
 	history    receiptCache
 	migrations migrationCache
 	discovered discovery
+	accounts   accountLoader
 	finder     finder
 	burned     burnLog
 	Studio     *Studio
@@ -34,23 +38,40 @@ type Service struct {
 	DBC        *sdk.DbcClient
 }
 
-// Open checks the genesis hash before allowing Devnet operations.
+// Reasons a service cannot start. Neither includes the RPC URL.
+var (
+	ErrWrongNetwork = errors.New("the RPC is not Solana Devnet")
+	ErrNoRPC        = errors.New("the RPC did not answer in time")
+)
+
+// Open checks the genesis hash before allowing Devnet operations. It retries a
+// busy or unreachable RPC until ctx ends.
 func Open(ctx context.Context, endpoint string) (*Service, error) {
 	client, err := sdk.NewDbcClient(endpoint)
 	if err != nil {
 		return nil, err
 	}
 	s := &Service{RPC: rpc.NewWithCommitment(endpoint, rpc.CommitmentConfirmed), DBC: client}
-	hash, err := s.RPC.GetGenesisHash(ctx)
-	if err != nil {
-		s.Close()
-		return nil, fmt.Errorf("cannot verify Solana Devnet genesis: %w", err)
+	for wait := time.Second; ; wait = min(2*wait, 10*time.Second) {
+		op, cancel := context.WithTimeout(ctx, 10*time.Second)
+		hash, err := s.RPC.GetGenesisHash(op)
+		cancel()
+		if err == nil && hash.String() == devnet {
+			return s, nil
+		}
+		if err == nil {
+			s.Close()
+			return nil, ErrWrongNetwork
+		}
+		// The error can carry the RPC URL and key, so it stays out of the log.
+		slog.Warn("RPC unavailable at startup, retrying", "wait", wait.String())
+		select {
+		case <-ctx.Done():
+			s.Close()
+			return nil, ErrNoRPC
+		case <-time.After(wait):
+		}
 	}
-	if hash.String() != devnet {
-		s.Close()
-		return nil, errors.New("cannot verify Solana Devnet genesis")
-	}
-	return s, nil
 }
 
 // Close releases the service's network clients.

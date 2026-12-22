@@ -41,7 +41,7 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 	var mu sync.Mutex
 	reads := map[launch.Market]marketRead{}
 	var group flight.Group[launch.Market, any]
-	slots := make(chan struct{}, 8)
+	slots := make(chan struct{}, 64) // Reads join into batched RPC calls.
 	cached := func(m launch.Market) (any, bool) {
 		mu.Lock()
 		defer mu.Unlock()

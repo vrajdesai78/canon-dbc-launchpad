@@ -13,16 +13,22 @@ import (
 	"github.com/gagliardetto/solana-go"
 )
 
+const (
+	discoverEvery = 50 * time.Second
+	discoverGap   = 4 * time.Second
+)
+
 // discovery keeps the last complete pool list for each shared config.
 type discovery struct {
 	sync.RWMutex
 	pools map[solana.PublicKey][]Market
+	done  time.Time // Last complete pass.
 }
 
 // Watch refreshes listed markets and burns from the chain until ctx ends.
 func (s *Service) Watch(ctx context.Context, every time.Duration, report func(error)) {
 	for {
-		op, cancel := context.WithTimeout(ctx, 25*time.Second)
+		op, cancel := context.WithTimeout(ctx, 40*time.Second)
 		err := s.Refresh(op)
 		cancel()
 		op, cancel = context.WithTimeout(ctx, 40*time.Second)
@@ -40,10 +46,24 @@ func (s *Service) Watch(ctx context.Context, every time.Duration, report func(er
 }
 
 // Refresh reads every pool created on a listed parent's shared config. A failed
-// query keeps that parent's previous list.
+// query keeps that parent's previous list. Calls soon after a complete pass do nothing.
 func (s *Service) Refresh(ctx context.Context) error {
+	s.discovered.RLock()
+	last := s.discovered.done
+	s.discovered.RUnlock()
+	if time.Since(last) < discoverEvery {
+		return nil
+	}
 	var failed error
-	for _, p := range listedParents {
+	for i, p := range listedParents {
+		// Public RPCs allow about ten program queries every ten seconds.
+		if i > 0 && !last.IsZero() {
+			select {
+			case <-ctx.Done():
+				return errors.Join(failed, ctx.Err())
+			case <-time.After(discoverGap):
+			}
+		}
 		rows, err := s.poolsOn(ctx, p)
 		if err != nil {
 			failed = errors.Join(failed, err)
@@ -54,6 +74,11 @@ func (s *Service) Refresh(ctx context.Context) error {
 			s.discovered.pools = map[solana.PublicKey][]Market{}
 		}
 		s.discovered.pools[p.Config] = rows
+		s.discovered.Unlock()
+	}
+	if failed == nil {
+		s.discovered.Lock()
+		s.discovered.done = time.Now()
 		s.discovered.Unlock()
 	}
 	return failed

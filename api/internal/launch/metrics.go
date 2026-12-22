@@ -2,7 +2,6 @@ package launch
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"math/big"
 	"strconv"
@@ -10,7 +9,6 @@ import (
 	"github.com/MeteoraAg/dbc-go/common"
 	"github.com/MeteoraAg/dbc-go/helpers"
 	"github.com/gagliardetto/solana-go"
-	"github.com/gagliardetto/solana-go/rpc"
 )
 
 // MarketStats holds indicative amounts in whole tokens, never fiat or swap limits.
@@ -41,7 +39,7 @@ func stats(sqrt *big.Int, quoteScale int64, issued, float uint64, base, quote *b
 }
 
 // Metrics uses the active venue. A graduated market must never use its frozen curve price.
-func (s *Service) Metrics(ctx context.Context, m Market, v Snapshot) (MarketStats, error) {
+func (s *Service) Metrics(m Market, v Snapshot) (MarketStats, error) {
 	var out MarketStats
 	pool, e := m.Pool()
 	if e != nil {
@@ -63,14 +61,10 @@ func (s *Service) Metrics(ctx context.Context, m Market, v Snapshot) (MarketStat
 	if e != nil {
 		return out, e
 	}
-	res, e := s.RPC.GetAccountInfoWithOpts(ctx, dest, &rpc.GetAccountInfoOpts{Commitment: rpc.CommitmentConfirmed})
-	if e != nil {
-		return out, e
-	}
-	if res.Value == nil || res.Value.Owner.String() != common.DammV2ProgramID {
+	if v.damm == nil || v.damm.Data == nil || v.damm.Owner.String() != common.DammV2ProgramID {
 		return out, errors.New("unexpected pool")
 	}
-	d := res.Value.Data.GetBinary()
+	d := v.damm.Data.GetBinary()
 	q := m.quote()
 	if len(d) != 1112 || !bytes.Equal(d[:8], []byte{241, 154, 109, 4, 17, 177, 109, 188}) || !bytes.Equal(d[168:200], m.Mint[:]) || !bytes.Equal(d[200:232], q[:]) {
 		return out, errors.New("wrong DAMM pair")
@@ -89,6 +83,6 @@ func (s *Service) Metrics(ctx context.Context, m Market, v Snapshot) (MarketStat
 	}
 	out = stats(x, scale, issued, issued, units(a.Uint64(), 1000000), units(b.Uint64(), scale))
 	out.Pool = dest
-	out.Slot = strconv.FormatUint(res.Context.Slot, 10)
+	out.Slot = strconv.FormatUint(v.Slot, 10)
 	return out, nil
 }

@@ -193,7 +193,7 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		if burns := s.Burns(m.Mint); len(burns) > 0 {
 			out["burns"] = burns
 		}
-		if metrics, e := s.Metrics(ctx, m, v); e == nil {
+		if metrics, e := s.Metrics(m, v); e == nil {
 			out["stats"] = metrics
 		}
 		if !m.QuoteMint.IsZero() {
