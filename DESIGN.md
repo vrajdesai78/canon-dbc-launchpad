@@ -83,7 +83,7 @@ Explore opens the active market. Holdings groups the connected wallet’s SPL ba
 1. Explore opens on a real market. Search name, symbol or mint, filter by stage or recall saved mints. Save locally. Never manufacture other rows, trends, social endorsements, or a safety score.
 2. Default to MCap. Switch to Price in the selected quote currency. Keep zero circulating value separate from FDV. Show the selected token artwork, symbol pair, copyable address, venue, indicative price, estimated market cap, liquidity and 24-hour quote volume. Put the trade control next to this identity on desktop, immediately below it on narrow screens. Clear entered amounts when changing sides or mints.
 3. Quote in the actual input currency. Price does not imply a fill. Review the wallet-specific output, minimum, fee, rent and slippage before signing. Preserve pending signatures and the outbound Explorer link.
-4. Below the trade, offer buy and sell filters plus newest and largest ordering. Distinguish the fee payer from the trader. Expose actual executions, fee allocation, supply, fully diluted valuation, reserves and dated evidence. Never count pending burns. TIDE burns are treasury-signed, with no guaranteed schedule.
+4. Below the trade, offer buy and sell filters plus newest and largest ordering. Distinguish the fee payer from the trader. Expose actual executions, fee allocation, supply, fully diluted valuation, reserves and dated evidence. Never count pending burns. Burn receipts name the quote token, the Canon claim, the half that was burned, and the half Canon kept. Liquidity locks stay with token details. TIDE burns are treasury-signed, with no guaranteed schedule.
 
 ### Creator path
 

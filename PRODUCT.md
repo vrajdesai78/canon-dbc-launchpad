@@ -42,7 +42,7 @@ docs/devnet.md records one finalized Devnet trial. The Go API can inspect a laun
 
 ## Product Principles
 
-Show Devnet and test assets on every page. Separate a signature that proves wallet control from a transaction that spends. Separate configured settings from observed accounts. Keep a sell path when a new buy is disabled. Say unknown when the evidence is missing.
+Keep Devnet explicit in product copy, wallet review, and receipts. Separate a signature that proves wallet control from a transaction that spends. Separate configured settings from observed accounts. Keep a sell path when a new buy is disabled. Say unknown when the evidence is missing.
 
 ## Accessibility & Inclusion
 

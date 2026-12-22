@@ -11,6 +11,26 @@ Use the five public keys in [the REEF fixture](../api/testdata/reef-receipts.jso
 5. POST /v1/quote then /v1/buy or /v1/sell as before. Set migration to the finalized migration signature on DAMM. Trading fees use distributableFeeUnits and protocolFeeUnits. Rent and network fees remain lamports. POST /v1/launch/locks accepts the five keys plus migration and requires zero unlocked or vested liquidity. The partner receives floor(total / 5) raw units.
 6. POST /v1/fees/claim accepts mint, wallet, role (builder or treasury), source (dbc or damm) and migration for DAMM. Treasury amountOut is gross. Subtract burnUnits, default zero, for the wallet credit. The treasury must sign the claim and burn. Recheck finalized receipts. The frontend includes finalized receipts for REEF, INK, LENS and ECHO, indexed by child mint. Future burns require adding verified receipts.
 
+## Interactive reference
+
+Run the Go server and open [Scalar](http://127.0.0.1:8080/docs). The binary embeds [the OpenAPI document](http://127.0.0.1:8080/openapi.json). Rebuild after changing the contract. The UI loads a pinned, integrity-checked Scalar bundle from jsDelivr. The JSON endpoint works without the CDN. The client sends requests to this server. Studio and metadata writes persist locally.
+
+## Estimating and reviewing a trade
+
+Without a wallet, POST to `/v1/quote/preview` with the same order fields as `/v1/quote`, omitting wallet. Only DBC is available. Graduated markets return 422 because their exact amounts require wallet simulation. An estimate has no quote ID or transaction and excludes account rent, network fees and wallet balance checks.
+
+```sh
+curl -sS http://127.0.0.1:8080/v1/quote/preview -H 'Content-Type: application/json' -d '{"mint":"FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr","side":"buy","mode":"exactIn","amount":"1000000"}'
+```
+
+Amounts are strings of raw units. For exactIn the request specifies input, for exactOut it specifies desired output, and for partialFill it caps input. The original amount is returned as requestedAmount. Check minimumAmountOut or, for exactOut, maximumAmountIn. A DAMM exactOut order also needs an input budget. Price impact is the absolute deviation of the fee-inclusive execution price from the pre-trade spot, truncated to whole basis points. Treat null or absent values as unavailable.
+
+The browser updates visible quotes every five seconds and stops on review. Wallet review always obtains a fresh quote before requesting the protected transaction. The API retains at most 1,024 pending and completed quotes. Completed entries expire after ten seconds. A signed transaction has a separate lastValidBlockHeight. The browser saves its signature and height before broadcast, waits for finalized success and never resubmits automatically. Check Explorer before clearing a legacy pending signature.
+
+## Process limits
+
+The Go listener binds to loopback. POSTs share a fixed minute window per direct peer (CANON_POST_RATE_LIMIT, default 30) and CANON_MAX_IN_FLIGHT_POSTS (default 8). A 429 includes Retry-After in seconds. The Next.js proxy shares one bucket across users. Forwarded headers do not change peer identity. These limits are per process. CANON_SHUTDOWN_TIMEOUT accepts a Go duration (default 25s). Logs include method, route template, status, elapsed time and category.
+
 ## Market data
 
 The supported quote mints are listed in [market evidence](markets.md). GET /v1/projects caches each successful market snapshot with stats for up to 25 seconds. POST /v1/launch/inspect reads directly. Both expose optional stats. The active pool sets price in quote per base. Estimated float excludes unsold curve inventory and includes LP inventory after migration. Estimated market cap and FDV multiply price by float and current supply respectively. Liquidity values both reserves in quote units. Values are decimal strings. Never use these indicative values as swap limits.
@@ -21,7 +41,7 @@ GET /v1/history/{mint} checks the latest 12 finalized pool signatures per venue.
 
 [OpenAPI 3.1 contract](../api/openapi.json) · [Trading examples](trading-api.md) · [Devnet evidence](devnet.md)
 
-Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **16 operations on 15 paths**. It runs locally on Solana Devnet.
+Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **17 operations on 16 paths**. It runs locally on Solana Devnet.
 
 ## Start and connect
 
@@ -53,6 +73,9 @@ The server checks the Devnet genesis hash at startup, then listens on `http://12
 | POST | `/v1/launch/pool` | Build transaction 2 after configuration confirms | Deployment |
 | POST | `/v1/launch/inspect` | Verify a known deployment | Project |
 | POST | `/v1/launch/locks` | Verify finalized migration and position locks | Locks |
+| GET | `/v1/history/{mint}` | Read finalized fills | History |
+| POST | `/v1/launch/list` | Register a verified child market | Mint |
+| POST | `/v1/quote/preview` | Get a DBC estimate without a wallet | PublicQuote |
 | POST | `/v1/quote` | Simulate a wallet-specific order | Quote |
 | POST | `/v1/buy` | Retrieve the protected buy | Prepared |
 | POST | `/v1/sell` | Retrieve the protected sell | Prepared |
@@ -176,3 +199,38 @@ CANON_VERIFY_RPC=https://api.devnet.solana.com go test -count=1 -v \
 TestPublicHTTP uses a temporary journal and ephemeral signing key. TestDevnetContract exercises the real Go handlers with public addresses, independent launch simulations and current market conditions. The fixture assumes the trial wallet still holds tokens and SOL, the first catalog market is active, and the graduated trial has unclaimed DBC fees and empty DAMM claims. If that state changes, reconcile it against the receipts before updating assertions. TestStudioSignatures uses a controlled deployment snapshot for binding and restart tests. Other opt-in signed trials in the repository can spend test SOL. They are excluded by the command above.
 
 Set `CANON_CONTRACT_CAPTURE` to an existing private temporary directory to write individual HTTP samples during these tests. Samples can include signed public records and expiring unsigned messages. Do not commit them.
+
+## Verification
+
+From `api/`, run `go test -race -count=1 ./...`, `go vet ./...`, `go build ./...` and `go mod verify`. For unsigned live checks, set `CANON_VERIFY_RPC` to a Solana Devnet endpoint. Run `go test ./cmd/api -count=1 -v -run '^TestDevnetContract$'` and `go test ./cmd/api -count=1 -v -run '^TestDevnetEstimateParity$'` separately. These depend on the seeded wallet balances, outstanding fees and public RPC capacity. The INK partial buy offers 1,100 NOTES in simulation only.
+
+With the local frontend and API running, use `node web/scripts/check-trading.mjs` from the repository root. This optional browser test uses Chrome and an existing Playwright Core installation. Set `PLAYWRIGHT_CORE` to its absolute module entry point if it is outside the project. It uses a read-only adapter, captured API examples and controlled confirmation statuses. It never requests a real wallet signature.
+
+### Parent graduation and migration
+
+New TIDE, NOTES, PROOF and CANON pairs use the raw input from an unsigned
+DAMM v2 exact-output sale for 0.1 SOL at config creation. This fixes the
+threshold in parent units. It does not guarantee the same value later.
+The simulation requires a funded Devnet reference holder and sufficient pool
+depth. Failure returns 422. Existing curves retain their stored threshold.
+The browser verifier still accepts only the original preset. Dynamic configs
+are backend-only until independent wallet review support is available.
+
+Run from api/ with SOLANA_RPC_URL set to Devnet. Use
+`go run ./cmd/keeper -once` to inspect listed child markets without signing.
+Omit -once for polling. To opt into migration, set CANON_KEEPER_KEYPAIR to
+a dedicated funded Devnet keypair file outside the repo and pass
+`-execute MINT1,MINT2` with explicitly approved child mints. Run one instance
+with persistent storage. The payer covers fees and account creation.
+The worker stores each signature in .keeper/<DBC pool> before submission.
+It checks finalized locks on later scans. If submission or verification
+fails, check the receipt, blockhash expiry and pool state manually before
+archiving a failed receipt. Never remove an unresolved receipt to retry.
+An externally migrated pool is skipped. Use its signature with /v1/launch/locks.
+New migration signatures still need to be registered for trading clients.
+
+[Meteora's keeper](https://github.com/MeteoraAg/docs/blob/main/developer-guides/dbc/index.mdx#migration-keeper)
+covers selected mainnet mints and thresholds. Custom quote mints need separate
+coverage. Mainnet would require a separate deployment, reviewed mint and
+config allowlists, protected signing, spend limits, shared durable receipts,
+external migration discovery and alerting. This command checks Devnet genesis.

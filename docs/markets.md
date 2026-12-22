@@ -1,6 +1,6 @@
 # Parent markets · 21 December 2026
 
-All four existing quote currencies trade against native SOL on Devnet. Select by mint. Child launches use the parent-v1 preset and a 1,000 quote token graduation target. The three new child metadata URLs reference local files served by Next.js. They are not hosted externally.
+All four existing quote currencies trade against native SOL on Devnet. Select by mint. The four original child launches retain their 1,000 quote token graduation targets. New backend configurations use the [0.1 SOL simulation](api.md#parent-graduation-and-migration). The three new child metadata URLs reference local files served by Next.js. They are not hosted externally.
 
 | Quote | Mint | Child | Creation |
 |---|---|---|---|
@@ -33,3 +33,15 @@ All amounts use the quote currency. Treasury claims include the burn in the same
 | INK/NOTES | [0.337884](https://explorer.solana.com/tx/4hqD3eRUuMLsxpNdJLX4QiszxqtL9qzYtwetGmxDcZ54968VYmzU2cx15zsomZZW49utzks1Ufgu44JxpLrSbHvA?cluster=devnet) | 0.084472 | [0.042236](https://explorer.solana.com/tx/TFdHSbRpJT3pthgiQcJTVB8MB87kC9TgFSSnBaUCTMDbsjwAtfVChpts31ik3qVDGEvc2vu5HRjoWEGwCAngQxH?cluster=devnet) | 0.042236 | 99999.957764 |
 | LENS/PROOF | [0.605029](https://explorer.solana.com/tx/4swWNPAB276FTjsjKCN56VdaLJwEi8b5BnFabyAK43afct7uEYrMPVaY9SPqP1hPJXbAxvTuzP1bv15zoJF9qaQq?cluster=devnet) | 0.151258 | [0.075629](https://explorer.solana.com/tx/aFrWvz2ne642ctABKMCVLz4915oVejCYrNPaC6joqQiY4JBCP2oCZDQMtUbRuwUoo87U9a2cLDizQ5TdQBD8x32?cluster=devnet) | 0.075629 | 99999.924371 |
 | ECHO/CANON | [0.934924](https://explorer.solana.com/tx/BAK5qvixrUNFYeMZtuzBffUtxu2RrKA4qEGpGwnAVfNtvoXowTNLM9KZFi2BKPdg4rc4Uo2X9tECJKvckCNdbUM?cluster=devnet) | 0.233731 | [0.116865](https://explorer.solana.com/tx/3gP2YyksYX97XFRAa16qcFVZ7X4e3352b8ETb7mKxhwvBth5GCqwPn1ZL79iiKFh7WjXgZorsaENEZhXsTKzoS5V?cluster=devnet) | 0.116866 | 99999.883135 |
+
+
+## Parent DAMM v2 buys · 22 December 2026
+
+TestParentDepth verified finalized wallet deltas for four 0.102 SOL buys with 0.000005 SOL network fee each and no account rent. TestParentConfigSimulation checked that each new DBC config simulated successfully and its encoded threshold matched the exact input for a simulated 0.1 SOL sale. These are snapshots. No sales or new configs were submitted.
+
+| SOL pair | Buy receipt (tokens received) | Graduation units | Config simulation slot |
+|---|---:|---:|---:|
+| [NOTES](https://explorer.solana.com/address/Asi9HP9nzWmcGptDFTVVoDpzRpZGrHpzQGCKVnGUkWYB?cluster=devnet) | [12577.070276](https://explorer.solana.com/tx/2bEuozwAjhgqYXpSKzjrv8SsQREkyo1ixo2RzqUBGkV6eD9g5WcqrZ4PTbkSRuEJFbQM2VYGXE7E7eWoFcfHdGpc?cluster=devnet) | 12221.885762 | 535765405 |
+| [PROOF](https://explorer.solana.com/address/HZ7k3KqiYHVMfEaegNzUKB71ghrW58fEw2tCvSUahCJK?cluster=devnet) | [12577.070276](https://explorer.solana.com/tx/2Ph9kcR7bEvsBwB4aFmP6MYmY3L8uEYJPWtDWCZMCGWTevzuT4Ae7h1W47hQgeE5Z1z8CbphRbp7YRf59wD9RR2v?cluster=devnet) | 12221.885762 | 535765427 |
+| [CANON](https://explorer.solana.com/address/26XmjKztwkTUHeicEjSeixahjTepxbB4NsMQQ85emYyw?cluster=devnet) | [12948.074079](https://explorer.solana.com/tx/3NTU5qecopuqeSyws6GNvor7pP1wMRW7Tty21Y6pC19tJacYBp8S4QUHYy78HpfaVEWxX336RRDQXXX534ksfWFU?cluster=devnet) | 12578.888166 | 535765447 |
+| [TIDE](https://explorer.solana.com/address/FS1jgnPQ53VnymmAFrywqbcBC1DLtUNsDzNDp1qdCjBh?cluster=devnet) | [13329.506641](https://explorer.solana.com/tx/9kmW6hr8ssQpBJgD1C97fvCKChyti9oL9npoHBgv8BQevZfQpg2g5mJFktdiPk2CTpvC2uCgTACzE4rWvQj3BMA?cluster=devnet) | 12945.741229 | 535765467 |

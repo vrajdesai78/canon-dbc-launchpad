@@ -10,7 +10,7 @@ The current parent-v1 flow supersedes the artist walkthrough below. Historical n
 
 ## Go launch backend
 
-[API integration guide](docs/api.md) · [OpenAPI 3.1](api/openapi.json) · [Verification evidence](docs/devnet.md)
+[API integration guide](docs/api.md) · [Scalar](http://127.0.0.1:8080/docs) · [OpenAPI 3.1](api/openapi.json) · [Verification evidence](docs/devnet.md)
 
 Run from api/ with Go 1.26+ and access to Devnet. The module pins the published fork. No sibling checkout, signing key or custom program is required to run the API.
 
@@ -76,7 +76,7 @@ Open [Creator Studio](http://127.0.0.1:3000/studio). Use the same host throughou
 4. After approval the builder selects Check deployment, reviews a simulated cost and confirms configuration in their wallet. Check again after confirmation, then repeat for the pool. Keep the original browser profile and origin throughout. The two non-exportable account keys are in IndexedDB. Clearing browser storage before completing deployment requires a new proposal. Check any pending transaction on Explorer before retrying.
 5. The artist checks deployment and signs final approval to list the exact mint. The Go service checks the public accounts and metadata fields. A failed or expired review cannot undo a launch. The original three trials remain unverified. Explore reads live in development. Production uses a 12-second revalidation interval. Transaction builds use fresh Devnet state.
 
-Studio uses a single local API process and a git-ignored public journal in api/studio.local.json. Keep this file across restarts. GET /v1/studio exposes signed records. POST /v1/studio accepts the signed UTF-8 message and base58 signature. This local prototype has no private document storage, production abuse controls, automatic public IPFS pinning, purchase fulfillment or recovery for lost browser keys. Library stores bookmarks locally and filters projects by wallet. Project pages expose exact-input trading and role-specific claims. For newly migrated pools supply the migration signature. Review the wallet simulation and transaction before confirming.
+Studio uses a single local API process and a git-ignored public journal in api/studio.local.json. Keep this file across restarts. GET /v1/studio exposes signed records. POST /v1/studio accepts the signed UTF-8 message and base58 signature. This local prototype has no private document storage, production abuse controls, automatic public IPFS pinning, purchase fulfillment or recovery for lost browser keys. Library stores bookmarks locally and filters projects by wallet. Project pages expose exact-input trading and role-specific claims. On sell, Max fills the connected wallet’s available token balance for exact-input and partial-fill orders. For newly migrated pools supply the migration signature. Review the wallet simulation and transaction before confirming.
 
 ## Post-graduation trial
 
