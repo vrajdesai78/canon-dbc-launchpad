@@ -23,3 +23,4 @@ go.work.sum
 /api/studio.local.json*
 
 /api/uploads.local/
+/api/.keeper/
