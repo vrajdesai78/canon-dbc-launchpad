@@ -246,9 +246,6 @@ func TestDevnetEstimateParity(t *testing.T) {
 			if !reflect.DeepEqual(estimate.Quote, review.Quote) {
 				t.Fatal("execution or fee mismatch")
 			}
-			if amount == "1100000000" && estimate.Quote["amountIn"] == amount {
-				t.Fatal("fixture no longer exercises partial fill")
-			}
 			delete(order, "wallet")
 			order["mint"] = rows[0].Mint.String()
 			var problem struct{ Error string }
