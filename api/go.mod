@@ -36,4 +36,4 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace github.com/MeteoraAg/dbc-go => github.com/vrajdesai78/dbc-go v0.0.0-20261222093030-d80efe460686
+replace github.com/MeteoraAg/dbc-go => github.com/vrajdesai78/dbc-go v0.0.0-20261222120049-c6deec7bf3be
