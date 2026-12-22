@@ -1,6 +1,6 @@
 import { PublicKey, Transaction } from "@solana/web3.js"
 import { rpc } from "./chain"
-import { treasury, sharedConfigs } from "./markets"
+import { treasury, curves } from "./markets"
 import { quoteDecimals, type Project } from "./projects"
 import type { Note } from "./launch"
 
@@ -87,7 +87,7 @@ export async function verifyLaunch(
   buy?: { spend: string; receive: string }
 ) {
   const { config, mint, wallet } = n
-  ensure(sharedConfigs[quote] === config)
+  ensure(curves[quote]?.some((c) => c.config === config))
   const id = pool(dbc, config, mint, quote)
   const event = pda(dbc, encode("__event_authority"))
   const vault = (m: string) => pda(dbc, encode("token_vault"), key(m), key(id))

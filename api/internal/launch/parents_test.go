@@ -7,9 +7,9 @@ import (
 )
 
 func TestParentTargets(t *testing.T) {
-	listed := listedParents[0]
-	if !listed.Accepts(1_000_000_000) || listed.Accepts(10_000_000_000) {
-		t.Fatal("a listed parent has one target")
+	listed := Parent{Decimals: 6, Curves: []Curve{{Target: 1_000_000_000}, {Target: 5_000_000_000}}}
+	if listed.DefaultTarget() != 1_000_000_000 || !listed.Accepts(5_000_000_000) || listed.Accepts(10_000_000_000) {
+		t.Fatal("a listed parent accepts only its own curves")
 	}
 	for _, d := range []uint8{5, 6, 9} {
 		p := Parent{Decimals: d}
@@ -49,7 +49,7 @@ func TestUnlearnedParent(t *testing.T) {
 		t.Fatal("wrong units or listing")
 	}
 	s := &Service{}
-	s.discovered.pools = map[solana.PublicKey][]Market{listedParents[0].Config: {m}}
+	s.discovered.pools = map[solana.PublicKey][]Market{listedParents[0].Curves[0].Config: {m}}
 	if s.Listed(m.Mint) {
 		t.Fatal("listed an unlisted parent")
 	}

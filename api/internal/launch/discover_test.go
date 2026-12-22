@@ -20,33 +20,40 @@ func TestParentFilesMatch(t *testing.T) {
 	}
 	seen := map[solana.PublicKey]bool{}
 	for _, p := range listedParents {
-		if p.Symbol == "" || p.Mint.IsZero() || p.Config.IsZero() || seen[p.Mint] || seen[p.Config] || !StandardTarget(p.Target) {
+		if p.Symbol == "" || p.Mint.IsZero() || seen[p.Mint] || p.DefaultTarget() != 1_000*pow10(p.Decimals) {
 			t.Fatal("bad parent", p)
 		}
-		seen[p.Mint], seen[p.Config] = true, true
+		seen[p.Mint] = true
+		last := uint64(0)
+		for _, c := range p.Curves {
+			if c.Config.IsZero() || seen[c.Config] || c.Target <= last || c.Target%pow10(p.Decimals) != 0 || !SiteCurve(p.Mint, c.Target) {
+				t.Fatal("bad curve", p.Symbol, c)
+			}
+			seen[c.Config], last = true, c.Target
+		}
 	}
 }
 
 func TestPoolMarket(t *testing.T) {
 	p := listedParents[0]
-	want := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: p.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint}
+	want := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: p.Curves[0].Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint}
 	pool, err := want.Pool()
 	check(t, err)
-	if got, ok := poolMarket(p, pool, want.Builder, want.Mint); !ok || got != want {
+	if got, ok := poolMarket(p.Mint, want.Config, pool, want.Builder, want.Mint); !ok || got != want {
 		t.Fatal(got, ok)
 	}
-	if _, ok := poolMarket(p, solana.NewWallet().PublicKey(), want.Builder, want.Mint); ok {
+	if _, ok := poolMarket(p.Mint, want.Config, solana.NewWallet().PublicKey(), want.Builder, want.Mint); ok {
 		t.Fatal("accepted a pool at the wrong address")
 	}
 }
 
 func TestMarketsMergeAndHide(t *testing.T) {
 	p := listedParents[3]
-	found := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: p.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint}
+	found := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: p.Curves[0].Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint}
 	saved := found
 	saved.Mint = solana.NewWallet().PublicKey()
 	s := &Service{}
-	s.discovered.pools = map[solana.PublicKey][]Market{p.Config: {found}}
+	s.discovered.pools = map[solana.PublicKey][]Market{p.Curves[0].Config: {found}}
 	s.remember(saved)
 	s.remember(found) // Already known, so it must not appear twice.
 	seeded, err := Catalog()
@@ -68,10 +75,12 @@ func TestMarketsMergeAndHide(t *testing.T) {
 func TestDiscoverMarkets(t *testing.T) {
 	ctx, s := verifyService(t)
 	for _, p := range listedParents {
-		c, err := s.Config(ctx, Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: p.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint})
-		check(t, err)
-		if c.MigrationQuoteThreshold != p.Target {
-			t.Fatal(p.Symbol, c.MigrationQuoteThreshold)
+		for _, curve := range p.Curves {
+			c, err := s.Config(ctx, Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: curve.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint})
+			check(t, err)
+			if c.MigrationQuoteThreshold != curve.Target {
+				t.Fatal(p.Symbol, c.MigrationQuoteThreshold)
+			}
 		}
 	}
 	check(t, s.Refresh(ctx))

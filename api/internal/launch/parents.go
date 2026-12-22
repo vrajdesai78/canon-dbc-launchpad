@@ -17,15 +17,21 @@ import (
 	"github.com/gagliardetto/solana-go/rpc"
 )
 
-// Parent is a quote token. The site lists the ones in parents.json, where every
-// new launch reuses one immutable config. Other tokens are learned from chain.
+// Parent is a quote token. The site lists the ones in parents.json with the
+// curves a creator can pick, default first. Other tokens are learned from chain.
 type Parent struct {
 	Symbol   string           `json:"symbol"`
 	Mint     solana.PublicKey `json:"mint"`
 	Decimals uint8            `json:"decimals"`
-	Config   solana.PublicKey `json:"config"`
-	Target   uint64           `json:"target,string"`
 	Image    string           `json:"image"`
+	Curves   []Curve          `json:"curves"`
+}
+
+// Curve is one immutable config that launches share, named by the quote amount
+// that graduates it.
+type Curve struct {
+	Target uint64           `json:"target,string"`
+	Config solana.PublicKey `json:"config"`
 }
 
 // web/lib/parents.json is an identical copy for the browser's own checks.
@@ -37,6 +43,20 @@ var listedParents = func() []Parent {
 	var rows []Parent
 	if err := json.Unmarshal(parentsJSON, &rows); err != nil {
 		panic(err)
+	}
+	return rows
+}()
+
+// listedCurve pairs a shared config with the quote token it trades in.
+type listedCurve struct{ quote, config solana.PublicKey }
+
+// listedCurves names every config a launch from the site can use.
+var listedCurves = func() []listedCurve {
+	var rows []listedCurve
+	for _, p := range listedParents {
+		for _, c := range p.Curves {
+			rows = append(rows, listedCurve{p.Mint, c.Config})
+		}
 	}
 	return rows
 }()
@@ -86,17 +106,17 @@ var wholeTargets = []uint64{1_000, 10_000, 100_000, 1_000_000}
 
 // Accepts reports whether new launches may use this graduation target.
 func (p Parent) Accepts(units uint64) bool {
-	if p.Target != 0 {
-		return units == p.Target
+	if len(p.Curves) > 0 {
+		return slices.ContainsFunc(p.Curves, func(c Curve) bool { return c.Target == units })
 	}
 	scale := pow10(p.Decimals)
 	return units%scale == 0 && slices.Contains(wholeTargets, units/scale)
 }
 
-// DefaultTarget is the listed amount, or 1,000 whole tokens.
+// DefaultTarget is the first listed curve, or 1,000 whole tokens.
 func (p Parent) DefaultTarget() uint64 {
-	if p.Target != 0 {
-		return p.Target
+	if len(p.Curves) > 0 {
+		return p.Curves[0].Target
 	}
 	return wholeTargets[0] * pow10(p.Decimals)
 }

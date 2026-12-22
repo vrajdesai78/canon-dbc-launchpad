@@ -15,7 +15,7 @@ import (
 
 const (
 	discoverEvery = 50 * time.Second
-	discoverGap   = 4 * time.Second
+	discoverGap   = 2 * time.Second
 )
 
 // discovery keeps the last complete pool list for each shared config.
@@ -45,8 +45,8 @@ func (s *Service) Watch(ctx context.Context, every time.Duration, report func(er
 	}
 }
 
-// Refresh reads every pool created on a listed parent's shared config. A failed
-// query keeps that parent's previous list. Calls soon after a complete pass do nothing.
+// Refresh reads every pool created on a shared config. A failed query keeps
+// that config's previous list. Calls soon after a complete pass do nothing.
 func (s *Service) Refresh(ctx context.Context) error {
 	s.discovered.RLock()
 	last := s.discovered.done
@@ -55,8 +55,9 @@ func (s *Service) Refresh(ctx context.Context) error {
 		return nil
 	}
 	var failed error
-	for i, p := range listedParents {
-		// Public RPCs allow about ten program queries every ten seconds.
+	for i, c := range listedCurves {
+		// Public RPCs allow about ten program queries every ten seconds, and
+		// each config takes two.
 		if i > 0 && !last.IsZero() {
 			select {
 			case <-ctx.Done():
@@ -64,7 +65,7 @@ func (s *Service) Refresh(ctx context.Context) error {
 			case <-time.After(discoverGap):
 			}
 		}
-		rows, err := s.poolsOn(ctx, p)
+		rows, err := s.poolsOn(ctx, c)
 		if err != nil {
 			failed = errors.Join(failed, err)
 			continue
@@ -73,7 +74,7 @@ func (s *Service) Refresh(ctx context.Context) error {
 		if s.discovered.pools == nil {
 			s.discovered.pools = map[solana.PublicKey][]Market{}
 		}
-		s.discovered.pools[p.Config] = rows
+		s.discovered.pools[c.config] = rows
 		s.discovered.Unlock()
 	}
 	if failed == nil {
@@ -84,14 +85,14 @@ func (s *Service) Refresh(ctx context.Context) error {
 	return failed
 }
 
-func (s *Service) poolsOn(ctx context.Context, p Parent) ([]Market, error) {
-	rows, err := s.DBC.GetPoolsByConfig(ctx, p.Config)
+func (s *Service) poolsOn(ctx context.Context, c listedCurve) ([]Market, error) {
+	rows, err := s.DBC.GetPoolsByConfig(ctx, c.config)
 	if err != nil {
 		return nil, err
 	}
 	found := []Market{}
 	for _, row := range rows {
-		if m, ok := poolMarket(p, row.Address, row.State.Creator, row.State.BaseMint); ok {
+		if m, ok := poolMarket(c.quote, c.config, row.Address, row.State.Creator, row.State.BaseMint); ok {
 			found = append(found, m)
 		}
 	}
@@ -101,8 +102,8 @@ func (s *Service) poolsOn(ctx context.Context, p Parent) ([]Market, error) {
 
 // poolMarket rebuilds a market from its creator and mint, and accepts it only
 // when those derive the address the pool was found at.
-func poolMarket(p Parent, address, creator, mint solana.PublicKey) (Market, bool) {
-	m := Market{Builder: creator, Treasury: treasury, Config: p.Config, Mint: mint, QuoteMint: p.Mint}
+func poolMarket(quote, config, address, creator, mint solana.PublicKey) (Market, bool) {
+	m := Market{Builder: creator, Treasury: treasury, Config: config, Mint: mint, QuoteMint: quote}
 	pool, err := m.Pool()
 	return m, err == nil && pool == address && m.validate() == nil
 }
@@ -111,8 +112,8 @@ func (s *Service) discoveredMarkets() []Market {
 	s.discovered.RLock()
 	defer s.discovered.RUnlock()
 	var rows []Market
-	for _, p := range listedParents {
-		rows = append(rows, s.discovered.pools[p.Config]...)
+	for _, c := range listedCurves {
+		rows = append(rows, s.discovered.pools[c.config]...)
 	}
 	return rows
 }

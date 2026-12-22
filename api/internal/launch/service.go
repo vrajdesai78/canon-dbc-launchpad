@@ -146,7 +146,7 @@ func (s *Service) ConfigInstructions(ctx context.Context, m Market) ([]solana.In
 	if err := m.validate(); err != nil {
 		return nil, err
 	}
-	target, err := s.graduationTarget(ctx, m)
+	target, err := m.graduationTarget()
 	if err != nil {
 		return nil, err
 	}

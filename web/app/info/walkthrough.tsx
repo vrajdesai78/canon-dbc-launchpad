@@ -54,7 +54,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
   const parent = parents.find((p) => p.symbol === symbol)!
   const art = "/ecosystems/" + token + ".jpg"
   const mint = Object.keys(pairArt).find((key) => pairArt[key] === art)
-  const target = Number(parent.target) / 10 ** parent.decimals
+  const target = Number(parent.curves[0].target) / 10 ** parent.decimals
   const pages = [
     [
       "What could you build?",

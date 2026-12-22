@@ -41,7 +41,7 @@ type keeper struct {
 
 func main() {
 	once := flag.Bool("once", false, "scan once")
-	auto := flag.Bool("auto", false, "migrate every listed pair that uses the standard 1,000-token target")
+	auto := flag.Bool("auto", false, "migrate every listed pair launched on a curve the site offers")
 	execute := flag.String("execute", "", "comma-separated child mints to migrate whatever their target")
 	budget := flag.Uint64("max-spend", 100_000_000, "most lamports this process may spend")
 	burn := flag.Bool("burn", false, "claim Canon's fees and burn half, instead of migrating")
@@ -226,7 +226,7 @@ func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Mark
 }
 
 func (k *keeper) selected(m launch.Market, target uint64) bool {
-	return k.payer != nil && (k.approved[m.Mint] || (k.auto && launch.CurrentParent(m.QuoteMint) && launch.StandardTarget(target)))
+	return k.payer != nil && (k.approved[m.Mint] || (k.auto && launch.SiteCurve(m.QuoteMint, target)))
 }
 
 // afford reserves the cost before sending, so an unclear result still counts.

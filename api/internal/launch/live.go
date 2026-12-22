@@ -122,8 +122,8 @@ func (s *Service) follow(ctx context.Context, address string, resumed func(), ch
 			return err
 		}
 		var want []watched
-		for _, p := range listedParents {
-			want = append(want, watched{config: p.Config})
+		for _, c := range listedCurves {
+			want = append(want, watched{config: c.config})
 		}
 		for _, m := range rows {
 			want = append(want, watched{config: m.Config}, watched{mint: m.Mint})
@@ -231,11 +231,11 @@ func (s *Service) poolChange(config solana.PublicKey, value json.RawMessage) (Ch
 	if s.Listed(mint) {
 		return Change{Mint: mint}, true
 	}
-	i := slices.IndexFunc(listedParents, func(p Parent) bool { return p.Config == config })
+	i := slices.IndexFunc(listedCurves, func(c listedCurve) bool { return c.config == config })
 	if i < 0 {
 		return Change{}, false
 	}
-	m, ok := poolMarket(listedParents[i], v.Pubkey, creator, mint)
+	m, ok := poolMarket(listedCurves[i].quote, config, v.Pubkey, creator, mint)
 	if !ok {
 		return Change{}, false
 	}

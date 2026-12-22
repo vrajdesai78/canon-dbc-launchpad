@@ -16,7 +16,7 @@ import {
 } from "@/lib/launch"
 import { api, rpc, receipt, tokenBalance } from "@/lib/chain"
 import Link from "next/link"
-import { parentMints, sharedConfigs } from "@/lib/markets"
+import { curves, parentMints } from "@/lib/markets"
 import { grouped, rawAmount, sol, tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
@@ -34,15 +34,10 @@ type Draft = {
   step: "pool" | "list"
 }
 type Listed = { mint: string; name: string; symbol: string }
-export function ParentLaunch({
-  thresholds,
-  listed,
-}: {
-  thresholds: Record<string, string>
-  listed: Listed[]
-}) {
+export function ParentLaunch({ listed }: { listed: Listed[] }) {
   const { address } = useWallet()
   const [choice, choose] = useState("MET")
+  const [target, setTarget] = useState("")
   const [image, setImage] = useState(""),
     [title, setTitle] = useState(""),
     [symbol, setSymbol] = useState(""),
@@ -66,7 +61,8 @@ export function ParentLaunch({
         setDescription,
         links,
         setLinks,
-        thresholds,
+        target,
+        setTarget,
         listed,
         first,
         setFirst,
@@ -87,7 +83,8 @@ type Fields = {
   setDescription: (v: string) => void
   links: { website: string; twitter: string; telegram: string }
   setLinks: (v: Fields["links"]) => void
-  thresholds: Record<string, string>
+  target: string
+  setTarget: (v: string) => void
   listed: Listed[]
   first: string
   setFirst: (v: string) => void
@@ -106,7 +103,8 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
     setDescription,
     links,
     setLinks,
-    thresholds,
+    target,
+    setTarget,
     listed,
     first,
     setFirst,
@@ -136,7 +134,16 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
   )
   // Every paired token on the list has six decimals.
   const spend = first.trim() ? rawAmount(first.trim(), 6) : ""
-  const cap = thresholds[parent]
+  const options = curves[quoteMint] ?? []
+  // A saved launch keeps the curve it was started on.
+  const curve =
+    options.find((c) =>
+      draft ? c.config === draft.note.config : c.target === target
+    ) ?? options[0]
+  const cap = curve?.target
+  // A curve sells 75,000 tokens and moves 25,000 to the pool, so the price
+  // rises nine times from launch to graduation.
+  const endPrice = Number(cap) / 1e6 / 25000
   const [held, setHeld] = useState<{ key: string; units: string }>()
   const heldKey = address + quoteMint
   useEffect(() => {
@@ -317,7 +324,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             symbol,
             wallet: address,
             url: uri,
-            config: sharedConfigs[quoteMint],
+            config: curve.config,
             mint: await newAccount(),
           },
         }
@@ -366,7 +373,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           "This draft uses local artwork. Start over and upload the image again."
         )
       if (draft) await checkArtwork(p.url, p.title, p.symbol)
-      p = { ...p, config: sharedConfigs[quoteMint] }
+      p = { ...p, config: curve.config }
       save({ ...d, note: p, parent, step: "pool", expired: false })
       setReady(await prepareLaunch(p, quoteMint, d.spend))
     } catch (e) {
@@ -417,6 +424,27 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                     }))}
                   />
                 </label>
+                {options.length > 1 && (
+                  <div>
+                    <label className="block">
+                      Graduates at
+                      <Choice
+                        wide
+                        label="Graduates at"
+                        value={cap}
+                        onChange={setTarget}
+                        options={options.map((c) => ({
+                          value: c.target,
+                          label: grouped(tokens(c.target, 6)) + " " + parent,
+                        }))}
+                      />
+                    </label>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      A higher target takes longer to fill, but leaves more
+                      liquidity to trade with afterwards.
+                    </p>
+                  </div>
+                )}
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
                   <label>
                     Name
@@ -561,11 +589,21 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 <dd>{parent}</dd>
               </div>
               <div className="flex justify-between">
-                <dt>Graduation</dt>
+                <dt>Graduates at</dt>
                 <dd>
-                  {thresholds[parent]
-                    ? grouped(tokens(thresholds[parent], 6)) + " " + parent
-                    : "—"}
+                  {grouped(tokens(cap, 6))} {parent}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt>Price at launch</dt>
+                <dd>
+                  {price(endPrice / 9)} {parent}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt>Price at graduation</dt>
+                <dd>
+                  {price(endPrice)} {parent}
                 </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2">
@@ -688,6 +726,8 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
   )
 }
 
+const price = (n: number) =>
+  n.toLocaleString("en-US", { maximumSignificantDigits: 3 })
 function launchAccounts(p: Note) {
   return rpc<{ value: unknown[] }>("getMultipleAccounts", [
     [p.config, p.mint],

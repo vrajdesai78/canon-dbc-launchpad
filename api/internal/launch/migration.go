@@ -16,8 +16,11 @@ type migrationCache struct {
 	found map[solana.PublicKey]solana.Signature
 }
 
-// StandardTarget reports whether a parent-pair threshold is the current preset.
-func StandardTarget(units uint64) bool { return units == parentGraduationUnits }
+// SiteCurve reports whether a pair graduates at an amount the site offers.
+func SiteCurve(quote solana.PublicKey, units uint64) bool {
+	p, ok := ListedParent(quote)
+	return ok && p.Accepts(units)
+}
 
 // migrationAccounts returns the DBC MigrationDammV2 accounts, in the SDK's
 // generated order, only when the instruction is bound to this market.

@@ -14,9 +14,10 @@ export const migrations: Record<string, string> = {
 export const parentMints: Record<string, string> = Object.fromEntries(
   parents.map((p) => [p.symbol, p.mint])
 )
-// Every launch against a parent reuses its one verified config.
-export const sharedConfigs: Record<string, string> = Object.fromEntries(
-  parents.map((p) => [p.mint, p.config])
+// The curves a creator can launch on, by paired token. The first is the default.
+export type Curve = { target: string; config: string }
+export const curves: Record<string, Curve[]> = Object.fromEntries(
+  parents.map((p) => [p.mint, p.curves])
 )
 export const pairArt: Record<string, string> = {
   ...Object.fromEntries(parents.map((p) => [p.mint, p.image])),

@@ -130,8 +130,7 @@ func (s *Service) search(ctx context.Context, mint solana.PublicKey) (Market, er
 		if err != nil {
 			return Market{}, err
 		}
-		p.Config = pool.Config
-		m, ok := poolMarket(p, row.Pubkey, pool.Creator, pool.BaseMint)
+		m, ok := poolMarket(p.Mint, pool.Config, row.Pubkey, pool.Creator, pool.BaseMint)
 		if ok && m.check(c) == nil {
 			return m, nil
 		}
@@ -139,14 +138,16 @@ func (s *Service) search(ctx context.Context, mint solana.PublicKey) (Market, er
 	return Market{}, notCanon
 }
 
-// SharedConfig finds a config new launches can reuse. Listed parents have one
-// fixed address. Others return the lowest valid address so clients agree.
+// SharedConfig finds a config new launches can reuse. Listed parents have fixed
+// addresses. Others return the lowest valid address so clients agree.
 func (s *Service) SharedConfig(ctx context.Context, p Parent, target uint64) (solana.PublicKey, bool, error) {
 	if !p.Accepts(target) {
 		return solana.PublicKey{}, false, Invalid("unsupported graduation target")
 	}
-	if !p.Config.IsZero() {
-		return p.Config, true, nil
+	for _, c := range p.Curves {
+		if c.Target == target {
+			return c.Config, true, nil
+		}
 	}
 	none, zero := uint64(0), uint64(0)
 	rows, err := s.RPC.GetProgramAccountsWithOpts(ctx, dbc.ProgramID, &rpc.GetProgramAccountsOpts{

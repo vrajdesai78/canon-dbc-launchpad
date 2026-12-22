@@ -17,7 +17,7 @@ import (
 // pool, a migration and a dropped connection.
 func TestFollow(t *testing.T) {
 	parent := listedParents[0]
-	fresh := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: parent.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: parent.Mint}
+	fresh := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: parent.Curves[0].Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: parent.Mint}
 	pool, err := fresh.Pool()
 	check(t, err)
 	old, err := (&Service{}).Markets()
@@ -62,7 +62,7 @@ func TestFollow(t *testing.T) {
 			if !first {
 				continue
 			}
-			if key == parent.Config.String() {
+			if key == parent.Curves[0].Config.String() {
 				forged := solana.NewWallet().PublicKey()
 				push(a.ID+1000, forged, append(fresh.Builder.Bytes(), fresh.Mint.Bytes()...))
 				push(a.ID+1000, pool, []byte("short"))
