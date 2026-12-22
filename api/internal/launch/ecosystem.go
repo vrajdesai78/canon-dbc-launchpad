@@ -17,6 +17,18 @@ func (s *Service) ListParent(ctx context.Context, m Market) error {
 	if e != nil {
 		return e
 	}
+	rows, e := Catalog()
+	if e != nil {
+		return e
+	}
+	for _, x := range rows {
+		if x.Mint == m.Mint {
+			return nil
+		}
+	}
+	if !StandardTarget(v.Config.MigrationQuoteThreshold) {
+		return Invalid("unsupported graduation target")
+	}
 	if !symbolPatternParent(v.Symbol) || v.Name == "" {
 		return Invalid("invalid token")
 	}
@@ -24,15 +36,6 @@ func (s *Service) ListParent(ctx context.Context, m Market) error {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	for _, x := range st.parents {
-		if x.Mint == m.Mint {
-			return nil
-		}
-	}
-	rows, e := Catalog()
-	if e != nil {
-		return e
-	}
-	for _, x := range rows {
 		if x.Mint == m.Mint {
 			return nil
 		}

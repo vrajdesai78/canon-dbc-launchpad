@@ -248,19 +248,21 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["network", "quoteMint", "quoteSymbol", "thresholdUnits"],
+                  "required": ["network", "quoteMint", "quoteSymbol", "thresholdUnits", "config"],
                   "properties": {
                     "network": { "type": "string" },
                     "quoteMint": { "type": "string" },
                     "quoteSymbol": { "type": "string" },
-                    "thresholdUnits": { "type": "string" }
+                    "thresholdUnits": { "type": "string" },
+                    "config": { "$ref": "#/components/schemas/PublicKey", "description": "Shared config for every launch against this parent" }
                   }
                 },
                 "example": {
                   "network": "devnet",
                   "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
                   "quoteSymbol": "BONK",
-                  "thresholdUnits": "1000000000"
+                  "thresholdUnits": "1000000000",
+                  "config": "3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP"
                 }
               }
             }

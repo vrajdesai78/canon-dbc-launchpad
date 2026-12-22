@@ -74,6 +74,12 @@ func run(ctx context.Context) error {
 			return errors.New("invalid shutdown timeout")
 		}
 	}
+	watch, stop := context.WithCancel(ctx)
+	defer stop()
+	go s.Watch(watch, 30*time.Second, func(error) {
+		// The error can carry the RPC URL. The last good list stays in use.
+		slog.Warn("market discovery incomplete", "category", "server")
+	})
 	addr, err := listenAddr()
 	if err != nil {
 		return err

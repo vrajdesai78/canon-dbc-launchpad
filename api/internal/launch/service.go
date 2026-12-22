@@ -26,6 +26,7 @@ const (
 type Service struct {
 	history    receiptCache
 	migrations migrationCache
+	discovered discovery
 	Studio     *Studio
 	RPC        *rpc.Client
 	DBC        *sdk.DbcClient
@@ -62,29 +63,8 @@ type Market struct {
 var tide = solana.MustPublicKeyFromBase58("HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A")
 var treasury = solana.MustPublicKeyFromBase58("DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h")
 
-var parents = map[solana.PublicKey]string{
-	tide: "TIDE",
-	solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"): "NOTES",
-	solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"): "PROOF",
-	solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"): "CANON",
-	solana.MustPublicKeyFromBase58("A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"): "MET",
-	solana.MustPublicKeyFromBase58("Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv"): "JUP",
-	solana.MustPublicKeyFromBase58("wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T"):  "KMNO",
-	solana.MustPublicKeyFromBase58("3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"): "BONK",
-}
-
 // ParentSymbol identifies a supported six-decimal Devnet quote mint.
 func (m Market) ParentSymbol() string { return parents[m.QuoteMint] }
-
-// CurrentParent reports whether a quote mint is one of the public MET, JUP, KMNO or BONK parents.
-func CurrentParent(mint solana.PublicKey) bool {
-	switch parents[mint] {
-	case "MET", "JUP", "KMNO", "BONK":
-		return true
-	default:
-		return false
-	}
-}
 
 func (m Market) quote() solana.PublicKey {
 	if m.QuoteMint.IsZero() {
@@ -149,8 +129,12 @@ func (s *Service) ConfigInstructions(ctx context.Context, m Market) ([]solana.In
 
 // PoolInstructions refuses to launch against a substituted config.
 func (s *Service) PoolInstructions(ctx context.Context, m Market, name, symbol, uri string) ([]solana.Instruction, error) {
-	if _, err := s.Config(ctx, m); err != nil {
+	c, err := s.Config(ctx, m)
+	if err != nil {
 		return nil, err
+	}
+	if m.ParentSymbol() != "" && !StandardTarget(c.MigrationQuoteThreshold) {
+		return nil, errors.New("config does not use the current graduation target")
 	}
 	return s.DBC.CreatePool(ctx, sdk.CreatePoolParams{Payer: m.Builder, PoolCreator: m.Builder, Config: m.Config, BaseMint: m.Mint, Name: name, Symbol: symbol, URI: uri})
 }

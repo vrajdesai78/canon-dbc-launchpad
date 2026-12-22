@@ -29,7 +29,7 @@ func TestReserveOnce(t *testing.T) {
 }
 
 func TestSelection(t *testing.T) {
-	m := launch.Market{Mint: solana.NewWallet().PublicKey()}
+	m := launch.Market{Mint: solana.NewWallet().PublicKey(), QuoteMint: solana.MustPublicKeyFromBase58("A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje")}
 	key := solana.NewWallet().PrivateKey
 	const standard, older = 1_000_000_000, 12_239_508_058
 	for name, tc := range map[string]struct {
@@ -47,6 +47,13 @@ func TestSelection(t *testing.T) {
 		if got := tc.k.selected(m, tc.target); got != tc.want {
 			t.Errorf("%s: selected %t", name, got)
 		}
+	}
+}
+
+func TestAutoSkipsUnlistedParents(t *testing.T) {
+	k := keeper{auto: true, payer: solana.NewWallet().PrivateKey}
+	if k.selected(launch.Market{QuoteMint: solana.NewWallet().PublicKey()}, 1_000_000_000) {
+		t.Fatal("would pay to migrate an unlisted parent")
 	}
 }
 

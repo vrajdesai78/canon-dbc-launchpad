@@ -40,10 +40,43 @@ func TestCatalogConcurrency(t *testing.T) {
 		if count != 1 {
 			t.Fatal(count)
 		}
+		time.Sleep(20 * time.Second) // Let the background read reach its own deadline.
 	})
 }
 
 // A new trade makes an older snapshot stale before its 25 seconds are up.
+// A market slower than the partial-response window must appear on a later read.
+func TestCatalogSlowMarket(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rows, err := launch.Catalog()
+		require(t, err)
+		h := catalog(func() ([]launch.Market, error) { return rows[:2], nil }, func(ctx context.Context, m launch.Market) (any, error) {
+			if m == rows[0] {
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(5 * time.Second):
+				}
+			}
+			return m.Mint, nil
+		}, &freshness{})
+		read := func() string {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			w := httptest.NewRecorder()
+			h(w, httptest.NewRequest("GET", "/", nil).WithContext(ctx))
+			return w.Body.String()
+		}
+		if !strings.Contains(read(), "market unavailable") {
+			t.Fatal("first read should be partial")
+		}
+		time.Sleep(3 * time.Second)
+		if strings.Contains(read(), "market unavailable") {
+			t.Fatal("slow market never cached")
+		}
+	})
+}
+
 func TestCatalogFreshness(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		rows, err := launch.Catalog()

@@ -41,6 +41,7 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 	var mu sync.Mutex
 	reads := map[launch.Market]marketRead{}
 	var group flight.Group[launch.Market, any]
+	slots := make(chan struct{}, 8)
 	cached := func(m launch.Market) (any, bool) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -71,7 +72,16 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 			}
 			pending++
 			go func() {
+				// A slow read outlives this request so the next one can use it.
+				ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 18*time.Second)
+				defer cancel()
 				v, err := group.Do(ctx, m, func(ctx context.Context) (any, error) {
+					select {
+					case slots <- struct{}{}:
+						defer func() { <-slots }()
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					}
 					if v, ok := cached(m); ok {
 						return v, nil
 					}

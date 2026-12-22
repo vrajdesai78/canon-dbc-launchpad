@@ -79,14 +79,15 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 	m := q.Market
 	switch step {
 	case "target":
-		if !launch.CurrentParent(m.QuoteMint) {
+		parent, ok := launch.ListedParent(m.QuoteMint)
+		if !ok {
 			return nil, errors.New("unsupported parent")
 		}
 		n, err := s.GraduationTarget(ctx, m.QuoteMint)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"network": "devnet", "quoteMint": m.QuoteMint, "quoteSymbol": m.ParentSymbol(), "thresholdUnits": raw(n)}, nil
+		return map[string]any{"network": "devnet", "quoteMint": m.QuoteMint, "quoteSymbol": m.ParentSymbol(), "thresholdUnits": raw(n), "config": parent.Config}, nil
 	case "list":
 		return map[string]any{"mint": m.Mint}, s.ListParent(ctx, m)
 	case "config":

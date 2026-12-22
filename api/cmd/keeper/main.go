@@ -144,7 +144,7 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 }
 
 // markets reads the public list from a running API, or the local journal when
-// no URL is set. Every row is verified on chain before the keeper acts on it.
+// no URL is set, plus the pools on shared configs. Every row is verified on chain before the keeper acts on it.
 func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Market, error) {
 	if base == "" {
 		st, err := launch.OpenStudio("studio.local.json")
@@ -152,6 +152,9 @@ func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Mark
 			return nil, err
 		}
 		s.Studio = st
+		if err = s.Refresh(ctx); err != nil {
+			slog.Warn("market discovery incomplete")
+		}
 		return s.Markets()
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
@@ -176,7 +179,7 @@ func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Mark
 }
 
 func (k *keeper) selected(m launch.Market, target uint64) bool {
-	return k.payer != nil && (k.approved[m.Mint] || (k.auto && launch.StandardTarget(target)))
+	return k.payer != nil && (k.approved[m.Mint] || (k.auto && launch.CurrentParent(m.QuoteMint) && launch.StandardTarget(target)))
 }
 
 // afford reserves the cost before sending, so an unclear result still counts.
