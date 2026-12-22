@@ -23,7 +23,7 @@ export function CatalogStatus({
         role="status"
         className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-3 text-sm text-muted-foreground"
       >
-        Last available prices · {new Date(at).toISOString().slice(11, 19)} UTC{" "}
+        Last available prices, {new Date(at).toISOString().slice(11, 19)} UTC{" "}
         <Retry />
       </div>
     )

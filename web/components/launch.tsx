@@ -141,13 +141,13 @@ export function Launch({
         <>
           <p>
             {step === "config"
-              ? "Step 1 of 2 · Create fee configuration"
-              : "Step 2 of 2 · Create token and market"}
+              ? "Step 1 of 2: Create fee configuration"
+              : "Step 2 of 2: Create token and market"}
           </p>
           {built ? (
             <>
               <p>
-                Estimated cost including rent and fees · {sol(built.debit)} test
+                Estimated cost including rent and fees: {sol(built.debit)} test
                 SOL
               </p>
               <Button onClick={() => run(send)}>Confirm in wallet</Button>

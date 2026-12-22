@@ -395,7 +395,7 @@ export function Connect() {
   return (
     <Button
       type="button"
-      className="h-10 px-4"
+      className="connect h-11 px-4"
       disabled={connecting || (connected && !address)}
       onClick={open}
     >

@@ -133,7 +133,7 @@ export function Artwork({
         const canvas = document.createElement("canvas")
         canvas.width = canvas.height = Math.min(size, 768)
         const ctx = canvas.getContext("2d")!
-        ctx.fillStyle = "#161614"
+        ctx.fillStyle = "#181a1c"
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(
           bitmap,
@@ -160,7 +160,7 @@ export function Artwork({
   return (
     <div>
       <label
-        className="flex cursor-pointer items-center gap-5 rounded-lg border border-dashed border-[#565652] p-4 focus-within:outline-2 hover:border-foreground"
+        className="flex cursor-pointer items-center gap-5 rounded-lg border border-dashed border-[var(--control)] p-4 focus-within:outline-2 hover:border-foreground"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -203,7 +203,7 @@ export function Artwork({
           <span className="text-sm text-muted-foreground">
             {src
               ? "Square preview"
-              : "PNG, JPG or WebP · 5 MB max"}
+              : "PNG, JPG or WebP, 5 MB max"}
           </span>
         </span>
       </label>

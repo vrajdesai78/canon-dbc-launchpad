@@ -5,12 +5,12 @@ import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Select } from "radix-ui"
-import { ArrowLeft, Check, ChevronDown, ArrowUpRight } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
 import { burnReceipts, pairArt, migrations } from "@/lib/markets"
 import { type Project, tokens } from "@/lib/projects"
-import { Cover, CopyAddress, Save } from "./project-row"
+import { Cover, CopyAddress } from "./project-row"
 import { TokenInfo, useArtwork, assetPath } from "./artwork"
 import { Trade } from "./trade"
 
@@ -111,7 +111,7 @@ function BurnReceipts({ burns }: { burns: BurnRow[] }) {
           <article className="burn-receipt" key={b.signature}>
             <div className="fact">
               <h3>
-                {b.source} · {b.label}
+                {b.source}, {b.label}
               </h3>
               <p className="text-fee">
                 {tokens(String(b.amount), 6)} {unit} burned
@@ -135,11 +135,10 @@ function BurnReceipts({ burns }: { burns: BurnRow[] }) {
             >
               <span className="burn-tx">
                 Open claim transaction
-                <ArrowUpRight size={14} aria-hidden />
               </span>
               <span>
                 {short(b.signature)}
-                {b.slot ? " · Slot " + b.slot : ""}
+                {b.slot ? ", slot " + b.slot : ""}
               </span>
             </a>
           </article>
@@ -208,7 +207,7 @@ function Activity({
           )
         ) : (
           <>
-            {!h.complete24h && <p>Partial history · 24h volume unavailable</p>}
+            {!h.complete24h && <p>Partial history. 24h volume unavailable.</p>}
             {h.fills.length === 0 ? (
               <p>No recent trades found.</p>
             ) : (
@@ -298,13 +297,13 @@ function Activity({
                             <td className={"side-" + f.side}>
                               {f.side === "buy" ? "Buy" : "Sell"}
                             </td>
-                            <td data-label={"Price · " + unit} title={f.price}>
+                            <td data-label={"Price (" + unit + ")"} title={f.price}>
                               {figure(f.price)}
                             </td>
                             <td data-label={p.symbol} title={f.base}>
                               {figure(f.base)}
                             </td>
-                            <td data-label={"Total · " + unit} title={f.quote}>
+                            <td data-label={"Total (" + unit + ")"} title={f.quote}>
                               {figure(f.quote)}
                             </td>
                             <td data-label="Venue">
@@ -332,7 +331,7 @@ function Activity({
                                 <span className="sr-only">
                                   Open transaction {f.signature}
                                 </span>
-                                <ArrowUpRight size={16} />
+                                <span aria-hidden>View</span>
                               </a>
                             </td>
                           </tr>
@@ -370,8 +369,8 @@ function Activity({
               [
                 "After protocol fees",
                 parent
-                  ? "80% creator · 10% burn · 10% Canon"
-                  : "80% builder · 20% artist",
+                  ? "80% creator, 10% burn, 10% Canon"
+                  : "80% builder, 20% artist",
               ],
               ["Snapshot slot", stats?.slot ?? "—"],
             ].map(([k, v]) => (
@@ -393,10 +392,9 @@ function Activity({
                     <dd>
                       <a
                         href={address(v)}
-                        className="inline-flex items-center gap-1"
+                        className="underline underline-offset-4"
                       >
                         {short(v)}
-                        <ArrowUpRight size={14} aria-hidden />
                       </a>
                     </dd>
                   </div>
@@ -417,9 +415,8 @@ function Activity({
                   DAMM v2 migration
                 </small>
               </span>
-              <span className="inline-flex items-center gap-1">
+              <span className="underline underline-offset-4">
                 {short(migrations[p.mint])}
-                <ArrowUpRight size={14} aria-hidden />
               </span>
             </a>
           )}
@@ -485,7 +482,6 @@ export function Pair({
           </div>
           <div className="identity-line">
             <Cover p={p} />
-            <Save mint={p.mint} />
           </div>
           <div className="pair-title">
             <h2>
@@ -600,7 +596,7 @@ export function Pair({
             )}
             {p.status === "graduated" && migrations[p.mint] && (
               <Link prefetch={false} href={"/verify?q=" + p.mint}>
-                Liquidity locks <ArrowUpRight size={15} />
+                Liquidity locks
               </Link>
             )}
             {p.status !== "graduated" && (

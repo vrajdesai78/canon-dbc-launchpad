@@ -108,7 +108,7 @@ export function MarketChart({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  TradingView Lightweight Charts™ · Copyright (с) 2025
+                  TradingView Lightweight Charts™ Copyright (с) 2025
                   TradingView, Inc.
                 </a>
               </Popover.Content>
@@ -152,12 +152,12 @@ export function MarketChart({
             <span>{time(focus.at)} UTC</span>
             {period ? (
               <span>
-                O {fmt(focus.open)} · H {fmt(focus.high)} · L {fmt(focus.low)} ·
-                C {fmt(focus.close)}
+                O {fmt(focus.open)}, H {fmt(focus.high)}, L {fmt(focus.low)}, C{" "}
+                {fmt(focus.close)}
               </span>
             ) : (
               <span>
-                {focus.buy ? "Buy" : "Sell"} · {fmt(focus.close)} {unit}
+                {focus.buy ? "Buy" : "Sell"} {fmt(focus.close)} {unit}
               </span>
             )}
             <span>
@@ -211,14 +211,14 @@ function TradingChart({
       const chart = createChart(host.current, {
         autoSize: true,
         layout: {
-          background: { type: ColorType.Solid, color: "#151514" },
-          textColor: "#b7b2a8",
+          background: { type: ColorType.Solid, color: "#181a1c" },
+          textColor: "#999999",
           fontSize: 11,
           attributionLogo: true,
         },
         grid: {
           vertLines: { visible: false },
-          horzLines: { color: "#2b2b29" },
+          horzLines: { color: "#2a2a2a" },
         },
         crosshair: { mode: CrosshairMode.Normal },
         timeScale: {
@@ -235,8 +235,8 @@ function TradingChart({
         handleScroll: { vertTouchDrag: false },
         localization: { priceFormatter: fmt },
       })
-      const green = "#62cda5",
-        red = "#f0857c"
+      const green = "#45d09d",
+        red = "#f16056"
       const priceFormat = {
         type: "custom" as const,
         formatter: fmt,
@@ -261,7 +261,7 @@ function TradingChart({
         )
       } else {
         const change = points[points.length - 1].close - points[0].close
-        const trend = change < 0 ? red : change > 0 ? green : "#b7b2a8"
+        const trend = change < 0 ? red : change > 0 ? green : "#999999"
         const series = chart.addSeries(AreaSeries, {
           priceFormat,
           lineColor: trend,
@@ -301,12 +301,10 @@ function TradingChart({
           : sparse
             ? 0.12
             : 0.6
-      chart
-        .timeScale()
-        .setVisibleLogicalRange({
-          from: -padding,
-          to: points.length - 1 + padding,
-        })
+      chart.timeScale().setVisibleLogicalRange({
+        from: -padding,
+        to: points.length - 1 + padding,
+      })
       chart.subscribeCrosshairMove((e) => {
         const i = points.findIndex((b) => b.time === e.time)
         select(i < 0 ? undefined : i)

@@ -1,4 +1,4 @@
-/* Interaction polish. Quiet black tokens stay in globals.css. */
+/* Interaction polish. Tokens stay in globals.css. */
 :root,
 .dark {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -195,21 +195,13 @@ summary {
   text-wrap: balance;
 }
 
-.market-filters button,
 .market-action,
 .route-tabs a {
   min-height: 2.75rem;
 }
 
-.market-list button {
-  border-radius: 0.45rem;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (hover: hover) {
-  .launch-shortcut:hover,
-  .market-filters button:hover,
-  .market-list button:hover {
+  .launch-shortcut:hover {
     border-color: var(--foreground);
   }
 }
@@ -241,13 +233,6 @@ summary {
     display: none;
   }
   .route-tabs a {
-    min-height: 2.75rem;
-  }
-}
-
-@media (max-width: 37.5rem) {
-  .market-filters button,
-  .market-list button {
     min-height: 2.75rem;
   }
 }

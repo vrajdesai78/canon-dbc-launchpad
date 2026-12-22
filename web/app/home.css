@@ -1,0 +1,310 @@
+/* Header */
+.mast .mast-inner {
+  display: grid;
+  grid-template-columns:
+    minmax(max-content, 1fr) minmax(13rem, 21rem)
+    minmax(max-content, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 5rem;
+  padding-block: 0.75rem;
+}
+.mast-start {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.mast-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.mast .route-tabs {
+  gap: 0.25rem;
+}
+.mast .route-tabs a {
+  padding-inline: 0.8rem;
+}
+.mast .mast-actions {
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+.mast .launch-shortcut {
+  justify-content: center;
+  min-width: 2.75rem;
+  border-color: var(--amber);
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--background);
+  font-weight: 650;
+}
+.mast .connect {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+}
+.header-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.header-search svg {
+  flex: none;
+}
+.header-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  color: var(--foreground);
+  background: transparent;
+  font-size: 1rem;
+}
+.header-search input::placeholder {
+  color: var(--muted-foreground);
+}
+.header-search input:focus {
+  outline: none;
+}
+.header-search:focus-within {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+.header-search kbd {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.35rem;
+  background: var(--accent);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+.header-search button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.5rem;
+}
+
+/* Board */
+.home-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+.home-board h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.home-section {
+  min-width: 0;
+}
+.home-section h2 {
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.home-art {
+  position: relative;
+  flex: none;
+}
+.home-art .cover {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.5rem;
+}
+.home-badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 2px solid var(--background);
+  border-radius: 0.4rem;
+  background: var(--card) center / cover;
+}
+.home-id {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.home-id p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-id strong {
+  margin-right: 0.3rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 550;
+}
+.home-mint {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+.home-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 0.65rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.home-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem clamp(2rem, 5vw, 4.5rem);
+}
+.home-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "art id chips"
+    "mint id action";
+  gap: 0.45rem 0.9rem;
+  margin-inline: -0.75rem;
+  padding: 0.9rem 0.75rem;
+  border-radius: 0.9rem;
+}
+.home-row .home-art {
+  grid-area: art;
+  width: 4rem;
+}
+.home-row .home-id {
+  grid-area: id;
+  align-content: start;
+}
+.home-row .home-mint {
+  grid-area: mint;
+  white-space: nowrap;
+}
+.home-row .home-action {
+  grid-area: action;
+  justify-self: end;
+}
+.home-chips {
+  grid-area: chips;
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.home-chips > span {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+.home-chips small {
+  margin-right: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: inherit;
+}
+.home-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.home-progress progress {
+  width: min(7rem, 60%);
+  height: 0.4rem;
+}
+.home-progress progress::-webkit-progress-value {
+  background: var(--up);
+}
+.home-progress progress::-moz-progress-bar {
+  background: var(--up);
+}
+.home-empty {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+@media (hover: hover) {
+  .home-row:hover {
+    background: var(--card);
+  }
+  .home-row:hover :is(.home-action, .home-chips > span) {
+    background: var(--accent);
+  }
+}
+@media (pointer: coarse) {
+  .header-search kbd {
+    display: none;
+  }
+}
+@media (max-width: 68rem) {
+  .mast .mast-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo . actions"
+      "nav search search";
+    gap: 0.5rem 1.25rem;
+  }
+  .mast-start {
+    display: contents;
+  }
+  .mast-logo {
+    grid-area: logo;
+  }
+  .mast .route-tabs {
+    grid-area: nav;
+    width: auto;
+    padding: 0;
+  }
+  .header-search {
+    grid-area: search;
+  }
+  .mast .mast-actions {
+    grid-area: actions;
+  }
+}
+@media (max-width: 53.125rem) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .mast .mast-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "logo actions"
+      "search search"
+      "nav nav";
+  }  .home-row .home-id p {
+    white-space: normal;
+  }
+  .home-row .home-id strong {
+    display: block;
+  }
+  /* The badge and both figures already name the quote token here. */
+  .home-pair {
+    display: none;
+  }
+}
