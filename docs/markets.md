@@ -33,14 +33,14 @@ All four earlier quote currencies trade against native SOL on Devnet. Select by 
 | PROOF | 5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD | LENS | [config](https://explorer.solana.com/tx/2KfThBcSDxemgjJBhSifYMdS4YySCZ2WjtEBbjPBmjcduMkNdudPGRVpWhrZy38x2oFCAELMSU8Wm1JKEVNL4T1K?cluster=devnet) · [pool](https://explorer.solana.com/tx/3jk7bCEXijX3iRDeiBktFwQ4ULjo1uRCwszyfbryi12DtFsxx7dzmZveNAUUq5QshHcqJQPvQqWGguLWCXVn5MnT?cluster=devnet) |
 | CANON | AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5 | ECHO | [config](https://explorer.solana.com/tx/3YYyNXYKJBCYjUM6sudkiqghA3bX9yVNNd82SYNhHMuYwUnd48vxAK1MH18P8PXnJUG4WrVmuLHVB46uM5neNZyf?cluster=devnet) · [pool](https://explorer.solana.com/tx/5gqFgZvGuWgzZsxJrPsMCzExebYvQGDci1ZVRQi68Z9SnZPCRpLetMEstRfJ8sUj9j9Qj2gJRPjYmLMoLQ3s8PYm?cluster=devnet) |
 
-The two DBC partial fills used the existing builder wallet. These are setup trades. TestGraduateParents checked the resulting DAMM v2 permanent 80/20 positions with VerifyLocks. No child purchases were made in this run.
+The two DBC partial fills used the existing builder wallet. These are setup trades. A one-off check confirmed the resulting DAMM v2 permanent 80/20 positions with VerifyLocks. No child purchases were made in this run.
 
 - NOTES · [0.091312048 SOL buy](https://explorer.solana.com/tx/2qpYUZau2JKGuUUyy3LdsU3sn6KmUPukwv4Qix5Wj7BmLbBCsh17k2CFS5pUghUJTFzquttVHbJutziH3SRDkqjA?cluster=devnet) · [Migration](https://explorer.solana.com/tx/3u1KN9XaoemptDJ4EWUVewTUfa63iRq2tHUwWxgTGeY7qoAgYyqSQBB97GVVD1gEJeYt27urpN45Jkm4TsLzPstK?cluster=devnet) · Lock check at slot 535390972
 - PROOF · [0.101010102 SOL buy](https://explorer.solana.com/tx/2G4oHphBnTmREEkaBdJtTzRtU8FMnL68CWZ2mBRGyFXdKmHW4ryGvGB6gt1fJqVBtMdNMqk3G9yFUNtRpKWw9Jkk?cluster=devnet) · [Migration](https://explorer.solana.com/tx/4zV8VbpgRU3FpkHyG3vpRGymvj92GqTPzuDW3pxTkascUWWhTi128GzF2Vq1sJ9985FFKDJ9yN6k1TqXgCbLecq?cluster=devnet) · Lock check at slot 535391096
 
 ## Child curve trades · 21 December 2026
 
-TestChildTrades used the existing builder for INK and LENS and the buyer for ECHO. Each exact-input quote matched the wallet deltas. These six setup transactions represent test activity. The market cap snapshot uses the confirmed curve price and supply outside the curve.
+A one-off script used the existing builder for INK and LENS and the buyer for ECHO. Each exact-input quote matched the wallet deltas. These six setup transactions represent test activity. The market cap snapshot uses the confirmed curve price and supply outside the curve.
 
 | Market | Buy input | Bought | Sold | Sell output | Circulating | Price | Estimated cap | Slot |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -61,7 +61,7 @@ All amounts use the quote currency. Treasury claims include the burn in the same
 
 ## Parent DAMM v2 buys · 22 December 2026
 
-TestParentDepth verified finalized wallet deltas for four 0.102 SOL buys with 0.000005 SOL network fee each and no account rent. TestParentConfigSimulation checked that each new DBC config simulated successfully and its encoded threshold matched the exact input for a simulated 0.1 SOL sale. These are snapshots. No sales or new configs were submitted.
+A one-off script verified finalized wallet deltas for four 0.102 SOL buys with 0.000005 SOL network fee each and no account rent. A separate simulation checked that each new DBC config simulated successfully and its encoded threshold matched the exact input for a simulated 0.1 SOL sale. These are snapshots. No sales or new configs were submitted.
 
 | SOL pair | Buy receipt (tokens received) | Graduation units | Config simulation slot |
 |---|---:|---:|---:|
