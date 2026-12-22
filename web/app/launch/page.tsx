@@ -37,7 +37,7 @@ async function loadThresholds() {
   }
   return thresholds
 }
-export default async function StudioPage() {
+export default async function LaunchPage() {
   const [thresholds, catalog] = await Promise.all([
     loadThresholds(),
     loadCatalog(),

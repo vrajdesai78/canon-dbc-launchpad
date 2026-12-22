@@ -29,14 +29,14 @@ func TestParentPreset(t *testing.T) {
 			t.Fatal("accepted quote")
 		}
 	}
-	m.Artist = rows[0].Builder
+	m.Treasury = rows[0].Builder
 	if m.validate() == nil {
 		t.Fatal("substituted treasury")
 	}
 	if expectedLock(big.NewInt(101), 0).Int64() != 81 || expectedLock(big.NewInt(101), 1).Int64() != 20 {
 		t.Fatal("incorrect residual")
 	}
-	b, e := json.Marshal(Preview{QuoteMint: tide, LP: 42, Protocol: 2})
+	b, e := json.Marshal(Preview{QuoteMint: m.QuoteMint, LP: 42, Protocol: 2})
 	check(t, e)
 	var v map[string]any
 	check(t, json.Unmarshal(b, &v))
@@ -54,7 +54,7 @@ func TestExistingParentMarkets(t *testing.T) {
 			continue
 		}
 		name := m.ParentSymbol()
-		if name == "" || m.Artist != treasury {
+		if name == "" || m.Treasury != treasury {
 			t.Fatal("unexpected seed pair", name)
 		}
 		seen[name] = true

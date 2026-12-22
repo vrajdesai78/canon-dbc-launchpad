@@ -239,13 +239,6 @@ func (s *Service) poolChange(config solana.PublicKey, value json.RawMessage) (Ch
 	if !ok {
 		return Change{}, false
 	}
-	s.discovered.Lock()
-	if s.discovered.pools == nil {
-		s.discovered.pools = map[solana.PublicKey][]Market{}
-	}
-	if !slices.Contains(s.discovered.pools[config], m) {
-		s.discovered.pools[config] = append(slices.Clone(s.discovered.pools[config]), m)
-	}
-	s.discovered.Unlock()
+	s.remember(m)
 	return Change{Mint: mint, New: true}, s.Listed(mint)
 }

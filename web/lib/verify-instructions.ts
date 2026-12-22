@@ -2,7 +2,7 @@ import { PublicKey, Transaction } from "@solana/web3.js"
 import { rpc } from "./chain"
 import { treasury, sharedConfigs } from "./markets"
 import { quoteDecimals, type Project } from "./projects"
-import type { Note } from "./studio"
+import type { Note } from "./launch"
 
 const dbc = "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN"
 const damm = "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
@@ -79,108 +79,78 @@ function inspect(raw: Uint8Array, signers: string[], writable: string[]) {
   return { take, finish, ix: tx.instructions }
 }
 
-// The digest binds the complete create_config2 discriminator and preset bytes.
-// Recheck against Canon's Go ConfigInstructions when changing either preset.
+// A launch creates the pool on a shared config and may add a first buy.
 export async function verifyLaunch(
   raw: Uint8Array,
   n: Note,
-  artist: string,
-  step: "config" | "pool",
-  quote = native,
+  quote: string,
   buy?: { spend: string; receive: string }
 ) {
   const { config, mint, wallet } = n
-  if (quote !== native)
-    ensure(
-      artist === treasury && step === "pool" && sharedConfigs[quote] === config
-    )
+  ensure(sharedConfigs[quote] === config)
   const id = pool(dbc, config, mint, quote)
   const event = pda(dbc, encode("__event_authority"))
   const vault = (m: string) => pda(dbc, encode("token_vault"), key(m), key(id))
   const doc = pda(metadata, encode("metadata"), key(metadata), key(mint))
   const associated = (m: string) => pda(ata, key(wallet), key(spl), key(m))
-  ensure(!buy || (step === "pool" && quote !== native))
-  const signers = [wallet, step === "config" ? config : mint]
-  const { take, finish, ix } = inspect(
-    raw,
-    signers,
-    step === "config"
-      ? signers
-      : [
-          ...signers,
-          id,
-          vault(mint),
-          vault(quote),
-          doc,
-          ...(buy ? [associated(mint), associated(quote)] : []),
-        ]
-  )
-  if (step === "config") {
-    const digest = hex(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", new Uint8Array(ix[0].data))
-      )
-    )
-    ensure(
-      digest ===
-        "417d27cc3a36cd0ea4aa72263fa65d9ac3f5da3cf07baaf561ab83a5f1bcdfb1"
-    )
-    take(
+  const signers = [wallet, mint]
+  const { take, finish } = inspect(raw, signers, [
+    ...signers,
+    id,
+    vault(mint),
+    vault(quote),
+    doc,
+    ...(buy ? [associated(mint), associated(quote)] : []),
+  ])
+  take(
+    dbc,
+    [
+      config,
+      pda(dbc, encode("pool_authority")),
+      wallet,
+      mint,
+      quote,
+      id,
+      vault(mint),
+      vault(quote),
+      doc,
+      metadata,
+      wallet,
+      spl,
+      spl,
+      system,
+      event,
       dbc,
-      [config, artist, artist, quote, wallet, system, event, dbc],
-      hex(ix[0].data)
-    )
-  } else {
+    ],
+    "8c55d7b06636684f" + field(n.title) + field(n.symbol) + field(n.url)
+  )
+  if (buy) {
+    ensure(BigInt(buy.spend) > BigInt(0) && BigInt(buy.receive) > BigInt(0))
+    const base = associated(mint),
+      payment = associated(quote)
+    take(ata, [wallet, base, wallet, mint, system, spl], "01")
+    take(ata, [wallet, payment, wallet, quote, system, spl], "01")
     take(
       dbc,
       [
-        config,
         pda(dbc, encode("pool_authority")),
-        wallet,
-        mint,
-        quote,
+        config,
         id,
+        payment,
+        base,
         vault(mint),
         vault(quote),
-        doc,
-        metadata,
+        mint,
+        quote,
         wallet,
         spl,
         spl,
-        system,
+        dbc,
         event,
         dbc,
       ],
-      "8c55d7b06636684f" + field(n.title) + field(n.symbol) + field(n.url)
+      "414b3f4ceb5b5b88" + le(buy.spend) + le(buy.receive) + "00"
     )
-    if (buy) {
-      ensure(BigInt(buy.spend) > BigInt(0) && BigInt(buy.receive) > BigInt(0))
-      const base = associated(mint),
-        payment = associated(quote)
-      take(ata, [wallet, base, wallet, mint, system, spl], "01")
-      take(ata, [wallet, payment, wallet, quote, system, spl], "01")
-      take(
-        dbc,
-        [
-          pda(dbc, encode("pool_authority")),
-          config,
-          id,
-          payment,
-          base,
-          vault(mint),
-          vault(quote),
-          mint,
-          quote,
-          wallet,
-          spl,
-          spl,
-          dbc,
-          event,
-          dbc,
-        ],
-        "414b3f4ceb5b5b88" + le(buy.spend) + le(buy.receive) + "00"
-      )
-    }
   }
   finish()
 }
@@ -278,7 +248,7 @@ export async function verifyTrade(
     )
   } else {
     const creator = role === "builder"
-    ensure(role && wallet === (creator ? p.builder : p.artist))
+    ensure(role && wallet === (creator ? p.builder : p.treasury))
     if (curve) {
       take(
         dbc,
@@ -353,7 +323,9 @@ export async function verifyTrade(
       )
     }
     const burn =
-      role === "treasury" ? BigInt(q.amountOut) / BigInt(2) : BigInt(0)
+      role === "treasury" && quote !== native
+        ? BigInt(q.amountOut) / BigInt(2)
+        : BigInt(0)
     ensure(BigInt(q.burnUnits ?? "0") === burn)
     if (burn) {
       ensure(wallet === treasury && quote !== native)

@@ -13,10 +13,10 @@ import {
   market,
   prepareLaunch,
   type Note,
-} from "@/lib/studio"
+} from "@/lib/launch"
 import { api, rpc, receipt, tokenBalance } from "@/lib/chain"
 import Link from "next/link"
-import { parentMints, sharedConfigs, treasury } from "@/lib/markets"
+import { parentMints, sharedConfigs } from "@/lib/markets"
 import { grouped, rawAmount, sol, tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
@@ -31,8 +31,7 @@ type Draft = {
   signature?: string
   // Raw units of the paired token spent on a first buy, fee included.
   spend?: string
-  // "config" only appears in drafts saved before launches shared a config.
-  step: "config" | "pool" | "list"
+  step: "pool" | "list"
 }
 type Listed = { mint: string; name: string; symbol: string }
 export function ParentLaunch({
@@ -206,12 +205,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           lastValidBlockHeight: undefined,
           receipt: signature,
           expired: state === "expired",
-          step:
-            state === "finalized"
-              ? draft!.step === "config"
-                ? "pool"
-                : "list"
-              : draft!.step,
+          step: state === "finalized" ? "list" : draft!.step,
         }
         localStorage.setItem(key, JSON.stringify(next))
         setDraft(next)
@@ -250,7 +244,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       if (stopped) return
       if (!accounts.value[1])
         throw Error("Waiting for the finalized mint. Check again.")
-      const body = { ...market(p, treasury), quoteMint }
+      const body = { ...market(p), quoteMint }
       const observed = await api<{
         name: string
         symbol: string
@@ -374,7 +368,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       if (draft) await checkArtwork(p.url, p.title, p.symbol)
       p = { ...p, config: sharedConfigs[quoteMint] }
       save({ ...d, note: p, parent, step: "pool", expired: false })
-      setReady(await prepareLaunch(p, treasury, "pool", quoteMint, d.spend))
+      setReady(await prepareLaunch(p, quoteMint, d.spend))
     } catch (e) {
       setReady(undefined)
       setError(e instanceof Error ? e.message : "Check your wallet and retry.")

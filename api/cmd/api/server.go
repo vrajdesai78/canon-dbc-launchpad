@@ -63,10 +63,6 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer s.Close()
-	s.Studio, err = launch.OpenStudio("studio.local.json")
-	if err != nil {
-		return err
-	}
 	timeout := 25 * time.Second
 	if raw := os.Getenv("CANON_SHUTDOWN_TIMEOUT"); raw != "" {
 		timeout, err = time.ParseDuration(raw)

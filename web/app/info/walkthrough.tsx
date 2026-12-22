@@ -88,33 +88,32 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
         fees.
       </>,
       <>
-        Try changing the example amount. The other 20% goes to Canon’s treasury,
-        which splits its claim between a burn and Canon.
+        The other 20% goes to Canon, which burns half of it. Move the slider to
+        see the split.
       </>,
     ],
     [
       `Why burn ${symbol}?`,
       <>
-        When the treasury claims through Canon, the same transaction burns half
-        of the {symbol} it collects. That permanently reduces the supply of{" "}
-        {symbol}, the token used to trade {token}.
+        Canon claims its share once a day and burns half of it in the same
+        transaction. That {symbol} is gone from the supply for good.
       </>,
       <>
-        Individual trades accrue fees. The burn happens when the treasury signs
-        the claim. A smaller supply doesn’t guarantee a higher price.
+        Every burn has a public receipt on the token’s page. A smaller supply
+        doesn’t guarantee a higher price.
       </>,
     ],
     [
       "From curve to liquidity pool",
       <>
-        New {symbol} pairs graduate when the curve holds{" "}
-        {target.toLocaleString("en-US")} {symbol}. Earlier pools can have
-        different targets. Check each market’s progress for its own threshold.
+        A new {symbol} pair graduates when its curve holds{" "}
+        {target.toLocaleString("en-US")} {symbol}. The bar on each token shows
+        how close it is.
       </>,
       <>
-        Curve trading pauses while a keeper moves the reserves into a Meteora
-        DAMM v2 pool. The reserves fund liquidity. Creators and the treasury can
-        claim fees while their liquidity stays locked.
+        Trading pauses for a few seconds while Canon moves the funds into a
+        Meteora DAMM v2 pool. That liquidity is locked for good, and you keep
+        earning fees from it.
       </>,
     ],
   ] as const
@@ -126,8 +125,8 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
         <div className="learn-pitch">
           <h1>Launch a token for your community.</h1>
           <p>
-            Earn fees in MET, JUP, KMNO or BONK. Each treasury claim burns a
-            share of the token your project trades against.
+            Pair it with MET, JUP, KMNO or BONK. You earn 80% of the trading
+            fees, and 10% burns the token you paired with.
           </p>
           <a href="#example">
             <span>How Canon works</span>
@@ -150,7 +149,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
             </select>
           </div>
           <label className="learn-line" htmlFor="preview-fees">
-            Example fees after protocol cut{" "}
+            Fees after Meteora’s cut{" "}
             <b>
               {fees} {symbol}
             </b>
@@ -177,7 +176,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
             </b>
           </div>
           <a className="learn-line" href="#burns">
-            Burned at claim{" "}
+            Burned{" "}
             <b>
               {fees / 10} {symbol}
             </b>
@@ -185,7 +184,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
         </div>
       </div>
       <div className="learn-picker">
-        <span>Devnet example</span>
+        <span>See it with</span>
         <div
           className="learn-coins"
           role="group"
@@ -275,7 +274,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
               {slide === 2 && (
                 <>
                   <label htmlFor="fee-amount">
-                    After protocol fees{" "}
+                    Fees after Meteora’s cut{" "}
                     <b>
                       {fees} {symbol}
                     </b>
@@ -293,7 +292,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
                   {["Creator", "Burn", "Canon"].map((label, i) => (
                     <div className="learn-line" key={label}>
                       <span>
-                        {label} · {i ? 10 : 80}%
+                        {label} {i ? 10 : 80}%
                       </span>
                       <b>
                         {(fees / 10) * (i ? 1 : 8)} {symbol}
@@ -308,7 +307,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
                     {fees / 10} {symbol} burned
                   </strong>
                   <p>
-                    Example treasury claim of {fees / 5} {symbol}
+                    When Canon claims {fees / 5} {symbol}
                   </p>
                   <div className="learn-line">
                     <span>Removed from supply</span>
@@ -332,7 +331,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
                     <b>80%</b>
                   </div>
                   <div className="learn-line">
-                    <span>Treasury position</span>
+                    <span>Canon position</span>
                     <b>20%</b>
                   </div>
                 </>
@@ -343,7 +342,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
       ))}
       <footer>
         <Link href="/">Explore markets</Link>
-        <Link href="/studio" className="launch-shortcut">
+        <Link href="/launch" className="launch-shortcut">
           <Plus size={17} aria-hidden /> Launch token
         </Link>
       </footer>

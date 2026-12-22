@@ -38,7 +38,7 @@ func TestSafeSymbol(t *testing.T) {
 
 // Unknown quote tokens never pass as a parent until LearnParent accepts them.
 func TestUnlearnedParent(t *testing.T) {
-	m := Market{Builder: solana.NewWallet().PublicKey(), Artist: treasury, Config: solana.NewWallet().PublicKey(), Mint: solana.NewWallet().PublicKey(), QuoteMint: solana.NewWallet().PublicKey()}
+	m := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: solana.NewWallet().PublicKey(), Mint: solana.NewWallet().PublicKey(), QuoteMint: solana.NewWallet().PublicKey()}
 	if m.validate() == nil {
 		t.Fatal("accepted an unchecked parent")
 	}

@@ -33,7 +33,7 @@ type LockProof struct {
 	Slot          string           `json:"slot"`
 	Total         string           `json:"totalLiquidity"`
 	Builder       LockedPosition   `json:"builder"`
-	Artist        LockedPosition   `json:"artist"`
+	Treasury      LockedPosition   `json:"treasury"`
 }
 
 // LockedPosition binds the position's raw liquidity to its current NFT owner.
@@ -145,7 +145,7 @@ func checkLocks(m Market, dest, first, second solana.PublicKey, addresses []sola
 		}
 		owner, percent, record := m.Builder, int64(builderPercent), &out.Builder
 		if i == 1 {
-			owner, percent, record = m.Artist, artistPercent, &out.Artist
+			owner, percent, record = m.Treasury, treasuryPercent, &out.Treasury
 		}
 		if len(nft) != 165 || !bytes.Equal(nft[:32], mint[:]) || !bytes.Equal(nft[32:64], owner[:]) || binary.LittleEndian.Uint64(nft[64:72]) != 1 || nft[108] != 1 {
 			return out, errors.New("position NFT ownership mismatch")
@@ -186,7 +186,7 @@ func liquidity(b []byte) *big.Int {
 // DAMM integer allocations round the partner share down. The creator holds the
 // rest, of which migration may leave up to lockDust unlocked.
 func expectedLock(total *big.Int, index int) *big.Int {
-	partner := new(big.Int).Mul(total, big.NewInt(artistPercent))
+	partner := new(big.Int).Mul(total, big.NewInt(treasuryPercent))
 	partner.Quo(partner, big.NewInt(100))
 	if index == 1 {
 		return partner

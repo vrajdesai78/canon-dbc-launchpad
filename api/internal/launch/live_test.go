@@ -17,7 +17,7 @@ import (
 // pool, a migration and a dropped connection.
 func TestFollow(t *testing.T) {
 	parent := listedParents[0]
-	fresh := Market{Builder: solana.NewWallet().PublicKey(), Artist: treasury, Config: parent.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: parent.Mint}
+	fresh := Market{Builder: solana.NewWallet().PublicKey(), Treasury: treasury, Config: parent.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: parent.Mint}
 	pool, err := fresh.Pool()
 	check(t, err)
 	old, err := (&Service{}).Markets()

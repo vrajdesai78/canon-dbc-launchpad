@@ -6,7 +6,8 @@ import (
 
 func TestGraduationQuotes(t *testing.T) {
 	s := &Service{}
-	for mint, name := range parents {
+	for _, p := range listedParents {
+		mint, name := p.Mint, p.Symbol
 		n, e := s.graduationTarget(t.Context(), Market{QuoteMint: mint})
 		if e != nil || n != parentGraduationUnits {
 			t.Fatal(name, n, e)
@@ -21,10 +22,11 @@ func TestGraduationQuotes(t *testing.T) {
 }
 
 func TestParentTargetCurve(t *testing.T) {
-	if graduationLamports != 100_000_000 || parentGraduationUnits != 1_000_000_000 {
+	if parentGraduationUnits != 1_000_000_000 {
 		t.Fatal("wrong graduation target")
 	}
-	for mint, name := range parents {
+	for _, p := range listedParents {
+		mint, name := p.Mint, p.Symbol
 		t.Run(name, func(t *testing.T) {
 			m := Market{QuoteMint: mint}
 			for _, n := range []uint64{2_780_418_806, 3_019_255_364, 2_897_191_446} {

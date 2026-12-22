@@ -10,11 +10,11 @@ import (
 func TestPolicy(t *testing.T) {
 	p, err := preset()
 	check(t, err)
-	artist := solana.NewWallet().PublicKey()
-	c := dbc.PoolConfig{FeeClaimer: artist, LeftoverReceiver: artist, QuoteMint: solana.WrappedSol, TokenDecimal: 6, TokenUpdateAuthority: 1, FixedTokenSupplyFlag: 1, PreMigrationTokenSupply: supply, PostMigrationTokenSupply: supply, CreatorTradingFeePercentage: 80, CreatorPermanentLockedLiquidityPercentage: 80, PartnerPermanentLockedLiquidityPercentage: 20, MigrationOption: 1, MigrationQuoteThreshold: threshold, SqrtStartPrice: p.SqrtStartPrice, MigrationSqrtPrice: p.Curve[0].SqrtPrice}
+	treasury := solana.NewWallet().PublicKey()
+	c := dbc.PoolConfig{FeeClaimer: treasury, LeftoverReceiver: treasury, QuoteMint: solana.WrappedSol, TokenDecimal: 6, TokenUpdateAuthority: 1, FixedTokenSupplyFlag: 1, PreMigrationTokenSupply: supply, PostMigrationTokenSupply: supply, CreatorTradingFeePercentage: 80, CreatorPermanentLockedLiquidityPercentage: 80, PartnerPermanentLockedLiquidityPercentage: 20, MigrationOption: 1, MigrationQuoteThreshold: threshold, SqrtStartPrice: p.SqrtStartPrice, MigrationSqrtPrice: p.Curve[0].SqrtPrice}
 	c.Curve[0] = dbc.LiquidityDistributionConfig(p.Curve[0])
 	c.PoolFees.BaseFee.CliffFeeNumerator = 10000000
-	check(t, checkConfig(&c, artist))
+	check(t, checkConfig(&c, treasury))
 	for name, change := range map[string]func(*dbc.PoolConfig){
 		"hidden leftover":   func(v *dbc.PoolConfig) { v.LeftoverReceiver = solana.NewWallet().PublicKey() },
 		"changed fee split": func(v *dbc.PoolConfig) { v.CreatorTradingFeePercentage = 99 },
@@ -30,7 +30,7 @@ func TestPolicy(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			copy := c
 			change(&copy)
-			if checkConfig(&copy, artist) == nil {
+			if checkConfig(&copy, treasury) == nil {
 				t.Fatal("accepted modified policy")
 			}
 		})

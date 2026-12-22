@@ -17,12 +17,12 @@ import (
 )
 
 const (
-	devnet         = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
-	supply         = 100_000_000_000
-	threshold      = 100_000_000
-	builderPercent = 80
-	artistPercent  = 100 - builderPercent
-	feeNumerator   = 10_000_000
+	devnet          = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+	supply          = 100_000_000_000
+	threshold       = 100_000_000
+	builderPercent  = 80
+	treasuryPercent = 100 - builderPercent
+	feeNumerator    = 10_000_000
 )
 
 // Service shares confirmed RPC and SDK clients. It never holds signing keys.
@@ -33,7 +33,6 @@ type Service struct {
 	accounts   accountLoader
 	finder     finder
 	burned     burnLog
-	Studio     *Studio
 	RPC        *rpc.Client
 	DBC        *sdk.DbcClient
 }
@@ -79,11 +78,10 @@ func (s *Service) Close() { s.DBC.Close(); s.RPC.Close() }
 
 // Market binds one pair of fee recipients to a config and SPL mint.
 type Market struct {
-	Builder, Artist, Config, Mint solana.PublicKey
-	QuoteMint                     solana.PublicKey `json:"quoteMint,omitzero"`
+	Builder, Treasury, Config, Mint solana.PublicKey
+	QuoteMint                       solana.PublicKey `json:"quoteMint,omitzero"`
 }
 
-var tide = solana.MustPublicKeyFromBase58("HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A")
 var treasury = solana.MustPublicKeyFromBase58("DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h")
 
 // ParentSymbol names the quote token, or is empty for SOL and unknown mints.
@@ -115,11 +113,11 @@ func (m Market) Pool() (solana.PublicKey, error) {
 }
 
 func (m Market) validate() error {
-	if !m.QuoteMint.IsZero() && (m.ParentSymbol() == "" || m.Artist != treasury) {
+	if !m.QuoteMint.IsZero() && (m.ParentSymbol() == "" || m.Treasury != treasury) {
 		return errors.New("unsupported parent or treasury")
 	}
 	seen := map[solana.PublicKey]bool{m.quote(): true}
-	for _, k := range []solana.PublicKey{m.Builder, m.Artist, m.Config, m.Mint} {
+	for _, k := range []solana.PublicKey{m.Builder, m.Treasury, m.Config, m.Mint} {
 		if k.IsZero() || !k.IsOnCurve() || seen[k] {
 			return errors.New("expected four distinct nonzero signer addresses")
 		}
@@ -139,7 +137,7 @@ func (m Market) curve(target uint64) (dbc.ConfigParameters, error) {
 		MigrationQuoteThreshold:                   target,
 		CreatorTradingFeePercentage:               builderPercent,
 		CreatorPermanentLockedLiquidityPercentage: builderPercent,
-		PartnerPermanentLockedLiquidityPercentage: artistPercent,
+		PartnerPermanentLockedLiquidityPercentage: treasuryPercent,
 	}, supply, 2500)
 }
 
@@ -167,7 +165,7 @@ func (s *Service) ConfigWithTarget(ctx context.Context, m Market, target uint64)
 	if err != nil {
 		return nil, err
 	}
-	ix, err := s.DBC.CreateConfig(ctx, sdk.CreateConfigParams{Config: m.Config, Payer: m.Builder, FeeClaimer: m.Artist, LeftoverReceiver: m.Artist, QuoteMint: m.quote(), ConfigParameters: p})
+	ix, err := s.DBC.CreateConfig(ctx, sdk.CreateConfigParams{Config: m.Config, Payer: m.Builder, FeeClaimer: m.Treasury, LeftoverReceiver: m.Treasury, QuoteMint: m.quote(), ConfigParameters: p})
 	if err != nil {
 		return nil, err
 	}
@@ -201,11 +199,11 @@ func (s *Service) Config(ctx context.Context, m Market) (*common.PoolConfig, err
 	return c, nil
 }
 
-func checkConfig(c *common.PoolConfig, artist solana.PublicKey) error {
-	return Market{Artist: artist}.check(c)
+func checkConfig(c *common.PoolConfig, treasury solana.PublicKey) error {
+	return Market{Treasury: treasury}.check(c)
 }
 func (m Market) check(c *common.PoolConfig) error {
-	artist := m.Artist
+	treasury := m.Treasury
 	target := uint64(threshold)
 	if m.ParentSymbol() != "" {
 		target = c.MigrationQuoteThreshold
@@ -219,7 +217,7 @@ func (m Market) check(c *common.PoolConfig) error {
 	if err != nil {
 		return err
 	}
-	if c.QuoteMint != m.quote() || c.FeeClaimer != artist || c.LeftoverReceiver != artist {
+	if c.QuoteMint != m.quote() || c.FeeClaimer != treasury || c.LeftoverReceiver != treasury {
 		return errors.New("unexpected quote or beneficiary")
 	}
 	if c.TokenType != 0 ||
@@ -242,7 +240,7 @@ func (m Market) check(c *common.PoolConfig) error {
 		c.ActivationType != 0 {
 		return errors.New("unexpected trading fee policy")
 	}
-	if c.PartnerPermanentLockedLiquidityPercentage != artistPercent ||
+	if c.PartnerPermanentLockedLiquidityPercentage != treasuryPercent ||
 		c.CreatorPermanentLockedLiquidityPercentage != builderPercent ||
 		c.PartnerLiquidityPercentage != 0 ||
 		c.CreatorLiquidityPercentage != 0 ||

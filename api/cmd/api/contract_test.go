@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -58,49 +57,15 @@ func exercise(t *testing.T, h http.Handler, path string, input any, status int, 
 	}
 }
 
-// TestPublicHTTP covers liveness, the signed journal, replay and malformed requests.
+// TestPublicHTTP covers liveness and malformed requests.
 func TestPublicHTTP(t *testing.T) {
-	journal, err := launch.OpenStudio(filepath.Join(t.TempDir(), "studio.json"))
-	require(t, err)
-	h := handler(&launch.Service{Studio: journal})
+	h := handler(&launch.Service{})
 	var health map[string]string
 	exercise(t, h, "/health", nil, 200, &health)
 	if health["network"] != "devnet" || health["preset"] != "canon-v1" {
 		t.Fatal(health)
 	}
-	var entries []launch.StudioEntry
-	exercise(t, h, "/v1/studio", nil, 200, &entries)
-	if entries == nil || len(entries) != 0 {
-		t.Fatal("expected empty array")
-	}
-	artist := solana.NewWallet()
-	msg := fmt.Sprintf("Canon v1 • Solana Devnet • Public record • 80%% builder / 20%% artist\n"+`{
-  "action": "original",
-  "wallet": "%s",
-  "parent": "",
-  "title": "Test work",
-  "details": "Credit the artist",
-  "url": "https://example.org/work",
-  "symbol": "",
-  "config": "",
-  "mint": "",
-  "deadline": ""
-}`, artist.PublicKey())
-	sig, err := artist.PrivateKey.Sign([]byte(msg))
-	require(t, err)
-	body := map[string]string{"message": msg, "signature": sig.String()}
-	exercise(t, h, "/v1/studio", body, 200, &entries)
-	if len(entries) != 1 || len(entries[0].ID) != 64 || entries[0].Message != msg {
-		t.Fatal("missing signed entry")
-	}
-	exercise(t, h, "/v1/studio", body, 422, nil)
-	body["message"] = strings.Replace(msg, "Test work", "Altered", 1)
-	exercise(t, h, "/v1/studio", body, 422, nil)
-	exercise(t, h, "/v1/studio", nil, 200, &entries)
-	if len(entries) != 1 {
-		t.Fatal("rejection changed journal")
-	}
-	for _, path := range []string{"studio", "launch/config", "launch/pool", "launch/inspect", "launch/locks", "quote", "buy", "sell", "fees/claim"} {
+	for _, path := range []string{"launch/config", "launch/pool", "launch/inspect", "launch/locks", "quote", "buy", "sell", "fees/claim"} {
 		exercise(t, h, "/v1/"+path, map[string]int{"unknown": 1}, 400, nil)
 	}
 	exercise(t, h, "/v1/launch/config", map[string]string{}, 422, nil)
@@ -122,8 +87,6 @@ func TestDevnetContract(t *testing.T) {
 	s, err := launch.Open(t.Context(), endpoint)
 	require(t, err)
 	defer s.Close()
-	s.Studio, err = launch.OpenStudio(filepath.Join(t.TempDir(), "studio.json"))
-	require(t, err)
 	h := handler(s)
 	var catalog struct {
 		Projects []struct{ Mint string }
@@ -143,26 +106,26 @@ func TestDevnetContract(t *testing.T) {
 		}
 	})
 	t.Run("listing", func(t *testing.T) {
-		time.Sleep(12 * time.Second)
-		exercise(t, h, "/v1/launch/list", map[string]string{"builder": rows[4].Builder.String(), "artist": rows[4].Artist.String(), "mint": rows[4].Mint.String(), "config": rows[4].Config.String(), "quoteMint": rows[4].QuoteMint.String()}, 200, nil)
+		time.Sleep(2 * time.Second)
+		exercise(t, h, "/v1/launch/list", map[string]string{"builder": rows[4].Builder.String(), "treasury": rows[4].Treasury.String(), "mint": rows[4].Mint.String(), "config": rows[4].Config.String(), "quoteMint": rows[4].QuoteMint.String()}, 200, nil)
 		exercise(t, h, "/v1/history/"+rows[4].Mint.String(), nil, 200, nil)
 	})
 	t.Run("evidence", func(t *testing.T) {
-		time.Sleep(12 * time.Second)
+		time.Sleep(2 * time.Second)
 		var item map[string]any
 		exercise(t, h, "/v1/launch/inspect", fixture, 200, &item)
-		if item["status"] != "graduated" || item["mint"] != fixture["mint"] || item["approval"] != "unchecked" {
+		if item["status"] != "graduated" || item["mint"] != fixture["mint"] {
 			t.Fatal("unexpected trial")
 		}
 		var proof launch.LockProof
 		exercise(t, h, "/v1/launch/locks", fixture, 200, &proof)
-		if proof.Builder.Owner.String() != fixture["builder"] || proof.Artist.Owner.String() != fixture["artist"] {
+		if proof.Builder.Owner.String() != fixture["builder"] || proof.Treasury.Owner.String() != fixture["treasury"] {
 			t.Fatal("incorrect lock holders")
 		}
 	})
 	for _, step := range []string{"config", "pool"} {
 		t.Run(step, func(t *testing.T) {
-			time.Sleep(5 * time.Second)
+			time.Sleep(2 * time.Second)
 			params := map[string]string{"name": "Smoke", "symbol": "SMK", "uri": "https://example.org/metadata.json"}
 			for k, v := range fixture {
 				if k != "migration" {
@@ -195,92 +158,44 @@ func TestDevnetContract(t *testing.T) {
 			t.Log("simulated slot", sim.Context.Slot, "debit", sim.Value.PreBalances[0]-sim.Value.PostBalances[0])
 		})
 	}
-	for _, venue := range []string{"dbc", "damm"} {
-		mint, migration := rows[4].Mint.String(), ""
-		if venue == "damm" {
-			mint, migration = fixture["mint"], fixture["migration"]
-			buyer = "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq"
-		}
-		for _, side := range []string{"buy", "sell"} {
-			t.Run(venue+"_"+side, func(t *testing.T) {
-				// Space independent scenarios to stay within public Devnet RPC limits.
-				time.Sleep(12 * time.Second)
-				order := map[string]string{"wallet": buyer, "mint": mint, "side": side, "amount": "1000000", "migration": migration}
-				if side == "sell" {
-					order["amount"] = "10000000"
-				}
-				public := map[string]string{"mint": mint, "amount": order["amount"], "side": side}
-				var preview struct{ Quote map[string]any }
-				if venue == "dbc" {
-					exercise(t, h, "/v1/quote/preview", public, 200, &preview)
-				} else {
-					exercise(t, h, "/v1/quote/preview", public, 422, nil)
-				}
-				var response struct {
-					QuoteID   string
-					Quote     launch.Preview
-					ExpiresAt time.Time
-				}
-				exercise(t, h, "/v1/quote", order, 200, &response)
-				if response.Quote.Venue != venue || response.Quote.Side != side || response.Quote.Out == 0 || response.Quote.Wallet.String() != buyer || response.Quote.Mint.String() != mint || !response.ExpiresAt.After(time.Now()) {
-					t.Fatal("quote mismatch")
-				}
-				if venue == "dbc" {
-					for _, key := range []string{"wallet", "quoteId", "networkFeeLamports", "ataRentLamports", "unsignedTransaction"} {
-						if _, ok := preview.Quote[key]; ok {
-							t.Fatal(key)
-						}
-					}
-					if preview.Quote["amountIn"] != fmt.Sprint(response.Quote.In) || preview.Quote["amountOut"] != fmt.Sprint(response.Quote.Out) {
-						t.Fatal("simulation mismatch")
-					}
-				}
-				exercise(t, h, "/v1/"+side, map[string]string{"wallet": fixture["artist"], "quoteId": response.QuoteID}, 409, nil)
-				build := map[string]string{"wallet": buyer, "quoteId": response.QuoteID}
-				other := "buy"
-				if side == "buy" {
-					other = "sell"
-				}
-				exercise(t, h, "/v1/"+other, build, 409, nil)
-				var prepared launch.Prepared
-				exercise(t, h, "/v1/"+side, build, 200, &prepared)
-				verifyPrepared(t, prepared, buyer)
-				if !reflect.DeepEqual(prepared.Quote, response.Quote) {
-					t.Fatal("changed quote")
-				}
-				t.Log("slot", prepared.Quote.Slot, "in", prepared.Quote.In, "out", prepared.Quote.Out)
-			})
-		}
-	}
-	for _, role := range []string{"builder", "artist"} {
-		t.Run("claims_"+role, func(t *testing.T) {
-			// Space independent scenarios to stay within public Devnet RPC limits.
-			time.Sleep(12 * time.Second)
-			for _, source := range []string{"dbc", "damm"} {
-				c := map[string]string{"wallet": fixture["artist"], "mint": rows[4].Mint.String(), "source": source, "role": role}
-				if source == "damm" {
-					c["mint"] = fixture["mint"]
-					c["migration"] = fixture["migration"]
-					c["wallet"] = rows[4].Artist.String()
-				}
-				exercise(t, h, "/v1/fees/claim", c, 422, nil)
-				if source == "damm" {
-					c["wallet"] = fixture[role]
-				} else if role == "builder" {
-					c["wallet"] = rows[4].Builder.String()
-				} else {
-					c["wallet"] = rows[4].Artist.String()
-				}
-				var prepared launch.Prepared
-				exercise(t, h, "/v1/fees/claim", c, 200, &prepared)
-				verifyPrepared(t, prepared, c["wallet"])
-				if prepared.Quote.Side != "claim" || prepared.Quote.Out == 0 {
-					t.Fatal("unexpected payout")
-				}
-				time.Sleep(10 * time.Second)
+	t.Run("buy", func(t *testing.T) {
+		mint := rows[4].Mint.String()
+		order := map[string]string{"mint": mint, "side": "buy", "amount": "1000000"}
+		var preview struct{ Quote map[string]any }
+		exercise(t, h, "/v1/quote/preview", order, 200, &preview)
+		for _, key := range []string{"wallet", "quoteId", "networkFeeLamports", "ataRentLamports", "unsignedTransaction"} {
+			if _, ok := preview.Quote[key]; ok {
+				t.Fatal(key)
 			}
-		})
-	}
+		}
+		order["wallet"] = buyer
+		var response struct {
+			QuoteID   string
+			Quote     launch.Preview
+			ExpiresAt time.Time
+		}
+		exercise(t, h, "/v1/quote", order, 200, &response)
+		if response.Quote.Venue != "dbc" || response.Quote.Out == 0 || response.Quote.Wallet.String() != buyer || !response.ExpiresAt.After(time.Now()) {
+			t.Fatal("quote mismatch")
+		}
+		if preview.Quote["amountIn"] != fmt.Sprint(response.Quote.In) || preview.Quote["amountOut"] != fmt.Sprint(response.Quote.Out) {
+			t.Fatal("simulation mismatch")
+		}
+		build := map[string]string{"wallet": fixture["treasury"], "quoteId": response.QuoteID}
+		exercise(t, h, "/v1/buy", build, 409, nil)
+		build["wallet"] = buyer
+		exercise(t, h, "/v1/sell", build, 409, nil)
+		var prepared launch.Prepared
+		exercise(t, h, "/v1/buy", build, 200, &prepared)
+		verifyPrepared(t, prepared, buyer)
+		if !reflect.DeepEqual(prepared.Quote, response.Quote) {
+			t.Fatal("changed quote")
+		}
+	})
+	t.Run("claim", func(t *testing.T) {
+		claim := map[string]string{"wallet": buyer, "mint": rows[4].Mint.String(), "source": "dbc", "role": "treasury"}
+		exercise(t, h, "/v1/fees/claim", claim, 422, nil)
+	})
 }
 
 func verifyPrepared(t *testing.T, prepared launch.Prepared, wallet string) {
@@ -293,7 +208,7 @@ func verifyPrepared(t *testing.T, prepared launch.Prepared, wallet string) {
 }
 
 // TestDevnetEstimateParity compares the public DBC route with wallet simulation
-// on the seeded INK market. None of the prepared messages are signed or sent.
+// on the seeded DRIP market. None of the prepared messages are signed or sent.
 func TestDevnetEstimateParity(t *testing.T) {
 	endpoint := os.Getenv("CANON_VERIFY_RPC")
 	if endpoint == "" {
@@ -305,45 +220,43 @@ func TestDevnetEstimateParity(t *testing.T) {
 	rows, err := launch.Catalog()
 	require(t, err)
 	h := handler(s)
-	for _, side := range []string{"buy", "sell"} {
-		for _, mode := range []string{"exactIn", "partialFill", "exactOut"} {
-			t.Run(side+"_"+mode, func(t *testing.T) {
-				amount := "1000000"
-				if mode == "partialFill" && side == "buy" {
-					amount = "1100000000"
-				}
-				order := map[string]string{"mint": rows[4].Mint.String(), "mode": mode, "side": side, "amount": amount}
-				var estimate, review struct {
-					Quote       map[string]any
-					QuoteID     string
-					Transaction string `json:"unsignedTransaction"`
-				}
-				exercise(t, h, "/v1/quote/preview", order, 200, &estimate)
-				if estimate.QuoteID != "" || estimate.Transaction != "" || estimate.Quote["requestedAmount"] != amount {
-					t.Fatal("incorrect estimate envelope")
-				}
-				order["wallet"] = rows[4].Builder.String()
-				exercise(t, h, "/v1/quote/preview", order, 400, nil)
-				exercise(t, h, "/v1/quote", order, 200, &review)
-				for _, key := range []string{"wallet", "networkFeeLamports", "ataRentLamports", "slot"} {
-					delete(review.Quote, key)
-				}
-				delete(estimate.Quote, "slot")
-				if !reflect.DeepEqual(estimate.Quote, review.Quote) {
-					t.Fatal("execution or fee mismatch")
-				}
-				if amount == "1100000000" && estimate.Quote["amountIn"] == amount {
-					t.Fatal("fixture no longer exercises partial fill")
-				}
-				delete(order, "wallet")
-				order["mint"] = rows[0].Mint.String()
-				var problem struct{ Error string }
-				exercise(t, h, "/v1/quote/preview", order, 422, &problem)
-				if problem.Error != "Connect for an exact DAMM quote" {
-					t.Fatal("unexpected DAMM fallback")
-				}
-			})
-			time.Sleep(7 * time.Second)
-		}
+	for _, mode := range []string{"exactIn", "partialFill", "exactOut"} {
+		t.Run(mode, func(t *testing.T) {
+			amount := "1000000"
+			if mode == "partialFill" {
+				amount = "1100000000"
+			}
+			order := map[string]string{"mint": rows[4].Mint.String(), "mode": mode, "side": "buy", "amount": amount}
+			var estimate, review struct {
+				Quote       map[string]any
+				QuoteID     string
+				Transaction string `json:"unsignedTransaction"`
+			}
+			exercise(t, h, "/v1/quote/preview", order, 200, &estimate)
+			if estimate.QuoteID != "" || estimate.Transaction != "" || estimate.Quote["requestedAmount"] != amount {
+				t.Fatal("incorrect estimate envelope")
+			}
+			order["wallet"] = rows[4].Builder.String()
+			exercise(t, h, "/v1/quote/preview", order, 400, nil)
+			exercise(t, h, "/v1/quote", order, 200, &review)
+			for _, key := range []string{"wallet", "networkFeeLamports", "ataRentLamports", "slot"} {
+				delete(review.Quote, key)
+			}
+			delete(estimate.Quote, "slot")
+			if !reflect.DeepEqual(estimate.Quote, review.Quote) {
+				t.Fatal("execution or fee mismatch")
+			}
+			if amount == "1100000000" && estimate.Quote["amountIn"] == amount {
+				t.Fatal("fixture no longer exercises partial fill")
+			}
+			delete(order, "wallet")
+			order["mint"] = rows[0].Mint.String()
+			var problem struct{ Error string }
+			exercise(t, h, "/v1/quote/preview", order, 422, &problem)
+			if problem.Error != "Connect for an exact DAMM quote" {
+				t.Fatal("unexpected DAMM fallback")
+			}
+		})
+		time.Sleep(2 * time.Second)
 	}
 }

@@ -124,10 +124,8 @@ function Panel({
   const role =
     wallet.address === p.builder
       ? "builder"
-      : wallet.address === p.artist
-        ? parent
-          ? "treasury"
-          : "artist"
+      : wallet.address === p.treasury
+        ? "treasury"
         : ""
   const side = selectedSide === "claim" && !role ? "buy" : selectedSide
   const [mode, setMode] = fields.mode,
@@ -584,16 +582,23 @@ function Panel({
                 setMode(value)
               }}
               options={[
-                { value: "exactIn", label: "Exact input" },
-                { value: "exactOut", label: "Exact output" },
-                { value: "partialFill", label: "Partial fill" },
+                {
+                  value: "exactIn",
+                  label: buy ? "Spend this much" : "Sell this much",
+                },
+                { value: "exactOut", label: "Receive this much" },
+                { value: "partialFill", label: "Fill what I can" },
               ]}
             />
           </div>
         )}
         {claim ? (
           <>
-            <p>Claim as {role}</p>
+            <p>
+              {role === "builder"
+                ? "Your share of the trading fees."
+                : "Canon’s share of the trading fees."}
+            </p>
             <label className="block">
               Fee source
               <Choice
@@ -607,7 +612,7 @@ function Panel({
                 options={[
                   { value: "dbc", label: "Bonding curve" },
                   ...(p.status === "graduated"
-                    ? [{ value: "damm", label: "DAMM v2" }]
+                    ? [{ value: "damm", label: "Liquidity pool" }]
                     : []),
                 ]}
               />
@@ -617,10 +622,10 @@ function Panel({
                 {format(
                   parent
                     ? role === "treasury"
-                      ? p.artistUnclaimedUnits!
+                      ? p.treasuryUnclaimedUnits!
                       : p.builderUnclaimedUnits!
-                    : role === "artist"
-                      ? p.artistUnclaimedLamports
+                    : role === "treasury"
+                      ? p.treasuryUnclaimedLamports
                       : p.builderUnclaimedLamports
                 )}{" "}
                 {currency} available
@@ -634,7 +639,7 @@ function Panel({
                 {exact
                   ? "Receive " + outputUnit
                   : partial
-                    ? "Maximum offered"
+                    ? "Spend up to"
                     : buy
                       ? "Pay " + currency
                       : "Sell " + p.symbol}
@@ -714,7 +719,7 @@ function Panel({
                 ) : request && !current ? (
                   <Spinner />
                 ) : (
-                  "—"
+                  "0"
                 )}{" "}
                 {exact ? unit : outputUnit}
               </strong>
@@ -1106,7 +1111,7 @@ function TradeDetails({
           <strong>{fee(q.protocolFeeUnits ?? q.protocolFeeLamports)}</strong>
         </div>
         <div>
-          <span>Distributable fee</span>
+          <span>Creator and Canon share</span>
           <strong>
             {fee(q.distributableFeeUnits ?? q.distributableFeeLamports)}
           </strong>
@@ -1115,9 +1120,9 @@ function TradeDetails({
           {parent
             ? "80% creator, 10% burn, 10% Canon"
             : p.builderTradingSharePercent +
-              "% builder, " +
-              p.artistTradingSharePercent +
-              "% artist"}
+              "% creator, " +
+              p.treasuryTradingSharePercent +
+              "% Canon"}
         </div>
       </details>
       {q.wallet && <NetworkCosts q={q} />}

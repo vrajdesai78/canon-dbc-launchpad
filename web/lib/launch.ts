@@ -1,15 +1,12 @@
+import { treasury } from "./markets"
 import { base58, api, bytes, checkSigners, rpc, type Tx } from "./chain"
 export const empty = {
-  action: "original",
   wallet: "",
-  parent: "",
   title: "",
-  details: "",
   url: "",
   symbol: "",
   config: "",
   mint: "",
-  deadline: "",
 }
 export type Note = typeof empty
 // Only these non-exportable, single-use account keys live in IndexedDB.
@@ -44,17 +41,11 @@ export async function newAccount() {
     db.close()
   }
 }
-export function market(p: Note, artist: string) {
-  return { builder: p.wallet, artist, config: p.config, mint: p.mint }
+export function market(p: Note) {
+  return { builder: p.wallet, treasury, config: p.config, mint: p.mint }
 }
-export async function prepareLaunch(
-  p: Note,
-  artist: string,
-  step: "config" | "pool",
-  quoteMint?: string,
-  spend = ""
-) {
-  const signer = step === "config" ? p.config : p.mint
+export async function prepareLaunch(p: Note, quoteMint: string, spend = "") {
+  const signer = p.mint
   const db = await keys()
   const key = await new Promise<CryptoKey | undefined>((resolve, reject) => {
     const req = db.transaction("keys").objectStore("keys").get(signer)
@@ -63,12 +54,12 @@ export async function prepareLaunch(
   }).finally(() => db.close())
   if (!key)
     throw Error(
-      "Use the browser where you signed this proposal. The launch key is stored there."
+      "Finish this launch in the browser where you started it. Its key is stored there."
     )
   const tx = await api<
     Tx & { firstBuy?: { amountIn: string; amountOut: string } }
-  >("launch/" + step, {
-    ...market(p, artist),
+  >("launch/pool", {
+    ...market(p),
     quoteMint,
     name: p.title,
     symbol: p.symbol,
@@ -83,14 +74,7 @@ export async function prepareLaunch(
     offset = checkSigners(raw, [p.wallet, signer])
   await (
     await import("./verify-instructions")
-  ).verifyLaunch(
-    raw,
-    p,
-    artist,
-    step,
-    quoteMint,
-    spend ? { spend, receive } : undefined
-  )
+  ).verifyLaunch(raw, p, quoteMint, spend ? { spend, receive } : undefined)
   raw.set(
     new Uint8Array(await crypto.subtle.sign("Ed25519", key, raw.slice(offset))),
     65

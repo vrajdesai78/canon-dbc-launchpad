@@ -195,16 +195,11 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 	}
 }
 
-// markets reads the public list from a running API, or the local journal when
+// markets reads the public list from a running API, or the embedded catalog when
 // no URL is set, plus the pools on shared configs. Every row is verified on chain before the keeper acts on it.
 func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Market, error) {
 	if base == "" {
-		st, err := launch.OpenStudio("studio.local.json")
-		if err != nil {
-			return nil, err
-		}
-		s.Studio = st
-		if err = s.Refresh(ctx); err != nil {
+		if err := s.Refresh(ctx); err != nil {
 			slog.Warn("market discovery incomplete")
 		}
 		return s.Markets()

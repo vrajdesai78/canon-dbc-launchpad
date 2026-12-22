@@ -393,7 +393,7 @@ console.log("legacy clear passed")
 
 const launchKey = "canon.parent." + wallet
 const draft = {
-  step: "config",
+  step: "pool",
   parent: "MET",
   note: {
     title: "Meteor Supply",
@@ -411,7 +411,7 @@ async function restore(d) {
     ([key, data]) => localStorage.setItem(key, JSON.stringify(data)),
     [launchKey, d]
   )
-  await p.goto(home + "/studio")
+  await p.goto(home + "/launch")
   await p.getByText("Meteor Supply / MET", { exact: true }).waitFor()
 }
 const origin = "https://media.example.org"
@@ -453,13 +453,6 @@ await restore({
 })
 assert.equal(launchBuilds, 0)
 await p.getByText(/Submitted/).waitFor()
-chain = { confirmationStatus: "finalized", err: null }
-await p.reload()
-await p.getByText("Resume launch").waitFor()
-assert.equal(
-  await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).step, launchKey),
-  "pool"
-)
 let listed = 0
 await p.route("**/api/launch/inspect", (r) =>
   r.fulfill({
@@ -470,10 +463,7 @@ await p.route("**/api/launch/list", (r) => {
   listed++
   return r.fulfill({ json: { mint: drip } })
 })
-await p.evaluate(
-  ([k, d]) => localStorage.setItem(k, JSON.stringify(d)),
-  [launchKey, { ...draft, step: "pool", signature, lastValidBlockHeight: "9" }]
-)
+chain = { confirmationStatus: "finalized", err: null }
 await p.reload()
 await p.waitForURL(home + "/projects/" + drip)
 assert.equal(listed, 1)

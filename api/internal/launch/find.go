@@ -163,7 +163,7 @@ func (s *Service) SharedConfig(ctx context.Context, p Parent, target uint64) (so
 		if err != nil {
 			return solana.PublicKey{}, false, err
 		}
-		if c.MigrationQuoteThreshold == target && (Market{Artist: treasury, QuoteMint: p.Mint}).check(c) == nil {
+		if c.MigrationQuoteThreshold == target && (Market{Treasury: treasury, QuoteMint: p.Mint}).check(c) == nil {
 			return row.Pubkey, true, nil
 		}
 	}

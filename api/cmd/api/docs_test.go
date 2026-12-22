@@ -44,14 +44,14 @@ func TestReference(t *testing.T) {
 				t.Fatal(path)
 			}
 			req := httptest.NewRequest(strings.ToUpper(method), strings.NewReplacer("{mint}", "mint", "{cid}", "cid").Replace(path), nil)
-			// Resolve against the real mux without executing any RPC or journal work.
+			// Resolve against the real mux without executing any RPC.
 			_, pattern := mux.Handler(req)
 			if pattern == "" {
 				t.Fatal("unregistered operation", path)
 			}
 		}
 	}
-	if len(seen) != 21 {
+	if len(seen) != 19 {
 		t.Fatal("check the API inventory", len(seen))
 	}
 }

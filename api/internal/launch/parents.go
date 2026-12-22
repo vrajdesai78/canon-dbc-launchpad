@@ -41,20 +41,6 @@ var listedParents = func() []Parent {
 	return rows
 }()
 
-// parents names every six-decimal quote mint Canon has used, including retired ones.
-var parents = func() map[solana.PublicKey]string {
-	names := map[solana.PublicKey]string{
-		tide: "TIDE",
-		solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"): "NOTES",
-		solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"): "PROOF",
-		solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"): "CANON",
-	}
-	for _, p := range listedParents {
-		names[p.Mint] = p.Symbol
-	}
-	return names
-}()
-
 // ListedParent returns the site's entry for a quote mint.
 func ListedParent(mint solana.PublicKey) (Parent, bool) {
 	for _, p := range listedParents {
@@ -80,9 +66,6 @@ const maxLearned = 4096
 func parentOf(mint solana.PublicKey) (Parent, bool) {
 	if p, ok := ListedParent(mint); ok {
 		return p, true
-	}
-	if name := parents[mint]; name != "" {
-		return Parent{Symbol: name, Mint: mint, Decimals: 6}, true
 	}
 	if v, ok := learned.Load(mint); ok {
 		return v.(Parent), true

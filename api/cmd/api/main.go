@@ -48,7 +48,6 @@ func routes(ctx context.Context, s *launch.Service) *http.ServeMux {
 			_ = s.Follow(ctx, os.Getenv("SOLANA_RPC_URL"), func() { live.send(liveEvent{Type: "resume"}) }, live.changed)
 		}()
 	}
-	studio(mux, s)
 	origin := os.Getenv("CANON_METADATA_ORIGIN")
 	metadataRoutes(mux, "uploads.local", origin)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
@@ -76,10 +75,6 @@ func routes(ctx context.Context, s *launch.Service) *http.ServeMux {
 		}
 		result, err := execute(ctx, s, r.PathValue("step"), req)
 		if err != nil {
-			if errors.Is(err, launch.ErrTargetUnavailable) {
-				reply(w, 422, map[string]string{"error": launch.ErrTargetUnavailable.Error(), "status": "unverified"})
-				return
-			}
 			var invalid launch.Invalid
 			if errors.As(err, &invalid) {
 				reply(w, 422, map[string]string{"error": invalid.Error(), "status": "unverified"})
@@ -140,7 +135,7 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		}
 		return out, nil
 	case "list":
-		return map[string]any{"mint": m.Mint}, s.ListParent(ctx, m)
+		return map[string]any{"mint": m.Mint}, s.List(ctx, m)
 	case "config":
 		if q.TargetUnits == "" {
 			ix, err = s.ConfigInstructions(ctx, m)
@@ -190,10 +185,6 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		if err != nil {
 			return nil, err
 		}
-		approval := "unchecked"
-		if s.Studio != nil && s.Studio.Listed(m) {
-			approval = "approved"
-		}
 		c, p := v.Config, v.Pool
 		status := "active"
 		if p.IsMigrated != 0 {
@@ -203,17 +194,17 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		}
 		out := map[string]any{
 			"network": "devnet", "preset": "canon-v1", "pool": pool, "mint": m.Mint, "config": m.Config,
-			"builder": p.Creator, "artist": c.FeeClaimer, "leftoverReceiver": c.LeftoverReceiver,
+			"builder": p.Creator, "treasury": c.FeeClaimer, "leftoverReceiver": c.LeftoverReceiver,
 			"name": v.Name, "symbol": v.Symbol, "uri": v.URI, "mintAccountsSlot": raw(v.Slot),
 			"supplyBaseUnits": raw(c.PreMigrationTokenSupply), "decimals": c.TokenDecimal,
 			"quoteReserveLamports": raw(p.QuoteReserve), "thresholdLamports": raw(c.MigrationQuoteThreshold),
-			"builderTradingSharePercent": c.CreatorTradingFeePercentage, "artistTradingSharePercent": 100 - c.CreatorTradingFeePercentage,
-			"builderLockedPercentConfigured": c.CreatorPermanentLockedLiquidityPercentage,
-			"artistLockedPercentConfigured":  c.PartnerPermanentLockedLiquidityPercentage,
-			"builderUnclaimedLamports":       raw(p.CreatorQuoteFee), "artistUnclaimedLamports": raw(p.PartnerQuoteFee),
+			"builderTradingSharePercent": c.CreatorTradingFeePercentage, "treasuryTradingSharePercent": 100 - c.CreatorTradingFeePercentage,
+			"builderLockedPercentConfigured":  c.CreatorPermanentLockedLiquidityPercentage,
+			"treasuryLockedPercentConfigured": c.PartnerPermanentLockedLiquidityPercentage,
+			"builderUnclaimedLamports":        raw(p.CreatorQuoteFee), "treasuryUnclaimedLamports": raw(p.PartnerQuoteFee),
 			"protocolUnclaimedLamports": raw(p.ProtocolQuoteFee), "lifetimeDistributableLamports": raw(p.Metrics.TotalTradingQuoteFee),
 			"launchSlot": raw(p.ActivationPoint),
-			"status":     status, "approval": approval, "positionLocks": "unverified",
+			"status":     status, "positionLocks": "unverified",
 		}
 		out["quoteMint"] = c.QuoteMint
 		out["listed"] = s.Listed(m.Mint)
@@ -227,10 +218,8 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 			out["preset"] = "parent-v1"
 			out["quoteSymbol"] = m.ParentSymbol()
 			out["quoteDecimals"] = m.QuoteDecimals()
-			out["treasury"] = m.Artist
 			out["burnPercentOfTreasury"] = 50
-			out["approval"] = "independent"
-			for _, key := range []string{"quoteReserve", "threshold", "builderUnclaimed", "artistUnclaimed", "protocolUnclaimed", "lifetimeDistributable"} {
+			for _, key := range []string{"quoteReserve", "threshold", "builderUnclaimed", "treasuryUnclaimed", "protocolUnclaimed", "lifetimeDistributable"} {
 				out[key+"Units"] = out[key+"Lamports"]
 				delete(out, key+"Lamports")
 			}

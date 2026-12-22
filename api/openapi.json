@@ -53,11 +53,10 @@
                   "network": "devnet",
                   "projects": [
                     {
-                      "approval": "independent",
-                      "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-                      "artistLockedPercentConfigured": 20,
-                      "artistTradingSharePercent": 20,
-                      "artistUnclaimedUnits": "0",
+                      "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                      "treasuryLockedPercentConfigured": 20,
+                      "treasuryTradingSharePercent": 20,
+                      "treasuryUnclaimedUnits": "0",
                       "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                       "builderLockedPercentConfigured": 80,
                       "builderTradingSharePercent": 80,
@@ -95,7 +94,6 @@
                       "supplyBaseUnits": "100000000000",
                       "symbol": "DRIP",
                       "thresholdUnits": "12239508058",
-                      "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                       "uri": "https://canon.vrajdesai.dev/ecosystems/DRIP.json",
                       "listed": true
                     }
@@ -147,11 +145,10 @@
                   "$ref": "#/components/schemas/Project"
                 },
                 "example": {
-                  "approval": "independent",
-                  "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-                  "artistLockedPercentConfigured": 20,
-                  "artistTradingSharePercent": 20,
-                  "artistUnclaimedUnits": "0",
+                  "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                  "treasuryLockedPercentConfigured": 20,
+                  "treasuryTradingSharePercent": 20,
+                  "treasuryUnclaimedUnits": "0",
                   "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                   "builderLockedPercentConfigured": 80,
                   "builderTradingSharePercent": 80,
@@ -189,7 +186,6 @@
                   "supplyBaseUnits": "100000000000",
                   "symbol": "DRIP",
                   "thresholdUnits": "12239508058",
-                  "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                   "uri": "https://canon.vrajdesai.dev/ecosystems/DRIP.json",
                   "listed": true
                 }
@@ -217,121 +213,6 @@
             }
           }
         }
-      }
-    },
-    "/v1/studio": {
-      "get": {
-        "operationId": "listStudio",
-        "summary": "Read signed entries",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Journal"
-                },
-                "example": []
-              }
-            }
-          }
-        },
-        "tags": [
-          "Studio"
-        ],
-        "description": "Legacy journal. Sign the canonical message locally with the named wallet. Replays and altered messages are rejected."
-      },
-      "post": {
-        "operationId": "publishStudio",
-        "summary": "Publish a signed entry",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Journal"
-                },
-                "example": [
-                  {
-                    "id": "52b5d6f6598c2f77dc173ab5f53641a73a5d650f77d3a8a2ea46903feaed90c9",
-                    "message": "Canon v1 • Solana Devnet • Public record • 80% builder / 20% artist\n{\n  \"action\": \"original\",\n  \"wallet\": \"BmaBS5mv8SM4pbfPUy4QvuWSy2onDJby45fY3n8UU7gR\",\n  \"parent\": \"\",\n  \"title\": \"Test work\",\n  \"details\": \"Credit the artist\",\n  \"url\": \"https://example.org/work\",\n  \"symbol\": \"\",\n  \"config\": \"\",\n  \"mint\": \"\",\n  \"deadline\": \"\"\n}",
-                    "signature": "2PR2X5ACjYKKLGpDmTmmZ88JqiQQHoPLPEdp1TDxV6Znyi2PHzTgkExApK2DDFdEcqG4nwEWvMXpw42Hmq39uie4"
-                  }
-                ]
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid or oversized JSON or unknown field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation, verification or simulation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service or upstream unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Request capacity reached",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": "request capacity reached"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Submission"
-              },
-              "example": {
-                "message": "Canon v1 • Solana Devnet • Public record • 80% builder / 20% artist\n{\n  \"action\": \"original\",\n  \"wallet\": \"BmaBS5mv8SM4pbfPUy4QvuWSy2onDJby45fY3n8UU7gR\",\n  \"parent\": \"\",\n  \"title\": \"Test work\",\n  \"details\": \"Credit the artist\",\n  \"url\": \"https://example.org/work\",\n  \"symbol\": \"\",\n  \"config\": \"\",\n  \"mint\": \"\",\n  \"deadline\": \"\"\n}",
-                "signature": "1111111111111111111111111111111111111111111111111111111111111111"
-              }
-            }
-          }
-        },
-        "tags": [
-          "Studio"
-        ],
-        "description": "Legacy journal. Sign the canonical message locally with the named wallet. Replays and altered messages are rejected. The example signature is a placeholder. Replace it before submitting."
       }
     },
     "/v1/launch/target": {
@@ -463,7 +344,7 @@
     "/v1/launch/config": {
       "post": {
         "operationId": "buildConfig",
-        "description": "Supply a fresh config key and mint. Sign with the builder and config key. Set quoteMint for a parent market and use the designated treasury as artist.",
+        "description": "Supply a fresh config key and mint. Sign with the builder and config key. Set quoteMint for a parent market and use the designated treasury as treasury.",
         "summary": "Prepare a configuration",
         "responses": {
           "200": {
@@ -535,7 +416,7 @@
                 "$ref": "#/components/schemas/Launch"
               },
               "example": {
-                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                 "config": "ANFTkxkG3uugrYkmVKuyaJY3hMyCyXut7dsjcj8FnhiU",
                 "mint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
@@ -625,7 +506,7 @@
                 "$ref": "#/components/schemas/CreatePool"
               },
               "example": {
-                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "treasury": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                 "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
                 "mint": "3R4yCV9RZenWwPE3JxQoXdvQxwbdmXxHHD9FiYXZckur",
@@ -655,11 +536,10 @@
                   "$ref": "#/components/schemas/Project"
                 },
                 "example": {
-                  "approval": "unchecked",
-                  "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-                  "artistLockedPercentConfigured": 20,
-                  "artistTradingSharePercent": 20,
-                  "artistUnclaimedLamports": "161617",
+                  "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                  "treasuryLockedPercentConfigured": 20,
+                  "treasuryTradingSharePercent": 20,
+                  "treasuryUnclaimedLamports": "161617",
                   "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                   "builderLockedPercentConfigured": 80,
                   "builderTradingSharePercent": 80,
@@ -737,7 +617,7 @@
                 "$ref": "#/components/schemas/Launch"
               },
               "example": {
-                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                 "config": "H4kyyDMeQRoH4b9miG2d64HDww6VDv2XiQm9PBSz7bz3",
                 "migration": "5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH",
@@ -749,7 +629,7 @@
         "tags": [
           "Launch"
         ],
-        "description": "Reads the live configuration, mint and vaults. Compare the metadata with the approved draft."
+        "description": "Reads the live configuration, mint and vaults. Compare the metadata with your draft."
       }
     },
     "/v1/launch/locks": {
@@ -779,7 +659,7 @@
                     "unlocked": "0",
                     "vested": "0"
                   },
-                  "artist": {
+                  "treasury": {
                     "position": "3pQsSjtGFDzFc96ckMxbDrbefBvjWFR5CGEsUArVfK3L",
                     "nftMint": "79c7Fs6sGMy4e3ANjeWGsBwczpsNnJcpgYuiCStoAqBt",
                     "nftAccount": "DGrBuGLsMikoedi5wLBmUCcicdN2CWRV6ixFwAwTb6oQ",
@@ -842,7 +722,7 @@
                 "$ref": "#/components/schemas/VerifyLocks"
               },
               "example": {
-                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
                 "config": "H4kyyDMeQRoH4b9miG2d64HDww6VDv2XiQm9PBSz7bz3",
                 "migration": "5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH",
@@ -1523,7 +1403,7 @@
               },
               "example": {
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
                 "config": "9nQbrpj1ANGLhkyrVbc8AojxtRQTHfAb59JeFe7ks4P",
                 "mint": "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm",
                 "quoteMint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"
@@ -1534,7 +1414,7 @@
         "tags": [
           "Launch"
         ],
-        "description": "After pool finality register a parent pair in the local journal. Repeating the same listing is safe."
+        "description": "Show a confirmed launch at once. Repeating the call is safe."
       }
     },
     "/v1/history/{mint}": {
@@ -1849,9 +1729,9 @@
           "builder": {
             "$ref": "#/components/schemas/PublicKey"
           },
-          "artist": {
+          "treasury": {
             "$ref": "#/components/schemas/PublicKey",
-            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+            "description": "Canon treasury, always DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
           },
           "config": {
             "$ref": "#/components/schemas/PublicKey"
@@ -1885,7 +1765,7 @@
         },
         "required": [
           "builder",
-          "artist",
+          "treasury",
           "config",
           "mint"
         ]
@@ -1897,9 +1777,9 @@
           "builder": {
             "$ref": "#/components/schemas/PublicKey"
           },
-          "artist": {
+          "treasury": {
             "$ref": "#/components/schemas/PublicKey",
-            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+            "description": "Canon treasury, always DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
           },
           "config": {
             "$ref": "#/components/schemas/PublicKey"
@@ -1934,7 +1814,7 @@
         },
         "required": [
           "builder",
-          "artist",
+          "treasury",
           "config",
           "mint",
           "name",
@@ -1948,9 +1828,9 @@
           "builder": {
             "$ref": "#/components/schemas/PublicKey"
           },
-          "artist": {
+          "treasury": {
             "$ref": "#/components/schemas/PublicKey",
-            "description": "Legacy beneficiary or fixed parent treasury DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
+            "description": "Canon treasury, always DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
           },
           "config": {
             "$ref": "#/components/schemas/PublicKey"
@@ -1980,7 +1860,7 @@
         },
         "required": [
           "builder",
-          "artist",
+          "treasury",
           "config",
           "mint"
         ]
@@ -1992,8 +1872,8 @@
           "builder": {
             "$ref": "#/components/schemas/PublicKey"
           },
-          "artist": {
-            "$ref": "#/components/schemas/PublicKey"
+          "treasury": {
+            "const": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
           },
           "config": {
             "$ref": "#/components/schemas/PublicKey"
@@ -2049,7 +1929,7 @@
             "minimum": 0,
             "maximum": 100
           },
-          "artistTradingSharePercent": {
+          "treasuryTradingSharePercent": {
             "type": "integer",
             "minimum": 0,
             "maximum": 100
@@ -2059,7 +1939,7 @@
             "minimum": 0,
             "maximum": 100
           },
-          "artistLockedPercentConfigured": {
+          "treasuryLockedPercentConfigured": {
             "type": "integer",
             "minimum": 0,
             "maximum": 100
@@ -2067,7 +1947,7 @@
           "builderUnclaimedLamports": {
             "$ref": "#/components/schemas/Units"
           },
-          "artistUnclaimedLamports": {
+          "treasuryUnclaimedLamports": {
             "$ref": "#/components/schemas/Units"
           },
           "protocolUnclaimedLamports": {
@@ -2082,14 +1962,6 @@
               "active",
               "awaiting-migration",
               "graduated"
-            ]
-          },
-          "approval": {
-            "type": "string",
-            "enum": [
-              "unchecked",
-              "approved",
-              "independent"
             ]
           },
           "positionLocks": {
@@ -2116,7 +1988,7 @@
             "pattern": "^[0-9]+$",
             "description": "Raw parent token units, six decimals."
           },
-          "artistUnclaimedUnits": {
+          "treasuryUnclaimedUnits": {
             "type": "string",
             "pattern": "^[0-9]+$",
             "description": "Raw parent token units, six decimals."
@@ -2144,9 +2016,6 @@
             "minimum": 5,
             "maximum": 9,
             "description": "Decimals of the quote token"
-          },
-          "treasury": {
-            "const": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
           },
           "burnPercentOfTreasury": {
             "const": 50
@@ -2205,7 +2074,7 @@
         },
         "required": [
           "builder",
-          "artist",
+          "treasury",
           "config",
           "mint",
           "network",
@@ -2219,11 +2088,10 @@
           "supplyBaseUnits",
           "decimals",
           "builderTradingSharePercent",
-          "artistTradingSharePercent",
+          "treasuryTradingSharePercent",
           "builderLockedPercentConfigured",
-          "artistLockedPercentConfigured",
+          "treasuryLockedPercentConfigured",
           "status",
-          "approval",
           "positionLocks",
           "quoteMint"
         ],
@@ -2233,7 +2101,7 @@
               "quoteReserveLamports",
               "thresholdLamports",
               "builderUnclaimedLamports",
-              "artistUnclaimedLamports",
+              "treasuryUnclaimedLamports",
               "protocolUnclaimedLamports",
               "lifetimeDistributableLamports"
             ]
@@ -2243,7 +2111,7 @@
               "quoteReserveUnits",
               "thresholdUnits",
               "builderUnclaimedUnits",
-              "artistUnclaimedUnits",
+              "treasuryUnclaimedUnits",
               "protocolUnclaimedUnits",
               "lifetimeDistributableUnits"
             ]
@@ -2350,7 +2218,7 @@
           "builder": {
             "$ref": "#/components/schemas/Position"
           },
-          "artist": {
+          "treasury": {
             "$ref": "#/components/schemas/Position"
           }
         },
@@ -2361,107 +2229,7 @@
           "slot",
           "totalLiquidity",
           "builder",
-          "artist"
-        ]
-      },
-      "Submission": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "message": {
-            "type": "string",
-            "description": "Exact signed message including prefix and canonical pretty-printed note. See docs/api.md."
-          },
-          "signature": {
-            "$ref": "#/components/schemas/Signature"
-          }
-        },
-        "required": [
-          "message",
-          "signature"
-        ]
-      },
-      "Entry": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "message": {
-            "type": "string",
-            "description": "Exact signed message including prefix and canonical pretty-printed note. See docs/api.md."
-          },
-          "signature": {
-            "$ref": "#/components/schemas/Signature"
-          }
-        },
-        "required": [
-          "id",
-          "message",
-          "signature"
-        ]
-      },
-      "Journal": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Entry"
-        }
-      },
-      "StudioNote": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "original",
-              "proposal",
-              "approve",
-              "decline",
-              "bind"
-            ]
-          },
-          "wallet": {
-            "$ref": "#/components/schemas/PublicKey"
-          },
-          "parent": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "details": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
-          },
-          "config": {
-            "type": "string"
-          },
-          "mint": {
-            "type": "string"
-          },
-          "deadline": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "action",
-          "wallet",
-          "parent",
-          "title",
-          "details",
-          "url",
-          "symbol",
-          "config",
-          "mint",
-          "deadline"
+          "treasury"
         ]
       },
       "Order": {
@@ -2531,7 +2299,7 @@
           "role": {
             "type": "string",
             "enum": [
-              "artist",
+              "treasury",
               "builder",
               "treasury"
             ]

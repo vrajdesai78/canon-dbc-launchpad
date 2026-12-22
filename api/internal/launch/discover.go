@@ -102,7 +102,7 @@ func (s *Service) poolsOn(ctx context.Context, p Parent) ([]Market, error) {
 // poolMarket rebuilds a market from its creator and mint, and accepts it only
 // when those derive the address the pool was found at.
 func poolMarket(p Parent, address, creator, mint solana.PublicKey) (Market, bool) {
-	m := Market{Builder: creator, Artist: treasury, Config: p.Config, Mint: mint, QuoteMint: p.Mint}
+	m := Market{Builder: creator, Treasury: treasury, Config: p.Config, Mint: mint, QuoteMint: p.Mint}
 	pool, err := m.Pool()
 	return m, err == nil && pool == address && m.validate() == nil
 }
@@ -135,16 +135,10 @@ func (s *Service) known() ([]Market, error) {
 		return nil, err
 	}
 	rows = append(slices.Clone(rows), s.discoveredMarkets()...)
-	if s.Studio != nil {
-		s.Studio.mu.RLock()
-		rows = append(rows, s.Studio.parents...)
-		s.Studio.mu.RUnlock()
-	}
 	return rows, nil
 }
 
-// Markets lists the embedded catalog, then pools found on shared configs, then
-// markets this server saved itself, which covers a pool no query has found yet.
+// Markets lists the embedded catalog, then pools found on shared configs.
 func (s *Service) Markets() ([]Market, error) {
 	rows, err := s.known()
 	if err != nil {

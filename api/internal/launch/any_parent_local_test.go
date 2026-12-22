@@ -148,7 +148,7 @@ func TestAnyParentLocal(t *testing.T) {
 				t.Fatal("unexpected config", found, err)
 			}
 			config, mint := solana.NewWallet().PrivateKey, solana.NewWallet().PrivateKey
-			m := Market{Builder: owner.PublicKey(), Artist: canon.PublicKey(), Config: config.PublicKey(), Mint: mint.PublicKey(), QuoteMint: quote}
+			m := Market{Builder: owner.PublicKey(), Treasury: canon.PublicKey(), Config: config.PublicKey(), Mint: mint.PublicKey(), QuoteMint: quote}
 			if _, err = s.ConfigWithTarget(ctx, m, target+1); err == nil {
 				t.Fatal("accepted an odd target")
 			}

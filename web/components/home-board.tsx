@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
-import { type Project } from "@/lib/projects"
+import { type Project, tokens } from "@/lib/projects"
 import { parentMints, pairArt } from "@/lib/markets"
 import { Cover, Retry } from "./project-row"
 import { ChevronRight } from "lucide-react"
@@ -112,6 +112,46 @@ function MarketRow({ p }: { p: Project }) {
   )
 }
 
+// Finalized burns only, added up by the token that was burned.
+function burned(projects: Project[]) {
+  const totals = new Map<string, bigint>()
+  for (const p of projects)
+    for (const b of p.burns ?? [])
+      totals.set(
+        unit(p),
+        (totals.get(unit(p)) ?? BigInt(0)) + BigInt(b.burnedUnits)
+      )
+  return Object.keys(parentMints).flatMap((symbol) => {
+    const total = totals.get(symbol)
+    return total ? [{ symbol, total: tokens(String(total), 6) }] : []
+  })
+}
+function Pitch({ projects }: { projects: Project[] }) {
+  const totals = burned(projects)
+  return (
+    <section className="home-pitch">
+      <div>
+        <h1 className="page-title">Launch a token that burns its pair</h1>
+        <p>
+          Every Canon token trades against MET, JUP, KMNO or BONK. After
+          Meteora’s share, creators earn 80% of trading fees and 10% burns the
+          paired token. <Link href="/info">How it works</Link>
+        </p>
+      </div>
+      {totals.length > 0 && (
+        <dl aria-label="Burned so far">
+          {totals.map(({ symbol, total }) => (
+            <div key={symbol}>
+              <dt>{symbol} burned</dt>
+              <dd>{brief(total)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  )
+}
+
 const stages = ["New", "Migrating soon", "Graduated"]
 
 export function HomeBoard({
@@ -125,9 +165,6 @@ export function HomeBoard({
 }) {
   const [ecosystem, choose] = useState("")
   const [stage, setStage] = useState<number>()
-  const coin = Object.keys(parentMints).find(
-    (key) => parentMints[key] === ecosystem
-  )
   const query = initialQuery.trim()
   const visible = projects.filter(
     (p) => matches(p, query) && (!ecosystem || p.quoteMint === ecosystem)
@@ -145,13 +182,13 @@ export function HomeBoard({
       : groups.findIndex((g) => g.length)
   return (
     <div className="home-board">
+      {!query && <Pitch projects={projects} />}
       <div className="board-tools">
-        <div className="board-title">
-          <h1 className="page-title">Markets</h1>
-          <Link href={coin ? "/info?coin=" + coin + "#burns" : "/info#burns"}>
-            {coin ? coin + " burns" : "How burns work"}
-          </Link>
-        </div>
+        {query ? (
+          <h1 className="section-title">Search results</h1>
+        ) : (
+          <h2 className="section-title">Markets</h2>
+        )}
         <div
           role="group"
           aria-label="Filter by ecosystem"

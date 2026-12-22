@@ -112,7 +112,7 @@ func TestLoadPayer(t *testing.T) {
 }
 
 func TestRemoteMarkets(t *testing.T) {
-	want := launch.Market{Builder: solana.NewWallet().PublicKey(), Artist: solana.NewWallet().PublicKey(), Config: solana.NewWallet().PublicKey(), Mint: solana.NewWallet().PublicKey(), QuoteMint: solana.NewWallet().PublicKey()}
+	want := launch.Market{Builder: solana.NewWallet().PublicKey(), Treasury: solana.NewWallet().PublicKey(), Config: solana.NewWallet().PublicKey(), Mint: solana.NewWallet().PublicKey(), QuoteMint: solana.NewWallet().PublicKey()}
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/projects" {
 			w.WriteHeader(404)

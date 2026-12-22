@@ -28,7 +28,7 @@ export type Project = {
     at: number
   }[]
   builderUnclaimedUnits?: string
-  artistUnclaimedUnits?: string
+  treasuryUnclaimedUnits?: string
   quoteReserveUnits?: string
   thresholdUnits?: string
   network: string
@@ -37,8 +37,7 @@ export type Project = {
   mint: string
   config: string
   builder: string
-  artist: string
-  leftoverReceiver: string
+  treasury: string
   name: string
   symbol: string
   uri: string
@@ -50,16 +49,10 @@ export type Project = {
   quoteReserveLamports: string
   thresholdLamports: string
   builderTradingSharePercent: number
-  artistTradingSharePercent: number
-  builderLockedPercentConfigured: number
-  artistLockedPercentConfigured: number
+  treasuryTradingSharePercent: number
   builderUnclaimedLamports: string
-  artistUnclaimedLamports: string
-  protocolUnclaimedLamports: string
-  lifetimeDistributableLamports: string
+  treasuryUnclaimedLamports: string
   status: string
-  approval: string
-  positionLocks: string
 }
 
 export type Catalog = {

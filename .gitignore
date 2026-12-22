@@ -20,7 +20,5 @@ go.work.sum
 .taste-skill/
 .impeccable/
 
-/api/studio.local.json*
-
 /api/uploads.local/
 /api/.keeper/

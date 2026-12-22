@@ -272,10 +272,7 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 	if err != nil {
 		return empty, err
 	}
-	if c.Role == "treasury" && m.ParentSymbol() != "" {
-		c.Role = "artist"
-	}
-	if !((c.Role == "builder" && c.Wallet == m.Builder) || (c.Role == "artist" && c.Wallet == m.Artist)) {
+	if !((c.Role == "builder" && c.Wallet == m.Builder) || (c.Role == "treasury" && c.Wallet == m.Treasury)) {
 		return empty, Invalid("wallet does not match role")
 	}
 	pool, err := m.Pool()
@@ -288,7 +285,7 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 	case "dbc":
 		claim := s.DBC.ClaimCreatorTradingFee
 		q.Out = v.Pool.CreatorQuoteFee
-		if c.Role == "artist" {
+		if c.Role == "treasury" {
 			claim = s.DBC.ClaimPartnerTradingFee
 			q.Out = v.Pool.PartnerQuoteFee
 		}
@@ -305,8 +302,8 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 			return empty, e
 		}
 		pos := proof.Builder
-		if c.Role == "artist" {
-			pos = proof.Artist
+		if c.Role == "treasury" {
+			pos = proof.Treasury
 		}
 		q.Pool = proof.Pool
 		ix, err = s.dammInstructions(ctx, q, &pos, 0, 0, 0)
@@ -315,7 +312,7 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 	}
 	// The treasury signs a single claim-and-burn transaction. Simulate gross
 	// receipts first because DAMM fees are accrued per position.
-	if err == nil && m.ParentSymbol() != "" && c.Role == "artist" {
+	if err == nil && m.ParentSymbol() != "" && c.Role == "treasury" {
 		gross, e := s.build(ctx, q, ix)
 		if e != nil {
 			return empty, e

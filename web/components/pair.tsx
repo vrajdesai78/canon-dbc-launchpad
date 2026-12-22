@@ -376,7 +376,7 @@ function Activity({
                 "After protocol fees",
                 parent
                   ? "80% creator, 10% burn, 10% Canon"
-                  : "80% builder, 20% artist",
+                  : "80% creator, 20% Canon",
               ],
               ["Snapshot slot", stats?.slot ?? "—"],
             ].map(([k, v]) => (
@@ -387,7 +387,7 @@ function Activity({
             ))}
             {Object.entries({
               ...(parent ? { Creator: p.builder } : {}),
-              ...(parent ? { Canon: p.artist } : {}),
+              ...(parent ? { Canon: p.treasury } : {}),
               Pool: stats?.pool,
               Mint: p.mint,
             }).map(

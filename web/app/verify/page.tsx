@@ -1,7 +1,6 @@
 import { apiURL } from "@/lib/api-url"
 import Link from "next/link"
 import {
-  grouped,
   loadCatalog,
   loadProject,
   statusLabel,
@@ -26,7 +25,7 @@ type Proof = {
   totalLiquidity: string
   migration: string
   builder: Position
-  artist: Position
+  treasury: Position
   slot: string
   pool: string
 }
@@ -42,7 +41,7 @@ async function locks({
   mint,
   config,
   builder,
-  artist,
+  treasury,
   quoteMint,
   preset,
 }: Project) {
@@ -54,7 +53,7 @@ async function locks({
         mint,
         config,
         builder,
-        artist,
+        treasury,
         quoteMint: preset === "parent-v1" ? quoteMint : undefined,
         migration: migrations[mint],
       }),
@@ -67,17 +66,17 @@ async function locks({
       !proof.slot ||
       !proof.pool ||
       proof.builder.owner !== builder ||
-      proof.artist.owner !== artist ||
-      [proof.builder, proof.artist].some(
+      proof.treasury.owner !== treasury ||
+      [proof.builder, proof.treasury].some(
         (p) =>
           !p.position ||
           BigInt(p.unlocked) > dust ||
           p.vested !== "0" ||
           BigInt(p.permanent) <= BigInt(0)
       ) ||
-      held(proof.builder) + held(proof.artist) !==
+      held(proof.builder) + held(proof.treasury) !==
         BigInt(proof.totalLiquidity) ||
-      !nearFifth(held(proof.artist), BigInt(proof.totalLiquidity))
+      !nearFifth(held(proof.treasury), BigInt(proof.totalLiquidity))
     )
       return null
     return proof
@@ -115,7 +114,7 @@ export default async function VerifyPage({
   const p = listed ?? (other === "missing" ? null : other)
   const proof = p?.status === "graduated" ? await locks(p) : null
   const loose = proof
-    ? BigInt(proof.builder.unlocked) + BigInt(proof.artist.unlocked)
+    ? BigInt(proof.builder.unlocked) + BigInt(proof.treasury.unlocked)
     : BigInt(0)
   return (
     <div className="max-w-3xl space-y-6">
@@ -141,8 +140,8 @@ export default async function VerifyPage({
                   </h3>
                   {loose > BigInt(0) && (
                     <p className="text-sm">
-                      Migration rounding left {String(loose)} raw{" "}
-                      {loose === BigInt(1) ? "unit" : "units"} unlocked.
+                      Rounding left {String(loose)} of {proof.totalLiquidity}{" "}
+                      liquidity units unlocked.
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground">
@@ -157,23 +156,15 @@ export default async function VerifyPage({
                       migration receipt
                     </a>
                   </p>
-                  {(["builder", "artist"] as const).map((role) => (
+                  {(["builder", "treasury"] as const).map((role) => (
                     <div key={role} className="space-y-1">
                       <strong className="capitalize">
-                        {p.preset !== "parent-v1"
-                          ? role
-                          : role === "artist"
-                            ? "Canon"
-                            : "Creator"}{" "}
+                        {role === "treasury" ? "Canon" : "Creator"}{" "}
                         {role === "builder" ? 80 : 20}%
                       </strong>
                       <p className="text-sm">
                         Owner <Account address={proof[role].owner} />, position{" "}
                         <Account address={proof[role].position} />
-                      </p>
-                      <p className="text-sm break-words text-muted-foreground">
-                        {grouped(proof[role].permanent)} raw liquidity locked,{" "}
-                        {proof[role].unlocked} unlocked, 0 vested
                       </p>
                     </div>
                   ))}

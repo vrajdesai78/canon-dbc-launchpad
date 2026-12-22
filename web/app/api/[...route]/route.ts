@@ -13,7 +13,6 @@ const routes = new Set([
   "launch/pool",
   "launch/inspect",
   "launch/locks",
-  "studio",
 ])
 type Params = { params: Promise<{ route: string[] }> }
 async function proxy(r: NextRequest, { params }: Params) {
@@ -22,8 +21,7 @@ async function proxy(r: NextRequest, { params }: Params) {
   if (
     asset || /^history\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(path)
       ? r.method !== "GET"
-      : !routes.has(path) ||
-        (r.method === "GET" && path !== "studio" && path !== "metadata")
+      : !routes.has(path) || (r.method === "GET" && path !== "metadata")
   )
     return Response.json({ error: "Unknown route" }, { status: 404 })
   if (

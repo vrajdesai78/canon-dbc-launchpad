@@ -225,7 +225,7 @@ function Positions({
             ? "No launches from this wallet."
             : "No Canon tokens in this wallet."}
         </p>
-        <Link className="underline" href={creator ? "/studio" : "/"}>
+        <Link className="underline" href={creator ? "/launch" : "/"}>
           {creator ? "Launch a token" : "Explore markets"}
         </Link>
       </div>

@@ -24,8 +24,21 @@ if (!existsSync(output) || readFileSync(output, "utf8") !== kit)
   writeFileSync(output, kit)
 const nextConfig: NextConfig = {
   devIndicators: false,
+  poweredByHeader: false,
+  // Keep other sites from framing a page that opens wallets.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
   // Wallets may have saved the first drawings, which photos replaced.
   redirects: async () => [
+    { source: "/studio", destination: "/launch", permanent: true },
     {
       source:
         "/ecosystems/:token(DRIP|GUILD|ARMY|JPD|GUARD|YLAB|BREW|ARCADE).svg",

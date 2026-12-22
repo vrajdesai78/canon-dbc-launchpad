@@ -26,7 +26,7 @@ export function SiteHeader() {
         </Suspense>
         <div className="mast-actions">
           <Link
-            href="/studio"
+            href="/launch"
             className="launch-shortcut"
             aria-label="Launch token"
           >
