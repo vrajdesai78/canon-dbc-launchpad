@@ -22,5 +22,16 @@ const output = "build/jupiter-devnet.js"
 mkdirSync("build", { recursive: true })
 if (!existsSync(output) || readFileSync(output, "utf8") !== kit)
   writeFileSync(output, kit)
-const nextConfig: NextConfig = { devIndicators: false }
+const nextConfig: NextConfig = {
+  devIndicators: false,
+  // Wallets may have saved the first drawings, which photos replaced.
+  redirects: async () => [
+    {
+      source:
+        "/ecosystems/:token(DRIP|GUILD|ARMY|JPD|GUARD|YLAB|BREW|ARCADE).svg",
+      destination: "/ecosystems/:token.jpg",
+      permanent: false,
+    },
+  ],
+}
 export default nextConfig
