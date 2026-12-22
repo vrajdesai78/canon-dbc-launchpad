@@ -135,8 +135,8 @@ export function Walkthrough({
         <div className="learn-pitch">
           <h1>Launch a token for your community.</h1>
           <p>
-            Pair it with MET, JUP, KMNO or BONK. You earn 80% of the trading
-            fees, and 10% burns the token you paired with.
+            Pair it with MET, JUP, KMNO or BONK. You earn 80% of fees after
+            Meteora’s cut, and 10% goes to reducing your pair’s supply.
           </p>
           <a href="#example">
             <span>How Canon works</span>

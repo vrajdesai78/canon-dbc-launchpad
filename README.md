@@ -1,6 +1,6 @@
 # Canon
 
-A token launchpad on Solana Devnet where trading a token burns the token it is paired with.
+A token launchpad for communities, live on Solana Devnet. New tokens trade against MET, JUP, KMNO or BONK instead of SOL, and part of every trading fee goes to reducing the supply of that token.
 
 - **Site** [canon.vrajdesai.dev](https://canon.vrajdesai.dev)
 - **API** [canonapi.vrajdesai.dev](https://canonapi.vrajdesai.dev/health), with a [reference](https://canonapi.vrajdesai.dev/docs)
