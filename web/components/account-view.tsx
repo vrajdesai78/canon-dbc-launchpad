@@ -251,6 +251,7 @@ function Positions({
           return (
             <div className="position" key={p.mint}>
               <Link
+                prefetch={false}
                 href={"/projects/" + p.mint}
                 className="flex items-center gap-3"
               >
@@ -284,6 +285,7 @@ function Positions({
                 <div className="flex gap-2">
                   {earned(p).units > BigInt(0) && (
                     <Link
+                      prefetch={false}
                       className="market-action"
                       aria-label={"Claim " + p.symbol + " fees"}
                       href={"/projects/" + p.mint + "#claim"}
@@ -301,6 +303,7 @@ function Positions({
                 </div>
               ) : (
                 <Link
+                  prefetch={false}
                   className="market-action"
                   aria-label={"Trade " + p.symbol}
                   href={"/projects/" + p.mint}

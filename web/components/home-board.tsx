@@ -64,8 +64,16 @@ function MarketRow({ p }: { p: Project }) {
   const open = p.status !== "graduated"
   const pct = progress(p)
   const cap = valuation(p)
+  // Preloading every row would repeat the market read on each live update.
+  const [near, setNear] = useState(false)
   return (
-    <Link href={"/projects/" + p.mint} className="home-row">
+    <Link
+      href={"/projects/" + p.mint}
+      className="home-row"
+      prefetch={near ? null : false}
+      onPointerEnter={() => setNear(true)}
+      onFocus={() => setNear(true)}
+    >
       <Art p={p} />
       <div className="home-id">
         <p>
