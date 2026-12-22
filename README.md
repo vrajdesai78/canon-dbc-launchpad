@@ -26,9 +26,9 @@ The four tokens on Devnet are stand-ins we minted for this project. They are not
 
 1. Set a wallet to Devnet and get SOL from the [faucet](https://faucet.solana.com).
 2. Open [BONK](https://canon.vrajdesai.dev/projects/3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw) and buy some with SOL.
-3. Press **Launch token**, add an image, name and symbol, and pick BONK as the pair. You can buy first in the same transaction.
+3. Press **Launch token**, add an image, name and symbol, and pick BONK as the pair. Choose how much BONK the curve raises before it graduates. You can also buy first in the same transaction.
 4. Buy and sell on the token's page. Prices update live in every open window.
-5. Fill the curve with 1,000 BONK. Canon moves the liquidity to Meteora DAMM v2 a few seconds later, and trading continues there.
+5. Fill the curve. The smallest target is 1,000 BONK. Canon moves the liquidity to Meteora DAMM v2 a few seconds later, and trading continues there.
 
 ## How it works
 
@@ -86,6 +86,6 @@ npm run typecheck && npm run lint && npm run build
 ## Limits
 
 - Devnet only. The API and the browser both refuse other networks.
-- Launches share one set of terms per pair: 100,000 tokens, a 1% curve fee and a 1,000-token graduation target.
+- Creators choose the pair and a graduation target of 1,000, 5,000 or 10,000. Every launch has 100,000 tokens and a 1% curve fee.
 - The burn is Canon's policy. The program does not enforce it, which is why every burn has a receipt.
 - After graduation 80% of the liquidity belongs to the creator and 20% to Canon. Both are locked for good and can only collect fees.

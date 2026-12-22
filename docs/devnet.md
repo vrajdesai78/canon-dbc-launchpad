@@ -32,13 +32,21 @@ The first migration triggered over the websocket, two seconds after the curve fi
 
 ## Shared settings
 
-Each pair has one immutable DBC config that every launch reuses.
+Each pair has three immutable DBC configs, one per graduation target. Every launch reuses one of them.
 
-| Pair | Config |
-| --- | --- |
-| MET | `CwEhRfWbvFLYBF2fyVEdWzr5xSCBy8k4hoy1dCe5w6nC` |
-| JUP | `9mwbvkGkgPv6HJzNv89vYQUwGagsy68yHFYLJAaUT6Js` |
-| KMNO | `4xLyCs4fZECB4Z9NQ6oGqZn8Nqq247zM67xBskVQjDoK` |
-| BONK | `3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP` |
+| Pair | Graduates at | Config |
+| --- | --- | --- |
+| MET | 1,000 | `CwEhRfWbvFLYBF2fyVEdWzr5xSCBy8k4hoy1dCe5w6nC` |
+| MET | 5,000 | `5SZrXKm2aiX7bpGkWET4GdYoroQE5wAE1NAx6cQbFQnf` |
+| MET | 10,000 | `aToJW5goYnXwX6LwEPZVkzkDrzhp7tRy35LZRs6NTJt` |
+| JUP | 1,000 | `9mwbvkGkgPv6HJzNv89vYQUwGagsy68yHFYLJAaUT6Js` |
+| JUP | 5,000 | `C21NzWzVNdQwnvRSXfNb3QGMPvhUEEtPV14UPKcXfVA7` |
+| JUP | 10,000 | `ACCtpsaocT1YtsJqzxg7AZbMKLYY3fnsAjwJJg8yaKEd` |
+| KMNO | 1,000 | `4xLyCs4fZECB4Z9NQ6oGqZn8Nqq247zM67xBskVQjDoK` |
+| KMNO | 5,000 | `E5mpTqbpUk1ysuWECKTdxjX3V6YxXFSJDbUT43k95sx4` |
+| KMNO | 10,000 | `Htkou3ADae9ZZkaLpFZ82ZYyJumUGjSQsBekvJGo4xHs` |
+| BONK | 1,000 | `3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP` |
+| BONK | 5,000 | `AZHiLjCKT8KohM9VTtBEgc4CQPG1on2rJxEbxokVs5wj` |
+| BONK | 10,000 | `AKXBsZsbTjfKLpemDS2kQDwSrcGT8Qg71dxK23dgbkZQ` |
 
 The treasury that receives Canon's share is `DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h`.

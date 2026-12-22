@@ -12,7 +12,7 @@ func verifyService(t *testing.T) (context.Context, *Service) {
 	if url == "" {
 		t.Skip("set CANON_VERIFY_RPC for read-only verification")
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	t.Cleanup(cancel)
 	s, err := Open(ctx, url)
 	check(t, err)

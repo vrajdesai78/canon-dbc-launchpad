@@ -54,7 +54,12 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
   const parent = parents.find((p) => p.symbol === symbol)!
   const art = "/ecosystems/" + token + ".jpg"
   const mint = Object.keys(pairArt).find((key) => pairArt[key] === art)
-  const target = Number(parent.curves[0].target) / 10 ** parent.decimals
+  const targets = parent.curves
+    .map((c) =>
+      (Number(c.target) / 10 ** parent.decimals).toLocaleString("en-US")
+    )
+    .join(", ")
+    .replace(/, (?=[^ ]+$)/, " or ")
   const pages = [
     [
       "What could you build?",
@@ -106,9 +111,8 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
     [
       "From curve to liquidity pool",
       <>
-        A new {symbol} pair graduates when its curve holds{" "}
-        {target.toLocaleString("en-US")} {symbol}. The bar on each token shows
-        how close it is.
+        You choose when it graduates: after raising {targets} {symbol}. The bar
+        on each token shows how close it is.
       </>,
       <>
         Trading pauses for a few seconds while Canon moves the funds into a

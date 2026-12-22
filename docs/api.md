@@ -7,7 +7,7 @@ All amounts are strings of raw units. The API returns unsigned transactions and 
 ## Launch
 
 1. `POST /v1/metadata` with a square image, name and symbol. Use the returned `uri` only when `localOnly` is false.
-2. `POST /v1/launch/target` with `quoteMint`. It returns the graduation target and the shared `config`.
+2. `POST /v1/launch/target` with `quoteMint`, and `targetUnits` for 1,000, 5,000 or 10,000 whole tokens. It returns the shared `config` for that target. The default is 1,000.
 3. `POST /v1/launch/pool` with `builder`, `treasury`, `config`, a new `mint`, `quoteMint`, `name`, `symbol` and `uri`. Add `firstBuyUnits` to buy in the same transaction. The response then has `firstBuy` with the exact amounts, and the transaction fails if it would receive less.
 4. Sign with the creator and the new mint, then send.
 5. `POST /v1/launch/list` with the same keys to show it at once. The API also finds new pools on chain by itself.
@@ -38,7 +38,7 @@ Before step 3 returns, the API downloads the metadata and image from `CANON_META
 
 ## Other quote tokens
 
-The site offers MET, JUP, KMNO and BONK. The API also accepts any standard SPL token with 5 to 9 decimals, some supply and no freeze authority. Pass `targetUnits` for 1,000, 10,000, 100,000 or 1,000,000 whole tokens in step 2. If no `config` comes back, build one first with `POST /v1/launch/config`. These tokens open by link and stay off the home page.
+The site offers MET, JUP, KMNO and BONK. The API also accepts any standard SPL token with 5 to 9 decimals, some supply and no freeze authority. Their targets are 1,000, 10,000, 100,000 or 1,000,000 whole tokens. If no `config` comes back, build one first with `POST /v1/launch/config`. These tokens open by link and stay off the home page.
 
 ## Keeper
 
@@ -48,7 +48,7 @@ CANON_KEEPER_KEYPAIR=payer.json go run ./cmd/keeper -auto
 CANON_TREASURY_KEYPAIR=treasury.json go run ./cmd/keeper -burn
 ```
 
-`-auto` migrates each listed token once its curve holds 1,000 tokens. Name older ones with `-execute MINT1,MINT2`. It follows pools over a websocket and scans on a timer in case a message is missed. One run spends at most 0.1 SOL unless you change `-max-spend`.
+`-auto` migrates each listed token once it reaches its graduation target. Name tokens from before shared configs with `-execute MINT1,MINT2`. It follows pools over a websocket and scans on a timer in case a message is missed. One run spends at most 0.1 SOL unless you change `-max-spend`.
 
 Before sending, it simulates the transaction and saves the signature in `.keeper/`. It never sends a second one until the first can no longer land.
 

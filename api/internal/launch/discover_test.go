@@ -5,6 +5,7 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/gagliardetto/solana-go"
 )
@@ -30,6 +31,23 @@ func TestParentFilesMatch(t *testing.T) {
 				t.Fatal("bad curve", p.Symbol, c)
 			}
 			seen[c.Config], last = true, c.Target
+		}
+	}
+}
+
+func TestDiscoverPause(t *testing.T) {
+	for _, first := range []bool{true, false} {
+		var total time.Duration
+		for i := range listedCurves {
+			total += discoverPause(i, first)
+		}
+		if total > 30*time.Second {
+			t.Fatal("a pass takes too long", first, total)
+		}
+	}
+	for i, p := range listedParents {
+		if listedCurves[i].config != p.Curves[0].Config || discoverPause(i, true) != 0 {
+			t.Fatal("default curves are not read first")
 		}
 	}
 }

@@ -15,7 +15,7 @@ import (
 
 const (
 	discoverEvery = 50 * time.Second
-	discoverGap   = 2 * time.Second
+	discoverGap   = 2500 * time.Millisecond
 )
 
 // discovery keeps the last complete pool list for each shared config.
@@ -28,7 +28,7 @@ type discovery struct {
 // Watch refreshes listed markets and burns from the chain until ctx ends.
 func (s *Service) Watch(ctx context.Context, every time.Duration, report func(error)) {
 	for {
-		op, cancel := context.WithTimeout(ctx, 40*time.Second)
+		op, cancel := context.WithTimeout(ctx, 60*time.Second)
 		err := s.Refresh(op)
 		cancel()
 		op, cancel = context.WithTimeout(ctx, 40*time.Second)
@@ -56,14 +56,10 @@ func (s *Service) Refresh(ctx context.Context) error {
 	}
 	var failed error
 	for i, c := range listedCurves {
-		// Public RPCs allow about ten program queries every ten seconds, and
-		// each config takes two.
-		if i > 0 && !last.IsZero() {
-			select {
-			case <-ctx.Done():
-				return errors.Join(failed, ctx.Err())
-			case <-time.After(discoverGap):
-			}
+		select {
+		case <-ctx.Done():
+			return errors.Join(failed, ctx.Err())
+		case <-time.After(discoverPause(i, last.IsZero())):
 		}
 		rows, err := s.poolsOn(ctx, c)
 		if err != nil {
@@ -83,6 +79,20 @@ func (s *Service) Refresh(ctx context.Context) error {
 		s.discovered.Unlock()
 	}
 	return failed
+}
+
+// discoverPause keeps under the ten program queries that public RPCs allow
+// every ten seconds. Each config takes two. The first pass reads the default
+// curves at once, so the home page fills quickly, then lets the limit reset.
+func discoverPause(i int, first bool) time.Duration {
+	switch {
+	case i == 0 || first && i < len(listedParents):
+		return 0
+	case first && i == len(listedParents):
+		return 10 * time.Second
+	default:
+		return discoverGap
+	}
 }
 
 func (s *Service) poolsOn(ctx context.Context, c listedCurve) ([]Market, error) {

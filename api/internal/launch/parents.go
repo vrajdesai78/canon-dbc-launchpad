@@ -50,12 +50,15 @@ var listedParents = func() []Parent {
 // listedCurve pairs a shared config with the quote token it trades in.
 type listedCurve struct{ quote, config solana.PublicKey }
 
-// listedCurves names every config a launch from the site can use.
+// listedCurves names every config a launch from the site can use, defaults first.
 var listedCurves = func() []listedCurve {
 	var rows []listedCurve
-	for _, p := range listedParents {
-		for _, c := range p.Curves {
-			rows = append(rows, listedCurve{p.Mint, c.Config})
+	for i, more := 0, true; more; i++ {
+		more = false
+		for _, p := range listedParents {
+			if i < len(p.Curves) {
+				rows, more = append(rows, listedCurve{p.Mint, p.Curves[i].Config}), true
+			}
 		}
 	}
 	return rows
