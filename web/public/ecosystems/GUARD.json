@@ -1,0 +1,7 @@
+{
+  "name": "Liquidation Guard",
+  "symbol": "GUARD",
+  "description": "A proposed alert service for Kamino borrowers. Set a loan-to-value limit and track how close a position is to it.",
+  "image": "https://canon.vrajdesai.dev/ecosystems/GUARD.svg",
+  "notice": "Independent Canon Devnet assignment. No official affiliation or monetary value."
+}
