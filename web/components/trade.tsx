@@ -5,7 +5,7 @@ import { useState, useEffect, useId } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { onLive } from "./live"
-import { useWallet, Connect } from "./wallet"
+import { useWallet, Connect, WalletWait } from "./wallet"
 import {
   api,
   bytes,
@@ -957,6 +957,7 @@ function Panel({
           </Button>
         )}
       </fieldset>
+      <WalletWait />
     </>
   )
 }

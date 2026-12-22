@@ -19,6 +19,7 @@ import {
   type Adapter,
 } from "@/build/jupiter-devnet"
 import { Button } from "./ui/button"
+import { CopyAddress } from "./project-row"
 import {
   short,
   base58,
@@ -53,6 +54,9 @@ type Session = {
     reviewedFee?: string,
     beforeSend?: (signature: string) => void
   ) => Promise<string>
+  // True while the wallet has a request open. cancel stops waiting for it.
+  waiting: boolean
+  cancel: () => void
   balance: string
   refreshBalance: () => void
 }
@@ -193,6 +197,9 @@ function SessionProvider({ children }: { children: ReactNode }) {
     current()
     return base58(sig)
   }
+  const giveUp = useRef<() => void>(undefined)
+  const [waiting, setWaiting] = useState(false)
+  const cancel = () => giveUp.current?.()
   async function send(
     raw: Uint8Array,
     extra?: string,
@@ -208,9 +215,27 @@ function SessionProvider({ children }: { children: ReactNode }) {
       !account.features.includes("solana:signTransaction")
     )
       throw Error("Choose a wallet that supports transaction signing.")
-    const [result] = await wallet.features[
-      "solana:signTransaction"
-    ].signTransaction({ account, chain, transaction: raw.slice() })
+    const signer = wallet.features["solana:signTransaction"]
+    // Some wallets never answer when their window is closed or hidden. Once
+    // this gives up, a late signature is dropped and never submitted.
+    const [result] = await new Promise<
+      Awaited<ReturnType<typeof signer.signTransaction>>
+    >((resolve, reject) => {
+      const stop = (reason: string) => reject(new ReviewMismatch(reason))
+      const timer = setTimeout(
+        () => stop("Your wallet didn’t answer. Open it, then try again."),
+        75000
+      )
+      giveUp.current = () => stop("You cancelled it.")
+      setWaiting(true)
+      signer
+        .signTransaction({ account, chain, transaction: raw.slice() })
+        .then(resolve, reject)
+        .finally(() => clearTimeout(timer))
+    }).finally(() => {
+      giveUp.current = undefined
+      setWaiting(false)
+    })
     current()
     const signed = result.signedTransaction.slice()
     const modified = checkWalletReply(raw, signed)
@@ -247,7 +272,16 @@ function SessionProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Context.Provider
-      value={{ address, open, sign, send, balance, refreshBalance }}
+      value={{
+        address,
+        open,
+        sign,
+        send,
+        balance,
+        refreshBalance,
+        waiting,
+        cancel,
+      }}
     >
       {error && (
         <div
@@ -350,40 +384,84 @@ function SessionProvider({ children }: { children: ReactNode }) {
         <dialog
           ref={dialog}
           aria-labelledby="wallet-title"
-          className="m-auto w-[min(92vw,400px)] rounded-xl border bg-card p-6 text-foreground backdrop:bg-black/70"
+          className="canon-picker"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) dialog.current?.close()
+          }}
         >
-          <div className="flex items-center justify-between">
-            <h2 id="wallet-title" className="text-xl">
-              {adapter?.name}
-            </h2>
+          <div className="p-5">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden
+                className="size-8 shrink-0 rounded-md bg-contain bg-center bg-no-repeat"
+                style={{
+                  backgroundImage: adapter?.icon.startsWith("data:image/")
+                    ? "url(" + JSON.stringify(adapter.icon) + ")"
+                    : "none",
+                }}
+              />
+              <h2
+                id="wallet-title"
+                className="truncate text-xl font-semibold tracking-tight"
+              >
+                {adapter?.name}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                className="ml-auto grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                onClick={() => dialog.current?.close()}
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <dl className="mt-4 border-y py-2 text-sm">
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Address</dt>
+                <dd className="flex items-center">
+                  <span className="font-mono">{short(address)}</span>
+                  <CopyAddress address={address} />
+                </dd>
+              </div>
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <dt className="text-muted-foreground">Balance</dt>
+                <dd className="font-medium">{balance || "Loading…"}</dd>
+              </div>
+            </dl>
+            <div className="mt-2 flex flex-wrap gap-x-5">
+              <a
+                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                href="https://faucet.solana.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Get test funds
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                href={
+                  "https://explorer.solana.com/address/" +
+                  address +
+                  "?cluster=devnet"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                View in Explorer
+              </a>
+            </div>
             <Button
-              variant="ghost"
-              aria-label="Close"
-              onClick={() => dialog.current?.close()}
+              variant="outline"
+              className="mt-3 h-11 w-full"
+              onClick={() => {
+                setVerified("")
+                setFunds({ key: "", text: "" })
+                void disconnect()
+              }}
             >
-              <X />
+              Disconnect
             </Button>
           </div>
-          <p className="mt-3 font-mono text-sm break-all">{address}</p>
-          <div className="h-4" />
-          <a
-            className="underline"
-            href="https://faucet.solana.com/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Get test funds
-          </a>
-          <Button
-            className="mt-5 h-11 w-full"
-            onClick={() => {
-              setVerified("")
-              setFunds({ key: "", text: "" })
-              void disconnect()
-            }}
-          >
-            Disconnect
-          </Button>
         </dialog>
       )}
     </Context.Provider>
@@ -410,5 +488,36 @@ export function Connect() {
         "Connect wallet"
       )}
     </Button>
+  )
+}
+
+// Sits outside disabled forms, so Cancel always works.
+export function WalletWait() {
+  const { waiting } = useWallet()
+  return waiting ? <WalletHelp /> : null
+}
+function WalletHelp() {
+  const { cancel } = useWallet()
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), 6000)
+    return () => clearTimeout(id)
+  }, [])
+  if (!late) return null
+  return (
+    <div role="status" className="space-y-3 text-sm">
+      <p>
+        Waiting for your wallet. If no window opened, click your wallet’s icon
+        in the browser toolbar.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 w-full"
+        onClick={cancel}
+      >
+        Cancel
+      </Button>
+    </div>
   )
 }

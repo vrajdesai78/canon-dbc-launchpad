@@ -3,7 +3,7 @@ import { Spinner } from "./progress"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { Connect, useWallet } from "./wallet"
+import { Connect, useWallet, WalletWait } from "./wallet"
 import { checkArtwork } from "@/lib/public-metadata"
 import { Artwork, useArtwork, assetPath } from "./artwork"
 import { Button } from "./ui/button"
@@ -686,6 +686,9 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             )}
           </div>
         </fieldset>
+        <div className="mt-5">
+          <WalletWait />
+        </div>
       </form>
     </section>
   )

@@ -52,7 +52,12 @@ await p.addInitScript(() => {
       "solana:signTransaction": {
         version: "1.0.0",
         supportedTransactionVersions: ["legacy"],
-        signTransaction: async () => {
+        signTransaction: async ({ transaction }) => {
+          if (window.silentWallet)
+            return new Promise((resolve) => {
+              window.answerLate = () =>
+                resolve([{ signedTransaction: transaction }])
+            })
           throw Error("read only")
         },
       },
@@ -316,6 +321,20 @@ funds = "50000000000"
 await panel.getByRole("button", { name: /^sell DRIP$/i }).click()
 await panel.getByRole("button", { name: /^buy DRIP$/i }).click()
 await panel.getByRole("button", { name: /^Balance 50,000 / }).waitFor()
+await p.evaluate(() => (window.silentWallet = true))
+await panel.locator("input").first().fill("1")
+await buy.click()
+await panel.getByText(/Waiting for your wallet/).waitFor()
+await panel.getByRole("button", { name: "Cancel" }).click()
+await panel.getByText(/didn’t submit this transaction. You cancelled/).waitFor()
+assert(await buy.isEnabled())
+await p.evaluate(() => {
+  window.answerLate()
+  window.silentWallet = false
+})
+await p.waitForTimeout(1500)
+assert.equal(submitted, 0, "a late signature must never be sent")
+console.log("a silent wallet can be cancelled and a late answer is dropped")
 oversized = true
 await panel.locator("input").first().fill("20000")
 await panel.getByText(/Only about [\d.,]+ MET is left/).waitFor()
@@ -327,7 +346,7 @@ await panel.getByText(/pay up to 20,000 MET/).waitFor()
 assert.equal(await panel.locator("input").first().inputValue(), "20000")
 await buy.click()
 await panel.getByText(/read only/).waitFor()
-assert.equal(builds, 3)
+assert.equal(builds, 4)
 assert.equal(submitted, 0)
 oversized = false
 console.log("oversized buy offered as a partial fill")
