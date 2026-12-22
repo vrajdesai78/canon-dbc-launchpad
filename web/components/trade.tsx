@@ -4,6 +4,7 @@ import { Spinner } from "./progress"
 import { useState, useEffect, useId } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { onLive } from "./live"
 import { useWallet, Connect } from "./wallet"
 import {
   api,
@@ -274,15 +275,28 @@ function Panel({
     }, 1000)
     const poll =
       venue === "damm" && !wallet.address ? undefined : setInterval(watch, 5000)
+    const quiet = onLive((e) => {
+      if (e.mint === p.mint || e.type === "resume") void watch()
+    })
     document.addEventListener("visibilitychange", watch)
     return () => {
+      quiet()
       clearInterval(poll)
       clearInterval(tick)
       clearTimeout(timer)
       controller.abort()
       document.removeEventListener("visibilitychange", watch)
     }
-  }, [revision, request, busy, p.pool, p.quoteMint, venue, wallet.address])
+  }, [
+    revision,
+    request,
+    busy,
+    p.pool,
+    p.mint,
+    p.quoteMint,
+    venue,
+    wallet.address,
+  ])
   // The curve takes its remaining target plus the 1% trading fee.
   const reserve = p.quoteReserveUnits ?? p.quoteReserveLamports
   const target = p.thresholdUnits ?? p.thresholdLamports

@@ -5,6 +5,7 @@ import "./globals.css"
 import "./polish.css"
 import "./home.css"
 import { WalletProvider } from "@/components/wallet"
+import { LiveUpdates } from "@/components/live"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
@@ -18,6 +19,13 @@ const mono = Source_Code_Pro({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+// Browsers listen to the API directly, because the web host has no sockets.
+const live =
+  (process.env.CANON_API_URL ?? "http://127.0.0.1:8080").replace(
+    /^http/,
+    "ws"
+  ) + "/v1/live"
 
 const description =
   "Launch a token priced in MET, JUP, KMNO or BONK and trade it on a bonding curve."
@@ -54,6 +62,7 @@ export default function RootLayout({
           >
             Skip to content
           </a>
+          <LiveUpdates url={live} />
           <WalletProvider>
             <SiteHeader />
             <main id="content" className="shell content">

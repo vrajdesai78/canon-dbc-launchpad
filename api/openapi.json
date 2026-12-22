@@ -1736,6 +1736,54 @@
         ],
         "description": "No wallet, rent, affordability check or network costs. Cannot be used to build. Graduated pools return 422 and require a wallet quote. Use positive decimal strings in raw units. exactIn spends the input, exactOut requests the output and partialFill caps the input. Slippage defaults to 50 bps. Compare requestedAmount with the original order."
       }
+    },
+    "/v1/live": {
+      "get": {
+        "operationId": "liveUpdates",
+        "summary": "Follow market changes",
+        "tags": [
+          "Markets"
+        ],
+        "description": "Open as a WebSocket. Each JSON message is `{type,mint}`. `market` means a listed market traded or migrated, `launch` means a new one appeared, and `resume` means changes may have been missed. Messages carry no figures, so reread the market. A change is announced twice, about three seconds apart. A plain GET returns the listener count.",
+        "responses": {
+          "101": {
+            "description": "Switched to a WebSocket"
+          },
+          "200": {
+            "description": "Listener count for a plain GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "listeners": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "listeners"
+                  ]
+                },
+                "example": {
+                  "listeners": 3
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many listeners",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

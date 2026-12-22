@@ -31,15 +31,23 @@ func reply(w http.ResponseWriter, status int, body any) {
 }
 
 func handler(s *launch.Service) http.Handler {
-	return withAdmission(routes(s))
+	return withAdmission(routes(context.Background(), s))
 }
 
-func routes(s *launch.Service) *http.ServeMux {
+// routes serves the API. Live updates run until ctx ends.
+func routes(ctx context.Context, s *launch.Service) *http.ServeMux {
 	mux := http.NewServeMux()
 	documentation(mux)
 	trading(mux, s)
 	var trades freshness
 	history(mux, s, &trades)
+	live := newHub(ctx, setting("CANON_MAX_LISTENERS", 500), &trades)
+	mux.HandleFunc("GET /v1/live", live.serve)
+	if ctx.Done() != nil && s.RPC != nil {
+		go func() {
+			_ = s.Follow(ctx, os.Getenv("SOLANA_RPC_URL"), func() { live.send(liveEvent{Type: "resume"}) }, live.changed)
+		}()
+	}
 	studio(mux, s)
 	origin := os.Getenv("CANON_METADATA_ORIGIN")
 	metadataRoutes(mux, "uploads.local", origin)

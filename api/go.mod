@@ -6,6 +6,7 @@ require (
 	github.com/MeteoraAg/dbc-go v0.0.0
 	github.com/gagliardetto/binary v0.8.0
 	github.com/gagliardetto/solana-go v1.26.0
+	github.com/gorilla/websocket v1.5.3
 )
 
 require (

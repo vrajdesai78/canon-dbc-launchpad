@@ -35,13 +35,15 @@ The Go listener binds to `127.0.0.1:8080` unless `PORT` is set. With `PORT`, it 
 
 The supported quote mints are listed in [market evidence](markets.md). Reads that arrive together share one getMultipleAccounts call, so the whole list usually costs one request. GET /v1/projects caches each successful market snapshot with stats for up to 25 seconds. POST /v1/launch/inspect reads directly. Both expose optional stats. The active pool sets price in quote per base. Estimated float excludes unsold curve inventory and includes LP inventory after migration. Estimated market cap and FDV multiply price by float and current supply respectively. Liquidity values both reserves in quote units. Values are decimal strings. Never use these indicative values as swap limits.
 
+`/v1/live` is a WebSocket. The API follows listed pools over its own Solana socket at confirmed commitment and tells browsers which market to reread. Messages carry no figures. Browsers connect to the API host directly and keep their timers as a fallback. `CANON_MAX_LISTENERS` caps connections, 500 by default. Unlisted markets still rely on the timers.
+
 GET /v1/history/{mint} checks the latest 12 finalized pool signatures per venue. Each fill represents opposing net vault movements within a transaction. Price is quote divided by base, using whole tokens. Payer is the transaction fee payer and may differ from the trader. Timestamps use Unix seconds. Only sum quote amounts since asOf minus 86400 when complete24h is true. Coverage is bounded and can be partial during rate limiting. Responses cache for 10 seconds. A manual refresh with `?refresh=1` can bypass entries older than three seconds. Each fill includes an estimatedMarketCap using the execution price and original issuance, less the post-trade base vault balance during bonding. Graduated estimates include pool inventory and ignore later burns. Unknown mints return 404 and unavailable history returns 503.
 
 ## Legacy workflow and shared routes
 
 [OpenAPI 3.1 contract](../api/openapi.json) · [Trading examples](trading-api.md) · [Devnet evidence](devnet.md)
 
-Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **20 operations on 18 paths**. It runs locally on Solana Devnet.
+Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **21 operations on 19 paths**. It runs locally on Solana Devnet.
 
 ## Start and connect
 
@@ -76,6 +78,7 @@ The server checks the Devnet genesis hash at startup, then listens on `http://12
 | POST | `/v1/launch/inspect` | Verify a known deployment | Project |
 | POST | `/v1/launch/locks` | Verify finalized migration and position locks | Locks |
 | GET | `/v1/history/{mint}` | Read finalized fills | History |
+| GET | `/v1/live` | Follow market changes over a WebSocket | `{type,mint}` messages |
 | POST | `/v1/launch/list` | Register a verified child market | Mint |
 | POST | `/v1/quote/preview` | Get a DBC estimate without a wallet | PublicQuote |
 | POST | `/v1/quote` | Simulate a wallet-specific order | Quote |

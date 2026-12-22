@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Select } from "radix-ui"
 import { ArrowLeft, Check, ChevronDown } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { onLive } from "./live"
 import { api, receipt, short } from "@/lib/chain"
 import { migrations } from "@/lib/markets"
 import { type Project, tokens, quoteDecimals } from "@/lib/projects"
@@ -664,8 +665,17 @@ function useHistory(mint: string) {
     const catalog = setInterval(() => {
       if (!document.hidden) router.refresh()
     }, 30000)
+    // Trades are listed once final, about 13 seconds after they are announced.
+    let finals: ReturnType<typeof setTimeout>[] = []
+    const quiet = onLive((e) => {
+      if (e.mint !== mint) return
+      finals.forEach(clearTimeout)
+      finals = [12000, 18000].map((ms) => setTimeout(() => void read(true), ms))
+    })
     document.addEventListener("visibilitychange", resume)
     return () => {
+      quiet()
+      finals.forEach(clearTimeout)
       controller.abort()
       clearTimeout(first)
       clearInterval(id)

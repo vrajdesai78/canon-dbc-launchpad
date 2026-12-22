@@ -106,4 +106,4 @@ TradingView Lightweight Charts renders finalized swaps from the selected mint. P
 
 Use a compact plot below 12 points. Keep volume in the readout and add the histogram from 12 points onward. Color the line by the change from first to last plotted value.
 
-Refresh visible history every 12 seconds and the catalog every 30 seconds on market pages. Preserve the last chart on failure. A timestamp identifies cached catalog data during an outage, for up to five minutes. When no snapshot exists, show a retry panel. Trade preparation always uses a fresh wallet-specific quote.
+Prices, progress, stages and new launches update within seconds over the live feed. Without it, refresh visible history every 12 seconds and the catalog every 30 seconds on market pages. Preserve the last chart on failure. A timestamp identifies cached catalog data during an outage, for up to five minutes. When no snapshot exists, show a retry panel. Trade preparation always uses a fresh wallet-specific quote.

@@ -10,7 +10,7 @@ import (
 )
 
 func TestReference(t *testing.T) {
-	mux := routes(&launch.Service{})
+	mux := routes(t.Context(), &launch.Service{})
 	h := withAdmission(mux)
 	type content struct {
 		Content map[string]struct{ Example json.RawMessage }
@@ -51,7 +51,7 @@ func TestReference(t *testing.T) {
 			}
 		}
 	}
-	if len(seen) != 20 {
+	if len(seen) != 21 {
 		t.Fatal("check the API inventory", len(seen))
 	}
 }
