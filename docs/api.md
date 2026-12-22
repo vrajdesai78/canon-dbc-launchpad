@@ -8,7 +8,7 @@ Use the DRIP keys in the embedded catalog to inspect an existing pair. For a new
 2. POST /v1/launch/config then /v1/launch/pool. Include name, symbol and uri for the pool. Sign and confirm each before continuing. The creator and the respective fresh account sign each transaction.
 3. POST /v1/launch/inspect then /v1/launch/list with the five keys. The latter checks the actual chain state and persists the listing to the local Studio sidecar. It returns the mint. No Studio approval is required.
 4. GET /v1/projects returns the public catalog and later parent-v1 listings. Child pairs have independent status. Both mints have six decimals. Parent reserve, threshold, unclaimed and lifetime fee fields use Units in place of Lamports. SupplyBaseUnits describes issuance. Earlier TIDE, NOTES, PROOF, CANON and REEF markets are not listed.
-5. POST /v1/quote then /v1/buy or /v1/sell as before. Set migration to the finalized migration signature on DAMM. Trading fees use distributableFeeUnits and protocolFeeUnits. Rent and network fees remain lamports. POST /v1/launch/locks accepts the five keys plus migration and requires zero unlocked or vested liquidity. The partner receives floor(total / 5) raw units.
+5. POST /v1/quote then /v1/buy or /v1/sell as before. On DAMM, migration is optional. The API finds the finalized migration transaction on chain, whoever sent it, and remembers it. Trading fees use distributableFeeUnits and protocolFeeUnits. Rent and network fees remain lamports. POST /v1/launch/locks accepts the five keys and returns the migration signature. It requires zero vested liquidity and at most 10 raw units unlocked, because integer rounding at migration can leave one unit out of the creator lock. The partner receives floor(total / 5) raw units.
 6. POST /v1/fees/claim accepts mint, wallet, role (builder or treasury), source (dbc or damm) and migration for DAMM. Treasury amountOut is gross. Subtract burnUnits, default zero, for the wallet credit. The treasury must sign the claim and burn. Recheck finalized receipts. The frontend lists finalized burn receipts by child mint. New markets have none until a verified claim is recorded.
 
 ## Interactive reference
@@ -214,18 +214,34 @@ New MET, JUP, KMNO and BONK pairs graduate at 1,000 quote tokens
 POST /v1/launch/target with `quoteMint` returns that fixed amount. Launch
 review shows it in the paired token.
 
-Run from api/ with SOLANA_RPC_URL set to Devnet. Use
-`go run ./cmd/keeper -once` to inspect listed child markets without signing.
-Omit -once for polling. To opt into migration, set CANON_KEEPER_KEYPAIR to
-a dedicated funded Devnet keypair file outside the repo and pass
-`-execute MINT1,MINT2` with explicitly approved child mints. Run one instance
-with persistent storage. The payer covers fees and account creation.
-The worker stores each signature in .keeper/<DBC pool> before submission.
-It checks finalized locks on later scans. If submission or verification
-fails, check the receipt, blockhash expiry and pool state manually before
-archiving a failed receipt. Never remove an unresolved receipt to retry.
-An externally migrated pool is skipped. Use its signature with /v1/launch/locks.
-New migration signatures still need to be registered for trading clients.
+Run the keeper from api/ with SOLANA_RPC_URL set to Devnet.
+
+```sh
+go run ./cmd/keeper -once                     # read-only scan
+CANON_KEEPER_KEYPAIR=/path/payer.json go run ./cmd/keeper -auto
+```
+
+`-auto` migrates every listed pair that has filled its curve and uses the
+standard 1,000-token target. Older targets need `-execute MINT1,MINT2`.
+Without either flag it never signs. `-max-spend` caps the lamports one process
+may spend, 0.1 SOL by default. A BMAS simulation cost 0.01204 SOL.
+
+| Variable | Use |
+| --- | --- |
+| CANON_KEEPER_KEYPAIR | Path to a dedicated Devnet keypair, or its JSON array as a host secret |
+| CANON_API_URL | Read the market list from a running API. Unset reads studio.local.json |
+
+Each scan verifies the pool on chain, simulates the signed transaction and
+stores its signature and expiry in .keeper/<DBC pool> before sending. A retry
+happens only when the signature is absent after its last valid block height is
+finalized and the pool is still unmigrated. A transaction that failed on chain
+stops for a manual check. Run one instance. Keep .keeper on persistent storage
+where possible. Losing it cannot migrate a pool twice, but can cost an extra
+network fee. The spending limit resets when the process restarts.
+
+The migration payer gains no position, fee or claim rights. It pays account
+rent and the network fee. Burns stay separate. The treasury wallet signs each
+claim and its half burn.
 
 [Meteora's keeper](https://github.com/MeteoraAg/docs/blob/main/developer-guides/dbc/index.mdx#migration-keeper)
 covers selected mainnet mints and thresholds. Custom quote mints need separate

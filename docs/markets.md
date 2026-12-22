@@ -69,3 +69,16 @@ TestParentDepth verified finalized wallet deltas for four 0.102 SOL buys with 0.
 | [PROOF](https://explorer.solana.com/address/HZ7k3KqiYHVMfEaegNzUKB71ghrW58fEw2tCvSUahCJK?cluster=devnet) | [12577.070276](https://explorer.solana.com/tx/2Ph9kcR7bEvsBwB4aFmP6MYmY3L8uEYJPWtDWCZMCGWTevzuT4Ae7h1W47hQgeE5Z1z8CbphRbp7YRf59wD9RR2v?cluster=devnet) | 12221.885762 | 535765427 |
 | [CANON](https://explorer.solana.com/address/26XmjKztwkTUHeicEjSeixahjTepxbB4NsMQQ85emYyw?cluster=devnet) | [12948.074079](https://explorer.solana.com/tx/3NTU5qecopuqeSyws6GNvor7pP1wMRW7Tty21Y6pC19tJacYBp8S4QUHYy78HpfaVEWxX336RRDQXXX534ksfWFU?cluster=devnet) | 12578.888166 | 535765447 |
 | [TIDE](https://explorer.solana.com/address/FS1jgnPQ53VnymmAFrywqbcBC1DLtUNsDzNDp1qdCjBh?cluster=devnet) | [13329.506641](https://explorer.solana.com/tx/9kmW6hr8ssQpBJgD1C97fvCKChyti9oL9npoHBgv8BQevZfQpg2g5mJFktdiPk2CTpvC2uCgTACzE4rWvQj3BMA?cluster=devnet) | 12945.741229 | 535765467 |
+
+## BMAS migration · 22 December 2026
+
+BMAS / BONK (`2KM1Fz1XiZgVUdSmR92XJ6nYSQepNb5HV29VFZm5bUm5`) filled its 1,000 BONK curve and was migrated by the keeper at slot 535820315.
+
+| Item | Value |
+| --- | --- |
+| Migration | [2M7ag6wL…Rdfzc](https://explorer.solana.com/tx/2M7ag6wLdUXXva34YVrhbtQqcaFMW4GyG7PcL4hpKz3ZU46uZ4sgtdeVKQ3oYk5ULf48F8qupmEanD841zjRdfzc?cluster=devnet) |
+| DAMM v2 pool | `v77YTXRMtN3y6KUn64eTuyDeHyvXPaG3UZ8ZuN17RxF` |
+| Payer cost | 12,040,250 lamports |
+| Creator permanent lock | 73,639,402,427,977,688,554,227,751,460 raw units |
+| Treasury permanent lock | 18,409,850,606,994,422,138,556,937,865 raw units |
+| Unlocked | 1 raw unit in the creator position, from migration rounding |

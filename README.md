@@ -37,7 +37,7 @@ CANON_VERIFY_RPC=https://api.devnet.solana.com go test -v -count=1 -run TestFina
 curl -sS -H 'Content-Type: application/json' --data-binary @testdata/devnet.json http://127.0.0.1:8080/v1/launch/locks
 ```
 
-The locks endpoint additionally requires the migration signature. It checks the initial 80/20 split and both NFT owners using a finalized snapshot and a legacy SDK migration receipt. Inspect reports DBC state only. A missing proof is inconclusive.
+The locks endpoint finds the migration transaction on chain, or accepts its signature. It allows up to 10 raw units of unlocked rounding. It checks the initial 80/20 split and both NFT owners using a finalized snapshot and a legacy SDK migration receipt. Inspect reports DBC state only. A missing proof is inconclusive.
 
 `GET /v1/projects` inspects embedded trials and artist-bound deployments and returns the same observed fields as inspect, plus any markets it could not verify. Both catalog and inspect return approved only for the exact artist-bound deployment.
 
@@ -76,7 +76,7 @@ Open [Creator Studio](http://127.0.0.1:3000/studio). Use the same host throughou
 4. After approval the builder selects Check deployment, reviews a simulated cost and confirms configuration in their wallet. Check again after confirmation, then repeat for the pool. Keep the original browser profile and origin throughout. The two non-exportable account keys are in IndexedDB. Clearing browser storage before completing deployment requires a new proposal. Check any pending transaction on Explorer before retrying.
 5. The artist checks deployment and signs final approval to list the exact mint. The Go service checks the public accounts and metadata fields. A failed or expired review cannot undo a launch. The original three trials remain unverified. Explore reads live in development. Production uses a 12-second revalidation interval. Transaction builds use fresh Devnet state.
 
-Studio uses a single local API process and a git-ignored public journal in api/studio.local.json. Keep this file across restarts. GET /v1/studio exposes signed records. POST /v1/studio accepts the signed UTF-8 message and base58 signature. This local prototype has no private document storage, production abuse controls, automatic public IPFS pinning, purchase fulfillment or recovery for lost browser keys. Library stores bookmarks locally and filters projects by wallet. Project pages expose exact-input trading and role-specific claims. On sell, Max fills the connected wallet’s available token balance for exact-input and partial-fill orders. For newly migrated pools supply the migration signature. Review the wallet simulation and transaction before confirming.
+Studio uses a single local API process and a git-ignored public journal in api/studio.local.json. Keep this file across restarts. GET /v1/studio exposes signed records. POST /v1/studio accepts the signed UTF-8 message and base58 signature. This local prototype has no private document storage, production abuse controls, automatic public IPFS pinning, purchase fulfillment or recovery for lost browser keys. Library stores bookmarks locally and filters projects by wallet. Project pages expose exact-input trading and role-specific claims. On sell, Max fills the connected wallet’s available token balance for exact-input and partial-fill orders. Newly migrated pools need no extra input. The [keeper](docs/api.md#parent-graduation-and-migration) can migrate filled curves automatically. Review the wallet simulation and transaction before confirming.
 
 ## Post-graduation trial
 
