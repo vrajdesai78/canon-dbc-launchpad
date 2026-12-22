@@ -1,6 +1,4 @@
 import { base58, api, bytes, checkSigners, rpc, type Tx } from "./chain"
-export const prefix =
-  "Canon v1 • Solana Devnet • Public record • 80% builder / 20% artist\n"
 export const empty = {
   action: "original",
   wallet: "",
@@ -14,23 +12,6 @@ export const empty = {
   deadline: "",
 }
 export type Note = typeof empty
-export type Entry = { message: string; signature: string; id: string }
-export type RecordNote = Note & Entry
-export function records(entries: Entry[]): RecordNote[] {
-  return entries.map((entry) => ({
-    ...JSON.parse(entry.message.slice(prefix.length)),
-    ...entry,
-  }))
-}
-export function serialize(n: Note) {
-  return (
-    prefix +
-    JSON.stringify(n, Object.keys(empty), 2).replace(
-      /[<>&\u2028\u2029]/g,
-      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")
-    )
-  )
-}
 // Only these non-exportable, single-use account keys live in IndexedDB.
 // The user's wallet remains the fee payer and authorizes each transaction.
 async function keys() {

@@ -36,6 +36,7 @@ export function Retry() {
     <Button
       disabled={pending}
       variant="outline"
+      className="h-11"
       onClick={() => start(() => router.refresh())}
     >
       <RefreshCw

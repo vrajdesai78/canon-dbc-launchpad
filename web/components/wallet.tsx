@@ -375,7 +375,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
             Get test funds
           </a>
           <Button
-            className="mt-5 w-full"
+            className="mt-5 h-11 w-full"
             onClick={() => {
               setVerified("")
               setFunds({ key: "", text: "" })

@@ -6,7 +6,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useWallet, Connect } from "./wallet"
 import { api, bytes, receipt, rpc, checkSigners, type Tx } from "@/lib/chain"
-import { type Project, quoteDecimals, sol, tokens } from "@/lib/projects"
+import {
+  type Project,
+  grouped,
+  quoteDecimals,
+  sol,
+  tokens,
+} from "@/lib/projects"
 import { Button } from "./ui/button"
 import { migrations } from "@/lib/markets"
 import { labels, reconcile, readPending, clearLegacy } from "@/lib/pending"
@@ -102,7 +108,7 @@ function Panel({
   const parent = p.preset === "parent-v1"
   const currency = p.quoteSymbol ?? "SOL"
   const money = quoteDecimals(p)
-  const format = (v: string) => tokens(v, money)
+  const format = (v: string) => grouped(tokens(v, money))
   const role =
     wallet.address === p.builder
       ? "builder"
@@ -409,9 +415,7 @@ function Panel({
       await check(result)
       setBuilt(result)
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Review failed. Please try again."
-      )
+      setError(e instanceof Error ? e.message : "Review failed. Try again.")
     } finally {
       setBusy(false)
     }
@@ -459,8 +463,10 @@ function Panel({
       setError(
         e instanceof ReviewMismatch
           ? e.message
-          : (e instanceof Error ? e.message : "Signature unavailable.") +
-              " Check your wallet activity before retrying."
+          : (e instanceof Error ? e.message : "Signature unavailable").replace(
+              /[.\s]*$/,
+              "."
+            ) + " Check your wallet activity before retrying."
       )
     } finally {
       setSigning(false)
@@ -654,9 +660,9 @@ function Panel({
               <strong>
                 {output && live ? (
                   exact ? (
-                    tokens(live.quote.amountIn, inputDecimals)
+                    grouped(tokens(live.quote.amountIn, inputDecimals))
                   ) : (
-                    tokens(output, buy ? p.decimals : money)
+                    grouped(tokens(output, buy ? p.decimals : money))
                   )
                 ) : request && !current ? (
                   <Spinner />
@@ -705,11 +711,10 @@ function Panel({
         )}
         {completes && (
           <p className="text-sm text-muted-foreground">
-            This fills the curve for about{" "}
-            {tokens(live.quote.amountIn, inputDecimals)} {currency}. If others
-            sell first, you could pay up to{" "}
-            {tokens(live.quote.requestedAmount, inputDecimals)} {currency}. Once
-            the curve is full, trading pauses until {p.symbol} migrates.
+            This fills the curve for about {format(live.quote.amountIn)}{" "}
+            {currency}. If others sell first, you could pay up to{" "}
+            {format(live.quote.requestedAmount)} {currency}. Once the curve is
+            full, trading pauses until {p.symbol} migrates.
           </p>
         )}
         {overfills && current?.problem && !error ? (
@@ -887,12 +892,6 @@ function Panel({
   )
 }
 
-// Group the integer part without rounding token precision.
-function grouped(value: string) {
-  const [whole, frac] = value.split(".")
-  return BigInt(whole).toLocaleString("en-US") + (frac ? "." + frac : "")
-}
-
 // Raw pool bytes, or nothing when the read fails.
 async function poolState(pool: string) {
   if (!pool) return ""
@@ -969,8 +968,9 @@ function TradeDetails({
   outputUnit: string
 }) {
   const parent = p.preset === "parent-v1"
-  const fee = (v: string) => tokens(v, quoteDecimals(p)) + " " + currency
-  const input = (v: string) => tokens(v, inputDecimals) + " " + unit
+  const fee = (v: string) =>
+    grouped(tokens(v, quoteDecimals(p))) + " " + currency
+  const input = (v: string) => grouped(tokens(v, inputDecimals)) + " " + unit
   return (
     <div className="trade-review text-sm">
       {q.mode === "partialFill" && (
@@ -997,9 +997,11 @@ function TradeDetails({
         <div>
           <span>Minimum received</span>
           <strong>
-            {tokens(
-              q.minimumAmountOut,
-              q.side === "buy" ? p.decimals : quoteDecimals(p)
+            {grouped(
+              tokens(
+                q.minimumAmountOut,
+                q.side === "buy" ? p.decimals : quoteDecimals(p)
+              )
             )}{" "}
             {outputUnit}
           </strong>

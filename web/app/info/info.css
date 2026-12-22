@@ -91,7 +91,7 @@
 }
 .learn-visual > svg,
 .learn-pair svg {
-  color: var(--amber);
+  color: var(--gold);
 }
 .learn-visual svg[viewBox="0 0 320 128"] {
   width: 100%;
@@ -127,14 +127,14 @@
   text-align: right;
 }
 .learn-visual input {
-  accent-color: var(--amber);
+  accent-color: var(--gold);
   height: 44px;
   cursor: pointer;
 }
 .learn-bar {
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(to right, #f5e28d 80%, #f97c34 80% 90%, #aaa 90%);
+  background: linear-gradient(to right, #f5e28d 80%, #e4bf2f 80% 90%, #aaa 90%);
   margin-bottom: 12px;
 }
 .learn-visual p + .learn-line {
@@ -231,7 +231,7 @@ main.content:has(.learn) {
   margin-inline: calc(50% - 50vw);
   padding: clamp(60px, 8vw, 120px) max(6vw, calc(50vw - 500px));
   background:
-    radial-gradient(ellipse at 74% 57%, #31251777, transparent 38%), #0b0b0b;
+    radial-gradient(ellipse at 74% 57%, #e4bf2f14, transparent 38%), #0b0b0b;
 }
 .learn-pitch h1 {
   font-size: clamp(42px, 4.3vw, 60px);

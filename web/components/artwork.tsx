@@ -201,9 +201,7 @@ export function Artwork({
                 : "Upload token image"}
           </strong>
           <span className="text-sm text-muted-foreground">
-            {src
-              ? "Square preview"
-              : "PNG, JPG or WebP, 5 MB max"}
+            {src ? "Square preview" : "PNG, JPG or WebP, 5 MB max"}
           </span>
         </span>
       </label>

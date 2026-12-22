@@ -7,27 +7,22 @@ colors:
   raised: "#181A1C"
   line: "#2A2A2A"
   muted: "#999999"
-  brass: "#C4A46A"
+  gold: "#FBDC7B"
+  gold-light: "#F5E28D"
+  gold-deep: "#E4BF2F"
   warning: "#E7B2A8"
   up: "#45D09D"
   down: "#F16056"
-  amber: "#FDA24A"
   accent: "#242628"
   line-strong: "#3A3A3A"
   control: "#6B6B6B"
 typography:
-  display:
-    fontFamily: "Source Serif 4, serif"
-    fontSize: "1.5rem"
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
   headline:
     fontFamily: "Schibsted Grotesk, sans-serif"
-    fontSize: "3rem"
-    fontWeight: 400
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.03em"
   body:
     fontFamily: "Schibsted Grotesk, sans-serif"
     fontSize: "1.125rem"
@@ -44,7 +39,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.6
 rounded:
-  control: "0.45rem"
+  control: "0.625rem"
   nav: "999px"
 spacing:
   page: "1.25rem"
@@ -103,7 +98,7 @@ Use finalized opposing vault deltas for activity. Report net movement per transa
 
 ### Visual and interaction rules
 
-Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Dark canvas, charcoal surfaces, hairline separators, paper primary controls. Brass identifies the burn or fee. Green marks graduated markets, buys and gains. Gold and amber highlight the logo, launch action, selected ecosystem, curve progress and trade links. No status dots, no slanted arrow icons, and no facts strung together with middle dots. New launches use their own crop. Home keeps navigation, search, ecosystem filters and three market stages. Market pages keep identity, trade, and activity. No hero copy or activity ticker. The mark is a square C around a smaller block, the paired token. Straight edges only, one colour, drawn on a 16px grid in `web/app/icon.svg`. The share card uses the mark, the name, one line and Canon’s own token artwork, with no third-party logos. Use a 1240px shell, roughly two-thirds market to one-third order, 20–28px internal spacing and 44px main targets. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
+Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Dark canvas, charcoal surfaces, hairline separators, paper primary controls. Gold follows [MetEngine’s palette](https://www.metengine.xyz/brand), without its oranges: `#FBDC7B` for accents, a `#F5E28D` to `#E4BF2F` fill for Launch token and curve progress, and `#E4BF2F` for burns and fees. Green marks graduated markets, buys and gains. Stage headings and burn links carry no icons. No status dots, no slanted arrow icons, and no facts strung together with middle dots. New launches use their own crop. Home keeps navigation, search, ecosystem filters and three market stages. Market pages keep identity, trade, and activity. No hero copy or activity ticker. The mark is a square C around a smaller block, the paired token. Straight edges only, one colour, drawn on a 16px grid in `web/app/icon.svg`. The share card uses the mark, the name, one line and Canon’s own token artwork, with no third-party logos. Every page shares the header's 1480px shell and left edge. Page titles use `.page-title`, 28px or 24px on phones, and section headings use `.section-title`, 20px. Controls are 44px high with the `--radius` corner, cards use 1rem, and header controls are pills. Controls are soft fills without outlines, after [21st.dev](https://21st.dev/). Hover and press changes take 150ms. Tabular numerals are for tables only. Labels and table headers are muted grey. Only Launch token gets the gold fill. Group thousands in every figure. Split markets roughly two-thirds to one-third order, with 20–28px internal spacing. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
 
 ### Trade charts and freshness
 

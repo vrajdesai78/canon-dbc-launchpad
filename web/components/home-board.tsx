@@ -4,13 +4,7 @@ import Link from "next/link"
 import { type Project } from "@/lib/projects"
 import { parentMints, pairArt } from "@/lib/markets"
 import { Cover, Retry } from "./project-row"
-import {
-  CircleDashed,
-  CircleCheck,
-  Orbit,
-  Flame,
-  ChevronRight,
-} from "lucide-react"
+import { ChevronRight } from "lucide-react"
 
 function unit(p: Project) {
   return p.quoteSymbol ?? "SOL"
@@ -111,7 +105,6 @@ function MarketRow({ p }: { p: Project }) {
 }
 
 const stages = ["New", "Migrating soon", "Graduated"]
-const icons = [CircleDashed, Orbit, CircleCheck]
 
 export function HomeBoard({
   projects,
@@ -143,9 +136,8 @@ export function HomeBoard({
     <div className="home-board">
       <div className="board-tools">
         <div className="board-title">
-          <h1>Markets</h1>
+          <h1 className="page-title">Markets</h1>
           <Link href={coin ? "/info?coin=" + coin + "#burns" : "/info#burns"}>
-            <Flame size={15} aria-hidden />
             {coin ? coin + " burns" : "How burns work"}
           </Link>
         </div>
@@ -196,7 +188,6 @@ export function HomeBoard({
           </div>
           <div className="home-columns">
             {groups.map((markets, i) => {
-              const Icon = icons[i]
               return (
                 <section
                   key={i}
@@ -204,7 +195,6 @@ export function HomeBoard({
                   data-visible={active === i}
                 >
                   <h2>
-                    <Icon size={18} aria-hidden />
                     {stages[i]} <small>{markets.length}</small>
                   </h2>
                   {markets.length ? (

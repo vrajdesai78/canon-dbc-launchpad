@@ -8,7 +8,6 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowRightLeft,
-  Flame,
   LockKeyhole,
 } from "lucide-react"
 import parents from "@/lib/parents.json"
@@ -178,7 +177,6 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
             </b>
           </div>
           <a className="learn-line" href="#burns">
-            <Flame size={16} aria-hidden />
             Burned at claim{" "}
             <b>
               {fees / 10} {symbol}
@@ -264,7 +262,7 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
                     />
                     <path
                       d="M1 118Q196 108 315 6"
-                      stroke="#fda24a"
+                      stroke="#e4bf2f"
                       strokeWidth="3"
                       fill="none"
                     />
@@ -306,7 +304,6 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
               )}
               {slide === 3 && (
                 <>
-                  <Flame size={46} />
                   <strong>
                     {fees / 10} {symbol} burned
                   </strong>

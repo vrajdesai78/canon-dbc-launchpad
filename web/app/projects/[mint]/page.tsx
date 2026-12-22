@@ -1,6 +1,7 @@
 import { CatalogStatus } from "@/components/catalog-status"
 import { Pair } from "@/components/pair"
 import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { loadCatalog, loadProject } from "@/lib/projects"
 import { Retry } from "@/components/project-row"
 type Props = { params: Promise<{ mint: string }> }
@@ -25,15 +26,21 @@ export default async function Project({ params }: Props) {
   if (!p && !catalog) return <CatalogStatus />
   if (!p)
     return (
-      <div className="space-y-4">
-        <Link href="/">Back to Explore</Link>
-        <h1 className="text-2xl">
-          {missing
-            ? "No Canon project found for this mint"
-            : "Market unavailable"}
+      <>
+        <Link href="/" className="market-back">
+          <ArrowLeft size={16} aria-hidden />
+          Markets
+        </Link>
+        <h1 className="page-title">
+          {missing ? "Market not found" : "Market unavailable"}
         </h1>
-        <Retry />
-      </div>
+        <p className="mt-2 mb-5 text-muted-foreground">
+          {missing
+            ? "No Canon market uses this mint. Check the address."
+            : "Prices could not be read. Try again."}
+        </p>
+        {!missing && <Retry />}
+      </>
     )
   return (
     <>

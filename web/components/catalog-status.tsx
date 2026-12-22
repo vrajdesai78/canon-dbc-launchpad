@@ -29,14 +29,14 @@ export function CatalogStatus({
     )
   return (
     <section>
-      <h1 className="mb-7 text-3xl font-bold">{title}</h1>
+      <h1 className="page-title mb-6">{title}</h1>
       <div
-        className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-2xl border bg-card px-6 text-center"
+        className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-[1rem] border border-[var(--line-strong)] bg-card px-6 text-center"
         role="status"
       >
         <RefreshCw className="text-muted-foreground" size={24} />
         <div>
-          <h2 className="text-lg font-semibold">Can’t reach the market feed</h2>
+          <h2 className="section-title">Can’t reach the market feed</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Retrying every 15 seconds.
           </p>

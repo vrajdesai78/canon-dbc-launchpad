@@ -1,5 +1,6 @@
 import Link from "next/link"
 import {
+  grouped,
   loadCatalog,
   loadProject,
   statusLabel,
@@ -120,14 +121,14 @@ export default async function VerifyPage({
     ? BigInt(proof.builder.unlocked) + BigInt(proof.artist.unlocked)
     : BigInt(0)
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pt-6 text-center sm:pt-12">
-      <h1 className="display-title">Liquidity locks</h1>
+    <div className="max-w-3xl space-y-6">
+      <h1 className="page-title">Liquidity locks</h1>
       {query && (
-        <section className="surface space-y-4 text-left">
+        <section className="surface space-y-4">
           {p ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-bold">
+                <h2 className="section-title">
                   {p.symbol} / {p.quoteSymbol ?? "SOL"}
                 </h2>
                 <Link href={"/projects/" + p.mint} className="pill-action">
@@ -144,8 +145,7 @@ export default async function VerifyPage({
                   {loose > BigInt(0) && (
                     <p className="text-sm">
                       Migration rounding left {String(loose)} raw{" "}
-                      {loose === BigInt(1) ? "unit" : "units"} of{" "}
-                      {proof.totalLiquidity} unlocked.
+                      {loose === BigInt(1) ? "unit" : "units"} unlocked.
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground">
@@ -163,9 +163,11 @@ export default async function VerifyPage({
                   {(["builder", "artist"] as const).map((role) => (
                     <div key={role} className="space-y-1">
                       <strong className="capitalize">
-                        {role === "artist" && p.preset === "parent-v1"
-                          ? "Canon"
-                          : role}{" "}
+                        {p.preset !== "parent-v1"
+                          ? role
+                          : role === "artist"
+                            ? "Canon"
+                            : "Creator"}{" "}
                         {role === "builder" ? 80 : 20}%
                       </strong>
                       <p className="text-sm">
@@ -173,7 +175,7 @@ export default async function VerifyPage({
                         <Account address={proof[role].position} />
                       </p>
                       <p className="text-sm break-words text-muted-foreground">
-                        {proof[role].permanent} raw liquidity locked,{" "}
+                        {grouped(proof[role].permanent)} raw liquidity locked,{" "}
                         {proof[role].unlocked} unlocked, 0 vested
                       </p>
                     </div>
@@ -191,7 +193,7 @@ export default async function VerifyPage({
             <p>
               {!catalog || catalog.unread.some((u) => u.mint === query)
                 ? "Market data unavailable. Try again."
-                : "No matching project in the available Canon catalog."}
+                : "No Canon market uses this mint. Check the address."}
             </p>
           )}
         </section>

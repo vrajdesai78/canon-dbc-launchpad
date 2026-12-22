@@ -36,9 +36,9 @@
 .mast .launch-shortcut {
   justify-content: center;
   min-width: 2.75rem;
-  border-color: var(--amber);
+  border-color: var(--gold);
   border-radius: 999px;
-  background: var(--amber);
+  background: var(--gold);
   color: var(--background);
   font-weight: 650;
 }
@@ -56,7 +56,7 @@
   min-height: 2.75rem;
   padding: 0 0.5rem 0 0.9rem;
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--muted-foreground);
 }
@@ -139,7 +139,7 @@
   }
 }
 .mast-logo svg {
-  color: #fbdc7b;
+  color: var(--gold);
 }
 .mast .launch-shortcut,
 .learn .launch-shortcut {
@@ -149,10 +149,6 @@
 }
 .mast .launch-shortcut:hover {
   filter: brightness(1.09);
-}
-.shell:has(.home-board),
-.mast .mast-inner {
-  width: min(1480px, 94%);
 }
 .board-tools,
 .ecosystems,
@@ -178,14 +174,11 @@
   align-items: center;
   gap: 4px;
   min-height: 44px;
-  color: #ffbc75;
+  color: var(--gold);
   font-size: 13px;
 }
-.board-title a:hover { text-decoration: underline; }
-.board-tools h1 {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
+.board-title a:hover {
+  text-decoration: underline;
 }
 .board-tools > button {
   margin-left: auto;
@@ -196,11 +189,11 @@
 }
 .ecosystems button {
   gap: 7px;
-  color: #b9b9b9;
+  color: var(--muted-foreground);
   font-size: 14px;
   padding: 0 14px;
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   font-weight: 550;
 }
 .ecosystems button span {
@@ -209,13 +202,18 @@
   border-radius: 50%;
   background-size: cover;
 }
-.ecosystems button:hover,
+.ecosystems button:hover {
+  background: var(--card);
+}
 .home-row:hover {
-  background: #191919;
+  background: var(--card);
+  box-shadow:
+    -8px 0 var(--card),
+    8px 0 var(--card);
 }
 .ecosystems button[aria-pressed="true"] {
-  background: #30251b;
-  color: #ffbc70;
+  background: var(--accent);
+  color: var(--gold);
 }
 .home-columns {
   display: grid;
@@ -229,24 +227,16 @@
   gap: 9px;
   font-size: 17px;
   letter-spacing: -0.02em;
-  font-weight: 550;
+  font-weight: 600;
   padding-bottom: 15px;
-  border-bottom: 1px solid #343434;
+  border-bottom: 1px solid var(--line-strong);
 }
-.home-section h2 svg {
-  color: #f5e28d;
-}
-.home-section:nth-child(2) h2 svg {
-  color: #fda24a;
-}
-.home-section:last-child h2 svg,
 .venue {
   color: var(--up);
 }
 .home-section h2 small {
   margin-left: auto;
-  color: #aaa;
-  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
 }
 .home-row {
   display: grid;
@@ -254,10 +244,8 @@
   grid-template-areas: "art id chips" "mint id action";
   column-gap: 11px;
   row-gap: 6px;
-  padding: 18px 8px;
-  margin-inline: -8px;
-  border-bottom: 1px solid #242424;
-  transition: background 0.16s;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
 }
 .home-art {
   position: relative;
@@ -269,7 +257,7 @@
 .home-art .cover {
   width: 100%;
   height: 100%;
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .home-badge {
   position: absolute;
@@ -300,7 +288,7 @@
 .home-mint,
 .home-chips small,
 .home-empty {
-  color: #aaa;
+  color: var(--muted-foreground);
 }
 .home-id small {
   font-size: 13px;
@@ -324,7 +312,6 @@
   margin-top: 12px;
   font-size: 12px;
   gap: 7px;
-  font-variant-numeric: tabular-nums;
 }
 .venue {
   display: block;
@@ -334,18 +321,18 @@
   width: min(72px, 53%);
   height: 5px;
   border: none;
-  border-radius: 6px;
-  background: #343434;
+  border-radius: var(--radius);
+  background: var(--line-strong);
   overflow: hidden;
 }
 .home-progress progress::-webkit-progress-bar {
-  background: #343434;
+  background: var(--line-strong);
 }
 .home-progress progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #ff9125, #f5e28d);
+  background: linear-gradient(90deg, #e4bf2f, #f5e28d);
 }
 .home-progress progress::-moz-progress-bar {
-  background: #fda24a;
+  background: var(--gold);
 }
 .home-chips {
   grid-area: chips;
@@ -353,11 +340,10 @@
   justify-items: end;
   gap: 4px;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 .home-chips span {
-  background: #1c1d1e;
-  border-radius: 6px;
+  background: var(--card);
+  border-radius: var(--radius);
   padding: 3px 7px;
   white-space: nowrap;
 }
@@ -371,17 +357,17 @@
   gap: 3px;
   font-size: 13px;
   font-weight: 550;
-  color: #ffbc70;
+  color: var(--gold);
 }
 .home-row:hover .home-action {
-  color: #f5e28d;
+  color: var(--gold);
 }
 .home-empty {
   padding-block: 24px;
   font-size: 14px;
 }
 .home-empty a {
-  color: #ffbc70;
+  color: var(--gold);
   text-decoration: underline;
 }
 .mobile-stages {
@@ -402,16 +388,16 @@
   }
   .mobile-stages button {
     min-height: 46px;
-    color: #aaa;
+    color: var(--muted-foreground);
     font-size: 14px;
     border-bottom: 2px solid transparent;
   }
   .mobile-stages button[aria-pressed="true"] {
     color: white;
-    border-color: #fda24a;
+    border-color: var(--foreground);
   }
   .mobile-stages small {
-    color: #aaa;
+    color: var(--muted-foreground);
     margin-left: 3px;
   }
   .home-row {
@@ -424,9 +410,6 @@
     grid-template-columns: 1fr auto;
     gap: 8px;
     margin-bottom: 8px;
-  }
-  .board-tools h1 {
-    font-size: 21px;
   }
   .ecosystems {
     grid-area: 2 / 1 / 3 / -1;
@@ -443,8 +426,7 @@
     height: 16px;
   }
   .home-row {
-    padding: 14px 4px;
-    margin-inline: -4px;
+    padding: 14px 0;
     column-gap: 9px;
   }
   .mobile-stages button {
@@ -485,7 +467,7 @@
   }
 }
 .mobile-stages button:disabled {
-  color: #858585;
+  color: var(--muted-foreground);
   cursor: default;
 }
 .home-id,

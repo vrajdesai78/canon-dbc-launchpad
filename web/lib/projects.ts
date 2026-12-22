@@ -68,12 +68,12 @@ export type Catalog = {
 
 export function statusLabel(status: string) {
   if (status === "graduated") return "Graduated"
-  if (status === "awaiting-migration") return "Threshold met"
-  if (status === "active") return "Curve open"
+  if (status === "awaiting-migration") return "Awaiting migration"
+  if (status === "active") return "Trading on curve"
   return "Status unknown"
 }
 
-export function wholeAndFraction(raw: string, scale: bigint) {
+function wholeAndFraction(raw: string, scale: bigint) {
   const value = BigInt(raw)
   const whole = value / scale
   const fraction = value % scale
@@ -81,6 +81,12 @@ export function wholeAndFraction(raw: string, scale: bigint) {
   const width = scale.toString().length - 1
   const digits = fraction.toString().padStart(width, "0").replace(/0+$/, "")
   return `${whole.toString()}.${digits}`
+}
+
+// Group the integer part without rounding token precision.
+export function grouped(value: string) {
+  const [whole, frac] = value.split(".")
+  return BigInt(whole).toLocaleString("en-US") + (frac ? "." + frac : "")
 }
 
 export function sol(lamports: string) {

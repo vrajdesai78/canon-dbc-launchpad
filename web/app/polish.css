@@ -21,9 +21,9 @@ summary {
   align-items: center;
   gap: 0.4rem;
   min-height: 2.75rem;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.75rem -0.55rem;
   padding: 0 0.85rem 0 0.55rem;
-  border-radius: 0.45rem;
+  border-radius: var(--radius);
   color: var(--muted-foreground);
   font-size: 0.875rem;
   font-weight: 550;
@@ -131,15 +131,15 @@ summary {
 .market-stage .trade-panel button.trade-choice {
   min-width: 8.75rem;
   min-height: 2.75rem;
-  border-color: var(--border);
-  border-radius: 0.45rem;
-  background: var(--card);
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--control-fill);
   font-size: 0.875rem;
 }
 
 .market-stage .trade-panel button.trade-choice:hover,
 .market-stage .trade-panel button.trade-choice[data-state="open"] {
-  background: var(--accent);
+  background: var(--control-hover);
 }
 
 .choice-field {
@@ -152,7 +152,7 @@ summary {
   margin-top: 0.5rem;
   padding: 0 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.45rem;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--foreground);
 }
@@ -190,11 +190,6 @@ summary {
   height: 2.75rem;
 }
 
-.board-head h1,
-.creator h1 {
-  text-wrap: balance;
-}
-
 .market-action,
 .route-tabs a {
   min-height: 2.75rem;
@@ -208,12 +203,20 @@ summary {
 
 :where(button:not(:disabled), a[href]):active {
   transform: scale(0.97);
-  opacity: 1;
+}
+
+/* A whole row shrinking under the pointer reads as a glitch. */
+a.home-row:active {
+  transform: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :where(button:not(:disabled), a[href]) {
-    transition: transform 140ms var(--ease-out);
+    transition:
+      transform 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out);
   }
 }
 

@@ -15,7 +15,7 @@ import {
 } from "@/lib/studio"
 import { api, rpc, receipt } from "@/lib/chain"
 import { parentMints, sharedConfigs, treasury } from "@/lib/markets"
-import { tokens } from "@/lib/projects"
+import { grouped, sol, tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
 import { reconcile, labels, clearLegacy } from "@/lib/pending"
@@ -312,7 +312,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
   }
   return (
     <section className="creator">
-      <h1 className="mb-7">
+      <h1 className="page-title mb-6">
         {draft ? draft.note.title + " / " + parent : "Launch a token"}
       </h1>
       <form
@@ -323,12 +323,12 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       >
         <fieldset disabled={busy} className="creator-grid">
           <div className="creator-fields space-y-5">
-            <h2 ref={review} tabIndex={-1}>
+            <h2 ref={review} tabIndex={-1} className="section-title">
               {draft ? "Review launch" : "Token details"}
             </h2>
             <div role="status" className="sr-only">
               {ready &&
-                "Ready to launch, estimated cost " + ready.debit + " lamports"}
+                "Ready to launch, estimated cost " + sol(ready.debit) + " SOL"}
             </div>
             {!draft && (
               <>
@@ -416,7 +416,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             )}
           </div>
           <aside className="creator-preview">
-            <h2>Market preview</h2>
+            <h2 className="section-title">Market preview</h2>
             <div className="preview-picture">
               {picture ? (
                 <Image
@@ -459,7 +459,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 <dt>Graduation</dt>
                 <dd>
                   {thresholds[parent]
-                    ? tokens(thresholds[parent], 6) + " " + parent
+                    ? grouped(tokens(thresholds[parent], 6)) + " " + parent
                     : "—"}
                 </dd>
               </div>
@@ -470,7 +470,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
               {ready && (
                 <div className="flex justify-between">
                   <dt>Estimated cost</dt>
-                  <dd>{ready.debit} lamports</dd>
+                  <dd>{sol(ready.debit)} SOL</dd>
                 </div>
               )}
             </dl>

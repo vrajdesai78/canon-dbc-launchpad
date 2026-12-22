@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import {
-  Schibsted_Grotesk,
-  Source_Code_Pro,
-  Source_Serif_4,
-} from "next/font/google"
+import { Schibsted_Grotesk, Source_Code_Pro } from "next/font/google"
 
 import "./globals.css"
 import "./polish.css"
@@ -16,11 +12,6 @@ import { cn } from "@/lib/utils"
 const sans = Schibsted_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
-})
-
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-serif",
 })
 
 const mono = Source_Code_Pro({
@@ -52,12 +43,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn(
-        "dark antialiased",
-        sans.variable,
-        serif.variable,
-        mono.variable
-      )}
+      className={cn("dark antialiased", sans.variable, mono.variable)}
       suppressHydrationWarning
     >
       <body>

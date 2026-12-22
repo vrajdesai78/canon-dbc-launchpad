@@ -445,6 +445,7 @@ export function Pair({
   markets?: Project[]
 }) {
   const [priceMode, showPrice] = useState(false)
+  const Title = inline ? "h2" : "h1"
   const { history, retryHistory, busy, failed } = useHistory(p.mint)
   const art = useArtwork(p.uri)
   const parent = p.preset === "parent-v1",
@@ -490,11 +491,11 @@ export function Pair({
             <Cover p={p} />
           </div>
           <div className="pair-title">
-            <h2>
+            <Title className="page-title">
               <Link href={"/projects/" + p.mint}>
                 {p.symbol} {parent && <span>/ {unit}</span>}
               </Link>
-            </h2>
+            </Title>
             {parent && <span>{p.name}</span>}
           </div>
           <div className="market-address">
@@ -610,9 +611,9 @@ export function Pair({
                 {figure(stats?.quoteReserve)} /{" "}
                 {parent
                   ? p.thresholdUnits
-                    ? tokens(p.thresholdUnits, quoteDecimals(p))
+                    ? figure(tokens(p.thresholdUnits, quoteDecimals(p)))
                     : "—"
-                  : tokens(p.thresholdLamports, 9)}{" "}
+                  : figure(tokens(p.thresholdLamports, 9))}{" "}
                 {unit}
               </span>
             )}

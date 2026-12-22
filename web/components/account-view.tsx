@@ -48,11 +48,11 @@ export function AccountView({
   return (
     <>
       <div className="board-head">
-        <h1>{creator ? "My launches" : "Holdings"}</h1>
+        <h1 className="page-title">{creator ? "My launches" : "Holdings"}</h1>
         <div>
           {address && (
             <button
-              className="p-2"
+              className="copy"
               aria-label="Refresh"
               disabled={pending}
               aria-busy={pending}
@@ -67,7 +67,6 @@ export function AccountView({
               />
             </button>
           )}
-          {creator && <Link href="/studio">+ Launch token</Link>}
         </div>
       </div>
       {!address ? (
@@ -132,7 +131,7 @@ function Positions({
         <p>
           {creator
             ? "No launches from this wallet."
-            : "No tokens from these markets in your wallet."}
+            : "No Canon tokens in this wallet."}
         </p>
         <Link className="underline" href={creator ? "/studio" : "/"}>
           {creator ? "Launch a token" : "Explore markets"}
@@ -185,6 +184,7 @@ function Positions({
               </div>
               {creator ? (
                 <button
+                  className="market-action"
                   aria-pressed={selected === p}
                   onClick={() => choose(p.mint)}
                 >
@@ -206,7 +206,7 @@ function Positions({
       {creator && (
         <>
           <div className="mt-8 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">
+            <h2 className="section-title">
               {selected.symbol} / {selected.quoteSymbol}
             </h2>
             <Link className="market-action" href={"/projects/" + selected.mint}>

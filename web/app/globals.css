@@ -7,19 +7,6 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,7 +26,6 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-fee: var(--fee);
-  --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -69,32 +55,19 @@
   --destructive: #e7b2a8;
   --border: #2a2a2a;
   --input: #2a2a2a;
-  --ring: #c4a46a;
-  --fee: #c4a46a;
-  --chart-1: #c4a46a;
-  --chart-2: #999999;
-  --chart-3: #777777;
-  --chart-4: #555555;
-  --chart-5: #2a2a2a;
+  --ring: #fbdc7b;
+  --fee: #e4bf2f;
   --up: #45d09d;
   --down: #f16056;
-  --amber: #fda24a;
-  --gold: #ffca7b;
-  --gold-muted: #d6bb93;
-  --gold-fill: linear-gradient(110deg, #fbdc7b, #fda24a 70%, #ff9125);
+  --gold: #fbdc7b;
+  --gold-fill: linear-gradient(110deg, #f5e28d, #fbdc7b 55%, #e4bf2f);
+  --control-fill: #242628;
+  --control-hover: #2e3134;
   --line-strong: #3a3a3a;
   --control: #6b6b6b;
   --scrim: rgb(0 0 0 / 0.72);
   --shadow: rgb(0 0 0 / 0.4);
-  --radius: 0.45rem;
-  --sidebar: #181a1c;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #101010;
-  --sidebar-accent: #242628;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2a2a2a;
-  --sidebar-ring: #c4a46a;
+  --radius: 0.625rem;
   color-scheme: dark;
 }
 
@@ -109,6 +82,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    letter-spacing: -0.006em;
   }
   html {
     @apply font-sans;
@@ -119,7 +93,7 @@
   }
   input,
   textarea {
-    caret-color: var(--amber);
+    caret-color: var(--gold);
   }
 }
 
@@ -131,7 +105,7 @@ progress {
   appearance: none;
   border: 0;
   background: var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 progress::-webkit-progress-bar {
@@ -154,7 +128,7 @@ textarea:focus-visible {
   margin-top: 0.5rem;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.45rem;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--foreground);
   font-size: 1rem;
@@ -165,8 +139,27 @@ textarea:focus-visible {
 }
 
 .shell {
-  width: min(1240px, 92%);
+  width: min(1480px, 94%);
   margin-inline: auto;
+}
+/* One title for every page, one heading for every section. */
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 740px) {
+  .page-title {
+    font-size: 1.5rem;
+  }
 }
 .content {
   padding-block: clamp(24px, 3vw, 48px) 60px;
@@ -176,14 +169,7 @@ textarea:focus-visible {
 }
 .mast-inner,
 .mast-actions,
-.route-tabs,
-.board-bar,
-.segments,
-.finder,
-.market > h2,
-.row-actions,
-.studio-tabs,
-.trade-link {
+.route-tabs {
   display: flex;
   align-items: center;
 }
@@ -199,9 +185,7 @@ textarea:focus-visible {
   gap: clamp(18px, 2.4vw, 36px);
   align-self: stretch;
 }
-.route-tabs a,
-.segments button,
-.studio-tabs button[aria-pressed] {
+.route-tabs a {
   display: flex;
   align-items: center;
   position: relative;
@@ -214,17 +198,11 @@ textarea:focus-visible {
   height: 100%;
 }
 .route-tabs a[aria-current],
-.segments button[aria-pressed="true"],
-.studio-tabs button[aria-pressed="true"],
 .route-tabs a:hover,
-.segments button:hover,
-.studio-tabs button:hover,
 .copy:hover {
   color: var(--foreground);
 }
-.route-tabs a[aria-current]::after,
-.segments button[aria-pressed="true"]::after,
-.studio-tabs button[aria-pressed="true"]::after {
+.route-tabs a[aria-current]::after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -233,135 +211,25 @@ textarea:focus-visible {
   height: 2px;
   background: currentColor;
 }
-.copy,
-.finder,
-.work p,
-.market > h2 span {
+.copy {
   color: var(--muted-foreground);
 }
-.board-bar {
-  gap: 26px;
-  margin-bottom: 32px;
-}
-.display-title {
-  font-size: clamp(30px, 3vw, 40px);
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.finder {
-  margin-left: auto;
-  height: 44px;
-  width: min(34vw, 380px);
-  gap: 10px;
-  padding-inline: 14px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 14px;
-}
-.finder input {
-  min-width: 0;
-  flex: 1;
-  color: var(--foreground);
-}
-.finder input::placeholder {
-  color: var(--muted-foreground);
-}
-.finder:focus-within input {
-  outline: none;
-}
-.finder:focus-within,
 :is(a, button, summary):focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 3px;
 }
-.finder kbd {
-  padding: 0 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-}
-.segments,
-.studio-tabs {
-  gap: 22px;
-}
-.studio-tabs {
-  border-bottom: 1px solid var(--border);
-  margin: 20px 0 32px;
-}
-.studio-tabs button[aria-pressed] {
-  padding: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-.board {
-  display: grid;
-  gap: clamp(40px, 5vw, 80px);
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-}
-.listings:only-child {
-  grid-column: 1/-1;
-}
-.listings:empty {
-  display: none;
-}
-.market > h2 {
-  font-size: 19px;
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  justify-content: space-between;
-  min-height: 44px;
-  padding-bottom: 12px;
-}
-.market > h2 span {
-  font-weight: 400;
-  font-size: 14px;
-  letter-spacing: 0;
-}
-.market + .market {
-  margin-top: 32px;
-}
 .cover {
   background-repeat: no-repeat;
-}
-.work blockquote,
-.work p {
-  margin-top: 12px;
-  color: var(--muted-foreground);
-  line-height: 1.55;
-}
-.work blockquote {
-  font-family: var(--font-serif), serif;
-  font-size: 19px;
-  font-style: italic;
-}
-.work + .work {
-  border-top: 1px solid var(--border);
-  padding-top: 20px;
-  margin-top: 24px;
 }
 .cover {
   width: 64px;
   aspect-ratio: 1;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background-color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 700;
-}
-.coin-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(132px, 29%) auto;
-  align-items: center;
-  gap: 14px;
-  border-top: 1px solid var(--border);
-  padding-block: 16px;
-}
-.coin-row:last-child {
-  border-bottom: 1px solid var(--border);
 }
 .market-data > div {
   font-size: 14px;
@@ -369,34 +237,21 @@ textarea:focus-visible {
 .market-data progress {
   background: var(--border);
 }
-.row-actions {
-  gap: 10px;
-}
-.trade-link {
-  min-height: 42px;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.trade-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .pill-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
+  height: 44px;
   padding: 0 17px;
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: 14px;
-  font-weight: 650;
-  border-radius: 7px;
+  font-weight: 500;
+  border-radius: var(--radius);
 }
 .pill-action:hover {
-  background: var(--amber);
+  background: color-mix(in srgb, var(--primary) 80%, transparent);
 }
 .copy {
   position: relative;
@@ -420,25 +275,7 @@ textarea:focus-visible {
   border-block: 1px solid var(--border);
   padding: 24px 0;
 }
-.launch-form {
-  max-width: 720px;
-}
 @media (max-width: 1010px) {
-  .board {
-    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
-    gap: 30px;
-  }
-  .coin-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 3px 12px;
-  }
-  .coin-row > a,
-  .row-actions {
-    grid-row: 1/3;
-  }
-  .row-actions {
-    grid-column: 3;
-  }
   .market-data {
     grid-column: 2;
   }
@@ -461,40 +298,10 @@ textarea:focus-visible {
   .mast-actions {
     gap: 12px;
   }
-  .board-bar {
-    flex-wrap: wrap;
-    gap: 14px;
-    justify-content: space-between;
-    margin-bottom: 18px;
-  }
-  .finder {
-    order: 3;
-    width: 100%;
-  }
-  .finder input {
-    font-size: 16px;
-  }
-  .finder kbd {
-    display: none;
-  }
-  .board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .studio-tabs {
-    flex-wrap: wrap;
-    gap: 6px 14px;
-  }
-  .studio-tabs button[aria-pressed] {
-    font-size: 14px;
-  }
 }
 @media (max-width: 560px) {
-  .route-tabs a,
-  .segments button {
+  .route-tabs a {
     font-size: 14px;
-  }
-  .segments {
-    gap: 15px;
   }
   .mast-actions button {
     padding-inline: 10px;
@@ -502,27 +309,6 @@ textarea:focus-visible {
   }
   .cover {
     width: 54px;
-  }
-  .row-actions {
-    gap: 0;
-    flex-direction: column;
-    align-items: end;
-  }
-  .trade-link {
-    min-height: 36px;
-  }
-  .coin-row {
-    padding-block: 12px;
-  }
-  .market + .market {
-    margin-top: 24px;
-  }
-  .studio-tabs {
-    border: 0;
-    margin: 14px 0 22px;
-  }
-  .studio-tabs button[aria-pressed] {
-    font-size: 13px;
   }
   .market-data span {
     font-size: 12px;
@@ -545,41 +331,13 @@ textarea:focus-visible {
   .route-tabs a {
     font-size: 13px;
   }
-  .display-title {
-    font-size: 26px;
-  }
-  .segments {
-    gap: 9px;
-  }
-  .segments button {
-    font-size: 13px;
-  }
-  .coin-row {
-    column-gap: 8px;
-  }
-}
-
-@media (max-width: 560px) {
-  .studio-tabs {
-    gap: 6px 10px;
-  }
-  .studio-tabs button[aria-pressed] {
-    font-size: clamp(12px, 3.45vw, 14px);
-  }
-  .studio-tabs button[aria-label] {
-    padding: 0;
-    width: 32px;
-  }
-}
-.work blockquote {
-  text-wrap: pretty;
 }
 
 .canon-picker {
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 1rem;
   margin: auto;
   width: min(400px, 92vw);
   max-height: 85svh;
@@ -605,9 +363,6 @@ textarea:focus-visible {
 }
 
 /* Market desk */
-.shell {
-  width: min(1240px, 93%);
-}
 .mast-inner {
   gap: clamp(24px, 4vw, 60px);
 }
@@ -617,7 +372,7 @@ textarea:focus-visible {
 }
 .route-tabs a {
   height: auto;
-  border-radius: 18px;
+  border-radius: 999px;
   padding: 0 17px;
 }
 .route-tabs a[aria-current] {
@@ -629,7 +384,6 @@ textarea:focus-visible {
 .mast-actions {
   gap: 12px;
 }
-.launch-shortcut,
 .board-head,
 .board-head > div,
 .board-head a,
@@ -646,12 +400,14 @@ textarea:focus-visible {
   align-items: center;
 }
 .launch-shortcut {
+  display: flex;
+  align-items: center;
   gap: 8px;
   font-size: 14px;
   font-weight: 550;
   border: 1px solid var(--line-strong);
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   height: 40px;
 }
 .launch-shortcut:hover {
@@ -670,26 +426,12 @@ textarea:focus-visible {
 .board-head > div {
   gap: 24px;
 }
-.board-head h1,
-.creator h1 {
-  font-size: clamp(32px, 3.6vw, 50px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-.board-head a {
-  gap: 6px;
-  font-size: 15px;
-  color: var(--gold);
-  text-decoration: none;
-  text-underline-offset: 4px;
-}
 .market-stage,
 .market-activity,
 .creator-grid {
   background: var(--card);
   border: 1px solid var(--line-strong);
-  border-radius: 17px;
+  border-radius: 1rem;
 }
 .market-stage {
   display: grid;
@@ -704,7 +446,7 @@ textarea:focus-visible {
   position: relative;
   aspect-ratio: 3.32;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--accent);
   display: grid;
   place-items: center;
@@ -722,7 +464,7 @@ textarea:focus-visible {
 .preview-icon {
   width: 78px;
   border: 2px solid var(--foreground);
-  border-radius: 17px;
+  border-radius: 1rem;
   box-shadow: 0 0 0 3px var(--card);
 }
 .pair-title,
@@ -735,10 +477,7 @@ textarea:focus-visible {
   gap: 14px;
   flex-wrap: wrap;
 }
-.pair-title h2 {
-  font-weight: 700;
-  font-size: clamp(24px, 2vw, 31px);
-  letter-spacing: -0.03em;
+.pair-title :is(h1, h2) {
   overflow-wrap: anywhere;
 }
 .pair-title > span,
@@ -774,7 +513,6 @@ textarea:focus-visible {
 .market-numbers dd {
   font-weight: 600;
   font-size: clamp(16px, 1.4vw, 20px);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
@@ -819,7 +557,7 @@ textarea:focus-visible {
 .market-stage .trade-panel fieldset > div:first-child {
   background: var(--background);
   border: 1px solid var(--control);
-  border-radius: 10px;
+  border-radius: var(--radius);
   gap: 0;
 }
 .market-stage .trade-panel fieldset > div:first-child button {
@@ -837,7 +575,7 @@ textarea:focus-visible {
   margin-top: 10px;
   background: var(--background);
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 1px solid var(--control);
 }
 .amount-entry .field {
@@ -857,13 +595,6 @@ textarea:focus-visible {
 .pay-label span {
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-.slippage {
-  background: var(--border);
-  border: 1px solid var(--line-strong);
-  color: var(--foreground);
-  border-radius: 7px;
-  padding: 7px 10px;
 }
 .wide-wallet button {
   width: 100%;
@@ -886,7 +617,7 @@ textarea:focus-visible {
   border-bottom: 2px solid transparent;
 }
 .data-tabs button[aria-pressed="true"] {
-  color: var(--gold);
+  color: var(--foreground);
   border-color: currentColor;
 }
 .activity-scroll {
@@ -907,15 +638,12 @@ textarea:focus-visible {
   padding-left: 0;
 }
 .market-activity th {
-  color: var(--gold-muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 500;
 }
 .market-activity td {
   border-top: 1px solid var(--border);
-}
-.market-activity td:last-child {
-  font-family: var(--font-mono);
 }
 .market-activity > p {
   margin-block: 16px;
@@ -934,8 +662,7 @@ textarea:focus-visible {
   gap: 0 36px;
 }
 .creator {
-  max-width: 1110px;
-  margin: auto;
+  max-width: 1240px;
 }
 .creator-grid {
   display: grid;
@@ -947,11 +674,6 @@ textarea:focus-visible {
 .creator-submit {
   min-width: 0;
   padding: 28px;
-}
-.creator-grid h2 {
-  font-size: 23px;
-  letter-spacing: -0.025em;
-  font-weight: 650;
 }
 .creator-preview {
   grid-column: 2;
@@ -1041,14 +763,6 @@ textarea:focus-visible {
   }
 }
 @media (max-width: 610px) {
-  .board-head > div {
-    width: 100%;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .board-head a {
-    font-size: 13px;
-  }
   .board-head {
     margin: 0 0 12px;
     gap: 16px;
@@ -1100,55 +814,23 @@ textarea:focus-visible {
   flex: none;
   background-position: center;
 }
-.positions,
-.account-empty {
-  border-block: 1px solid var(--border);
-  margin-top: 24px;
-}
-.account-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  align-items: flex-start;
-  padding: 42px 5% 74px;
-  border: 0;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse 110% 185% at 32% -84%, transparent 90%, #ffae3810 96%, #ffb33c40 99.5%, #ffe5a0 100%, #c87d29 101%, #462611 105%, #17120f 110%),
-    #080808;
-}
 .position {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1fr auto;
   align-items: center;
   padding-block: 18px;
   gap: 16px;
-  font-variant-numeric: tabular-nums;
   font-size: 14px;
   overflow-wrap: anywhere;
-}
-.position:has(button[aria-pressed="true"]) {
-  background: linear-gradient(90deg, transparent, #ffca7b09, transparent);
 }
 .position + .position {
   border-top: 1px solid var(--border);
 }
 .position small {
   display: block;
-  color: var(--gold-muted);
+  color: var(--muted-foreground);
   margin-bottom: 4px;
   font-size: 13px;
-}
-.position button {
-  padding: 9px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.position button[aria-pressed="true"] {
-  background: var(--gold-fill);
-  border-color: transparent;
-  font-weight: 600;
-  color: var(--background);
 }
 @media (max-width: 760px) {
   .position {
@@ -1193,9 +875,13 @@ textarea:focus-visible {
     display: flex;
     justify-content: space-between;
   }
+  .market-activity td[data-label]:before,
+  .market-activity td:last-child:before {
+    font-family: var(--font-sans);
+  }
   .market-activity td[data-label]:before {
     content: attr(data-label);
-    color: var(--gold-muted);
+    color: var(--muted-foreground);
   }
   .market-activity td:last-child a {
     text-decoration: underline;
@@ -1217,7 +903,6 @@ textarea:focus-visible {
 .valuation strong {
   font-size: clamp(21px, 2vw, 28px);
   letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
 }
 .valuation small {
   font-size: 13px;
@@ -1228,32 +913,25 @@ textarea:focus-visible {
   display: flex;
   background: var(--background);
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 .choice-strip button {
   font-weight: 500;
   color: var(--muted-foreground);
   font-size: 13px;
   padding: 7px 12px;
-  border-radius: 6px;
+  border-radius: calc(var(--radius) - 3px);
 }
 .choice-strip button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--foreground);
 }
 .choice-strip span {
-  font-variant-numeric: tabular-nums;
   margin-left: 4px;
   color: var(--muted-foreground);
 }
-.side-buy {
-  color: var(--up);
-}
-.side-sell {
-  color: var(--down);
-}
 .market-activity tbody tr:hover {
-  background: rgb(255 202 123 / 5%);
+  background: rgb(255 255 255 / 3%);
 }
 .market-activity td:last-child a {
   color: var(--gold);
@@ -1295,7 +973,7 @@ textarea:focus-visible {
 }
 .placeholder {
   display: block;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--accent);
   animation: canon-pulse 1.35s ease-in-out infinite alternate;
 }
@@ -1318,9 +996,6 @@ textarea:focus-visible {
   to {
     opacity: 0.52;
   }
-}
-:where(button:not(:disabled), a[href]):active {
-  opacity: 0.72;
 }
 .route-tabs a:has(.route-progress) {
   background: var(--accent);
@@ -1347,7 +1022,7 @@ textarea:focus-visible {
 .trade-sort,
 .sort-options {
   border: 1px solid var(--line-strong);
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--foreground);
   font-size: 13px;
@@ -1360,11 +1035,13 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 14px;
   padding: 0 12px;
-  min-height: 38px;
+  min-height: 44px;
   cursor: pointer;
 }
 .trade-sort {
   min-width: 104px;
+  border-color: transparent;
+  background: var(--control-fill);
 }
 .trade-sort svg {
   color: var(--muted-foreground);
@@ -1384,14 +1061,8 @@ textarea:focus-visible {
   box-shadow: 0 8px 24px var(--shadow);
 }
 .sort-options [role="option"] {
-  border-radius: 6px;
+  border-radius: var(--radius);
   outline: none;
-}
-@media (pointer: coarse) {
-  .trade-sort,
-  .sort-options [role="option"] {
-    min-height: 44px;
-  }
 }
 .trade-review {
   border-top: 1px solid var(--border);
@@ -1492,22 +1163,19 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  border-radius: var(--radius);
+  background: var(--control-fill);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
 }
 .market-action svg {
-  color: var(--gold-muted);
+  color: var(--muted-foreground);
 }
-.market-action:hover,
-.market-action:focus-visible {
-  background: var(--muted);
-  border-color: var(--gold);
+.market-action:hover {
+  background: var(--control-hover);
 }
 .plot {
   margin: 14px 12px;
@@ -1614,4 +1282,27 @@ textarea:focus-visible {
   .market-activity .choice-strip {
     flex-wrap: wrap;
   }
+}
+.account-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.positions {
+  border-block: 1px solid var(--border);
+}
+.market-action[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.side-buy {
+  color: var(--up);
+}
+.side-sell {
+  color: var(--down);
 }
