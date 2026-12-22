@@ -19,11 +19,14 @@ type discovery struct {
 	pools map[solana.PublicKey][]Market
 }
 
-// Watch refreshes listed markets from the program until ctx ends.
+// Watch refreshes listed markets and burns from the chain until ctx ends.
 func (s *Service) Watch(ctx context.Context, every time.Duration, report func(error)) {
 	for {
 		op, cancel := context.WithTimeout(ctx, 25*time.Second)
 		err := s.Refresh(op)
+		cancel()
+		op, cancel = context.WithTimeout(ctx, 40*time.Second)
+		err = errors.Join(err, s.RefreshBurns(op))
 		cancel()
 		if err != nil && ctx.Err() == nil {
 			report(err)

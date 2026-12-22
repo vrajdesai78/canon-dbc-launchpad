@@ -129,3 +129,12 @@ func TestRemoteMarkets(t *testing.T) {
 		t.Fatal("accepted an error page")
 	}
 }
+
+func keyJSON(key solana.PrivateKey) string {
+	wide := make([]int, len(key))
+	for i, b := range key {
+		wide[i] = int(b)
+	}
+	text, _ := json.Marshal(wide)
+	return string(text)
+}

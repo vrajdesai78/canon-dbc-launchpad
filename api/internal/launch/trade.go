@@ -22,6 +22,9 @@ type Invalid string
 
 func (e Invalid) Error() string { return string(e) }
 
+// ErrNoFees means a claim or trade would pay nothing.
+const ErrNoFees = Invalid("no fees or output available")
+
 // Order uses raw input units, or desired output units for exactOut.
 type Order struct {
 	Mint, Wallet                  solana.PublicKey
@@ -288,7 +291,7 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 			q.Out = v.Pool.PartnerQuoteFee
 		}
 		if q.Out == 0 {
-			return empty, Invalid("no fees available")
+			return empty, ErrNoFees
 		}
 		ix, err = claim(ctx, sdk.ClaimTradingFeeParams{Pool: pool, Claimer: c.Wallet, MaxQuoteAmount: q.Out})
 	case "damm":
@@ -455,7 +458,7 @@ func (s *Service) simulate(ctx context.Context, tx *solana.Transaction, q Previe
 		return q, Invalid("unexpected wallet deltas")
 	}
 	if out == 0 {
-		return q, Invalid("no fees or output available")
+		return q, ErrNoFees
 	}
 	if q.Out != 0 && (in != q.In || out != q.Out) {
 		return q, Invalid("amounts changed, refresh quote")

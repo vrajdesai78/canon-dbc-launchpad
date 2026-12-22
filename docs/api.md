@@ -278,8 +278,31 @@ where possible. Losing it cannot migrate a pool twice, but can cost an extra
 network fee. The spending limit resets when the process restarts.
 
 The migration payer gains no position, fee or claim rights. It pays account
-rent and the network fee. Burns stay separate. The treasury wallet signs each
-claim and its half burn.
+rent and the network fee. Burns stay separate, as below.
+
+### Automatic burns
+
+```sh
+go run ./cmd/keeper -burn -dry-run -once      # reports claims, needs no key
+CANON_TREASURY_KEYPAIR=/path/treasury.json go run ./cmd/keeper -burn
+```
+
+Once a day `-burn` claims Canon's fees on each listed pair, from the curve and
+from DAMM v2, and burns half in the same transaction. The other half stays in the
+treasury. It refuses to run with `-auto` or `-execute`, so run it as its own
+service and keep the treasury key away from migration. The key must be the
+treasury fixed in the configs. Unlisted parents are never claimed.
+
+| Flag | Default |
+| --- | --- |
+| `-every` | 24h, or 10 minutes after a failed pass |
+| `-min-claim` | 1 whole quote token |
+| `-burn-spend` | 20,000,000 lamports a day, reset on restart |
+
+An unclear claim is not repeated until its signature can no longer land. The
+burn is Canon's policy, not enforced by the program. Whoever holds the treasury
+key could claim without burning. Use Devnet only. GET /v1/projects returns
+`burns` read from finalized treasury transactions, whoever sent them.
 
 [Meteora's keeper](https://github.com/MeteoraAg/docs/blob/main/developer-guides/dbc/index.mdx#migration-keeper)
 covers selected mainnet mints and thresholds. Custom quote mints need separate

@@ -28,6 +28,7 @@ type Service struct {
 	migrations migrationCache
 	discovered discovery
 	finder     finder
+	burned     burnLog
 	Studio     *Studio
 	RPC        *rpc.Client
 	DBC        *sdk.DbcClient

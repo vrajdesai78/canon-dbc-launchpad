@@ -1,13 +1,5 @@
 import parents from "./parents.json"
 export const treasury = "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
-type BurnReceipt = {
-  signature: string
-  amount: number
-  label: string
-  slot?: number
-  gross?: number
-}
-export const burnReceipts: Record<string, BurnReceipt[]> = {}
 export const migrations: Record<string, string> = {
   A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje:
     "5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH",

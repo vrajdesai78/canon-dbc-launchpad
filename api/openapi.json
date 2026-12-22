@@ -2073,6 +2073,46 @@
           "listed": {
             "type": "boolean",
             "description": "False for markets that open by mint but are not on the public list"
+          },
+          "burns": {
+            "type": "array",
+            "description": "Finalized treasury claims that burned quote tokens in the same transaction, newest first. Absent when there are none.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "signature",
+                "source",
+                "claimedUnits",
+                "burnedUnits",
+                "slot",
+                "at"
+              ],
+              "properties": {
+                "signature": {
+                  "$ref": "#/components/schemas/Signature"
+                },
+                "source": {
+                  "enum": [
+                    "dbc",
+                    "damm"
+                  ]
+                },
+                "claimedUnits": {
+                  "$ref": "#/components/schemas/Units"
+                },
+                "burnedUnits": {
+                  "$ref": "#/components/schemas/Units"
+                },
+                "slot": {
+                  "$ref": "#/components/schemas/Units"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "Unix seconds"
+                }
+              }
+            }
           }
         },
         "required": [

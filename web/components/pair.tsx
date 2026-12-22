@@ -8,7 +8,7 @@ import { Select } from "radix-ui"
 import { ArrowLeft, Check, ChevronDown } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
-import { burnReceipts, pairArt, migrations } from "@/lib/markets"
+import { pairArt, migrations } from "@/lib/markets"
 import { type Project, tokens, quoteDecimals } from "@/lib/projects"
 import { Cover, CopyAddress } from "./project-row"
 import { TokenInfo, useArtwork, assetPath } from "./artwork"
@@ -42,8 +42,12 @@ function address(k: string) {
 
 function receiptsFor(p: Project, markets: Project[]) {
   return (p.preset === "parent-v1" ? [p] : markets).flatMap((m) =>
-    (burnReceipts[m.mint] ?? []).map((b) => ({
-      ...b,
+    (m.burns ?? []).map((b) => ({
+      signature: b.signature,
+      amount: Number(b.burnedUnits),
+      gross: Number(b.claimedUnits),
+      slot: Number(b.slot),
+      label: b.source === "damm" ? "DAMM v2 fees" : "Bonding curve fees",
       source: m.symbol,
       asset: m.quoteSymbol,
     }))

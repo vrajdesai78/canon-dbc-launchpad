@@ -229,6 +229,7 @@ func TestAnyParentLocal(t *testing.T) {
 			check(t, err)
 			close("migrated", stats.Price, after)
 			trade("sell", "exactIn", after.Out/2, "")
+			claimed := map[string]Preview{}
 			for _, source := range []string{"dbc", "damm"} {
 				q, err := s.PrepareClaim(ctx, Claim{Mint: m.Mint, Wallet: canon.PublicKey(), Role: "treasury", Source: source})
 				check(t, err)
@@ -248,7 +249,24 @@ func TestAnyParentLocal(t *testing.T) {
 				if x-y != q.Quote.Burn || held(canon.PublicKey(), quote)-money != q.Quote.Out-q.Quote.Burn {
 					t.Fatal(source, "burned", x-y, "expected", q.Quote.Burn)
 				}
+				claimed[source] = q.Quote
 				t.Log(source, "claimed", q.Quote.Out, "burned", x-y, "raw units")
+			}
+			for range 20 {
+				check(t, s.readBurns(ctx, quote, []Market{m}))
+				if len(s.Burns(m.Mint)) == 2 {
+					break
+				}
+				time.Sleep(time.Second)
+			}
+			burns := s.Burns(m.Mint)
+			if len(burns) != 2 || burns[0].Source != "damm" || burns[1].Source != "dbc" {
+				t.Fatal("burn history", burns)
+			}
+			for i, q := range []Preview{claimed["damm"], claimed["dbc"]} {
+				if burns[i].Gross != q.Out || burns[i].Burned != q.Burn {
+					t.Fatal("burn history amounts", burns[i], q.Out, q.Burn)
+				}
 			}
 			var h History
 			for range 20 { // History waits for finality.

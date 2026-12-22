@@ -1,5 +1,6 @@
 // Command keeper migrates completed Canon Devnet pools. It is read-only until
 // -auto or -execute selects pools and CANON_KEEPER_KEYPAIR supplies a payer.
+// With -burn it instead claims Canon's fees and burns half.
 package main
 
 import (
@@ -43,14 +44,50 @@ func main() {
 	auto := flag.Bool("auto", false, "migrate every listed pair that uses the standard 1,000-token target")
 	execute := flag.String("execute", "", "comma-separated child mints to migrate whatever their target")
 	budget := flag.Uint64("max-spend", 100_000_000, "most lamports this process may spend")
+	burn := flag.Bool("burn", false, "claim Canon's fees and burn half, instead of migrating")
+	dry := flag.Bool("dry-run", false, "with -burn, report claims without a key")
+	least := flag.Uint64("min-claim", 1, "with -burn, smallest claim in whole quote tokens")
+	every := flag.Duration("every", 24*time.Hour, "with -burn, time between passes")
+	daily := flag.Uint64("burn-spend", 20_000_000, "with -burn, most lamports per day")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *burn {
+		err := errors.New("run -burn on its own, so migration never holds the treasury key")
+		if !*auto && *execute == "" && *every >= time.Minute {
+			err = runBurns(ctx, *once, *dry, *least, *daily, *every)
+		}
+		if err != nil && ctx.Err() == nil {
+			slog.Error("burns stopped, check the flags, treasury key and SOL balance")
+			os.Exit(1)
+		}
+		return
+	}
 	k := keeper{auto: *auto, budget: *budget, approved: map[solana.PublicKey]bool{}, dir: ".keeper"}
 	if err := run(ctx, &k, *once, *execute); err != nil && ctx.Err() == nil {
 		slog.Error("keeper stopped")
 		os.Exit(1)
 	}
+}
+
+func runBurns(ctx context.Context, once, dry bool, least, daily uint64, every time.Duration) error {
+	b := burner{treasury: launch.Treasury(), min: least, budget: daily, dir: filepath.Join(".keeper", "burns"), now: time.Now, poll: time.Second}
+	if !dry {
+		var err error
+		if b.signer, err = loadTreasury(os.Getenv("CANON_TREASURY_KEYPAIR")); err != nil {
+			slog.Error("treasury key unavailable or wrong")
+			return err
+		}
+	}
+	s, err := launch.Open(ctx, os.Getenv("SOLANA_RPC_URL"))
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	b.claims, b.chain = s, s.RPC
+	slog.Info("burns enabled", "treasury", launch.Treasury().String(), "signing", !dry, "minClaim", least, "dailyLamports", daily)
+	list := func() ([]launch.Market, error) { return markets(ctx, s, os.Getenv("CANON_API_URL")) }
+	return b.run(ctx, list, once, every)
 }
 
 // loadPayer accepts a keypair file path, or the keypair JSON itself for hosts

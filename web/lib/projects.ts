@@ -17,6 +17,15 @@ export type Project = {
   quoteDecimals?: number
   // False for markets opened by link that the site does not list.
   listed?: boolean
+  // Finalized treasury claims that burned quote tokens, read from the chain.
+  burns?: {
+    signature: string
+    source: string
+    claimedUnits: string
+    burnedUnits: string
+    slot: string
+    at: number
+  }[]
   builderUnclaimedUnits?: string
   artistUnclaimedUnits?: string
   quoteReserveUnits?: string
