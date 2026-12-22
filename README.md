@@ -1,5 +1,7 @@
 # Canon
 
+[Open Canon on Solana Devnet](https://canon.vrajdesai.dev) · [Go API health](https://canonapi.vrajdesai.dev/health)
+
 Launch and trade tokens against MET, JUP, KMNO or BONK on Solana Devnet. Explore lists parent markets. Launch accepts a token image, name, ticker and optional description. The browser checks the public metadata and artwork before the mint key and connected wallet sign one shared-config launch transaction.
 
 [Interface guide](DESIGN.md) · [Markets and migrations](docs/markets.md) · [Go API](docs/api.md)
