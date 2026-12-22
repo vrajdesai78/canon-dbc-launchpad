@@ -15,9 +15,7 @@ export default async function Explore({
     <>
       {data.staleAt && <CatalogStatus at={data.staleAt} />}
       <HomeBoard
-        projects={data.projects.filter(
-          (p) => p.preset === "parent-v1" || p.preset === "canon-v1"
-        )}
+        projects={data.projects.filter((p) => p.preset === "parent-v1")}
         unread={!data.staleAt && data.unread.length > 0}
         initialQuery={typeof q === "string" ? q : ""}
       />
