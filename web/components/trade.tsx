@@ -199,15 +199,22 @@ function Panel({
   const [now, setNow] = useState(0),
     [refreshing, setRefreshing] = useState(false)
   const live = current?.order
-  const expired = !!live && Date.parse(live.expiresAt) <= now
+  // A quote holds while the pool is unchanged. checked is the last time it was.
+  const [checked, setChecked] = useState(0)
+  const expired = !!live && now - checked > 20000
   useEffect(() => {
     if (!request || busy) return
     const controller = new AbortController()
-    let running = false
+    let running = false,
+      pool = venue === "dbc" ? p.pool : "",
+      seen = "",
+      quoted = 0
     const load = async () => {
       if (document.hidden || running || controller.signal.aborted) return
       running = true
       setRefreshing(true)
+      // Read the pool first, so a change during the quote triggers another.
+      const before = await poolState(pool)
       try {
         const order = await fetchOrder(
           request,
@@ -215,7 +222,13 @@ function Panel({
           venue,
           controller.signal
         )
-        if (!controller.signal.aborted) setPreview({ request, order })
+        if (!controller.signal.aborted) {
+          setPreview({ request, order })
+          setChecked(Date.now())
+          pool = order.quote.pool
+          seen = before
+          quoted = Date.now()
+        }
       } catch (e) {
         if (!controller.signal.aborted)
           setPreview((old) => ({
@@ -231,21 +244,33 @@ function Panel({
         }
       }
     }
+    // The visitor's own RPC allowance watches the pool. Our server only quotes
+    // when it moves, when it cannot be read, or once a minute.
+    const watch = async () => {
+      if (document.hidden || running || controller.signal.aborted) return
+      if (!seen || Date.now() - quoted > 60000) return load()
+      running = true
+      const state = await poolState(pool)
+      running = false
+      if (controller.signal.aborted) return
+      if (state && state === seen) setChecked(Date.now())
+      else await load()
+    }
     const timer = setTimeout(load, 400)
     const tick = setInterval(() => {
       if (!document.hidden) setNow(Date.now())
     }, 1000)
     const poll =
-      venue === "damm" && !wallet.address ? undefined : setInterval(load, 5000)
-    document.addEventListener("visibilitychange", load)
+      venue === "damm" && !wallet.address ? undefined : setInterval(watch, 5000)
+    document.addEventListener("visibilitychange", watch)
     return () => {
       clearInterval(poll)
       clearInterval(tick)
       clearTimeout(timer)
       controller.abort()
-      document.removeEventListener("visibilitychange", load)
+      document.removeEventListener("visibilitychange", watch)
     }
-  }, [revision, request, busy, p.quoteMint, venue, wallet.address])
+  }, [revision, request, busy, p.pool, p.quoteMint, venue, wallet.address])
   // The curve takes its remaining target plus the 1% trading fee.
   const reserve = p.quoteReserveUnits ?? p.quoteReserveLamports
   const target = p.thresholdUnits ?? p.thresholdLamports
@@ -356,6 +381,7 @@ function Panel({
       } catch {
         const fresh = await fetchOrder(request, p.quoteMint, venue)
         setPreview({ request, order: fresh })
+        setChecked(Date.now())
         setNow(Date.now())
         if (!noWorse(fresh.quote, shown.quote))
           throw Error("Price moved. Check the updated amounts and try again.")
@@ -658,17 +684,9 @@ function Panel({
                   ) : refreshing ? (
                     "Refreshing quote…"
                   ) : (
-                    "Quote updated " +
-                    Math.max(
-                      0,
-                      Math.floor((now - Date.parse(live.quotedAt)) / 1000)
-                    ) +
-                    "s ago, expires in " +
-                    Math.max(
-                      0,
-                      Math.ceil((Date.parse(live.expiresAt) - now) / 1000)
-                    ) +
-                    "s"
+                    "Price checked " +
+                    Math.max(0, Math.floor((now - checked) / 1000)) +
+                    "s ago"
                   )}
                 </div>
               </>
@@ -873,6 +891,20 @@ function Panel({
 function grouped(value: string) {
   const [whole, frac] = value.split(".")
   return BigInt(whole).toLocaleString("en-US") + (frac ? "." + frac : "")
+}
+
+// Raw pool bytes, or nothing when the read fails.
+async function poolState(pool: string) {
+  if (!pool) return ""
+  try {
+    const { value } = await rpc<{ value: { data: [string, string] } | null }>(
+      "getAccountInfo",
+      [pool, { encoding: "base64", commitment: "confirmed" }]
+    )
+    return value?.data[0] ?? ""
+  } catch {
+    return ""
+  }
 }
 
 async function fetchOrder(

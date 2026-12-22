@@ -132,6 +132,7 @@ Object.assign(filled.quote, {
 }
 let count = 0,
   publicCalls = 0,
+  poolData = "AA==",
   builds = 0,
   broken = false,
   moved = false,
@@ -189,6 +190,7 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
     getTokenAccountsByOwner: { value: [] },
     getSignatureStatuses: { value: [chain] },
     getBlockHeight: height,
+    getAccountInfo: { value: { data: [poolData, "base64"] } },
     getMultipleAccounts: { value: [{}, {}] },
   }[method]
   return r.fulfill({ json: { result } })
@@ -228,13 +230,18 @@ assert.equal(
   await panel.getByRole("button", { name: /Confirm buy/ }).count(),
   0
 )
+await panel.getByText(/Price checked/).waitFor()
 await p.waitForTimeout(5400)
-assert(publicCalls >= 2)
+assert.equal(publicCalls, 1, "an unchanged pool must not ask for a quote")
+poolData = "AQ=="
+await p.waitForTimeout(5400)
+assert.equal(publicCalls, 2, "a changed pool must refresh the quote")
+poolData = "Ag=="
 broken = true
 await panel.getByText(/Quote expired/).waitFor()
 broken = false
 await panel.getByText(/Quote expired/).click()
-await panel.getByText(/Quote updated/).waitFor()
+await panel.getByText(/Price checked/).waitFor()
 console.log("preview refresh, failure, expiration, manual retry passed")
 await p.locator(".mast-actions button").first().click()
 await p.getByText("ReadOnly", { exact: true }).click()
