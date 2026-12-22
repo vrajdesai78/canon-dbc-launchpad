@@ -6,6 +6,7 @@ import {
 } from "next/font/google"
 
 import "./globals.css"
+import "./polish.css"
 import { WalletProvider } from "@/components/wallet"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"

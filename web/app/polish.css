@@ -1,0 +1,253 @@
+/* Interaction polish. Quiet black tokens stay in globals.css. */
+:root,
+.dark {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button:enabled,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cover,
+.market-art,
+.preview-picture {
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+.market-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0 0.85rem 0 0.55rem;
+  border-radius: 0.45rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.market-back svg {
+  flex: none;
+}
+
+@media (hover: hover) {
+  .market-back:hover {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+}
+
+.token-facts a svg,
+.fact a svg {
+  flex: none;
+}
+
+.burn-receipts > p {
+  max-width: 68ch;
+  margin: 1rem 0 0.35rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.burn-summary {
+  margin: 0.35rem 0 0.15rem;
+}
+
+.burn-summary dd,
+.burn-receipt .fact p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.burn-receipt {
+  margin-top: 0.35rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.burn-receipt .fact {
+  border-bottom: 0;
+  padding-bottom: 0.35rem;
+}
+
+.burn-receipt h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.burn-receipt .fact p {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.burn-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.burn-receipt a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  min-height: 2.75rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+.burn-tx {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.burn-receipt a span:last-child {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+}
+
+.burn-receipt a svg {
+  flex: none;
+}
+
+@media (max-width: 40rem) {
+  .burn-receipt a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+  }
+}
+
+.market-stage .trade-panel button.trade-choice {
+  min-width: 8.75rem;
+  min-height: 2.75rem;
+  border-color: var(--border);
+  border-radius: 0.45rem;
+  background: var(--card);
+  font-size: 0.875rem;
+}
+
+.market-stage .trade-panel button.trade-choice:hover,
+.market-stage .trade-panel button.trade-choice[data-state="open"] {
+  background: var(--accent);
+}
+
+.choice-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.choice-field svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.choice-field[data-state="open"] svg {
+  transform: rotate(180deg);
+}
+
+.choice-menu {
+  width: var(--radix-select-trigger-width);
+  min-width: var(--radix-select-trigger-width);
+}
+
+.choice-menu [role="option"] {
+  min-height: 2.75rem;
+}
+
+@media (hover: hover) {
+  .choice-field:hover,
+  .choice-field[data-state="open"] {
+    background: var(--accent);
+  }
+}
+
+.canon-picker {
+  overscroll-behavior: contain;
+}
+
+.launch-shortcut {
+  height: 2.75rem;
+}
+
+.board-head h1,
+.creator h1 {
+  text-wrap: balance;
+}
+
+.market-filters button,
+.market-action,
+.route-tabs a {
+  min-height: 2.75rem;
+}
+
+.market-list button {
+  border-radius: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .launch-shortcut:hover,
+  .market-filters button:hover,
+  .market-list button:hover {
+    border-color: var(--foreground);
+  }
+}
+
+:where(button:not(:disabled), a[href]):active {
+  transform: scale(0.97);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:not(:disabled), a[href]) {
+    transition: transform 140ms var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(:disabled), a[href]):active {
+    transform: none;
+  }
+}
+
+@media (max-width: 53.125rem) {
+  .launch-shortcut {
+    display: inline-flex;
+    height: 2.75rem;
+    padding: 0 0.75rem;
+  }
+  .launch-shortcut .launch-label {
+    display: none;
+  }
+  .route-tabs a {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .market-filters button,
+  .market-list button {
+    min-height: 2.75rem;
+  }
+}

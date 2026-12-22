@@ -44,7 +44,7 @@ export function Save({ mint }: { mint: string }) {
     <Button
       variant="ghost"
       size="icon-lg"
-      className="size-10 border-0 bg-transparent shadow-none"
+      className="size-11 border-0 bg-transparent shadow-none"
       aria-label={saved ? "Remove from Library" : "Save to Library"}
       title={saved ? "Remove from Library" : "Save to Library"}
       aria-pressed={saved}

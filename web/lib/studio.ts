@@ -93,6 +93,9 @@ export async function prepareLaunch(
   if (tx.network !== "devnet") throw Error("Unexpected network")
   const raw = bytes(tx),
     offset = checkSigners(raw, [p.wallet, signer])
+  await (
+    await import("./verify-instructions")
+  ).verifyLaunch(raw, p, artist, step, quoteMint)
   raw.set(
     new Uint8Array(await crypto.subtle.sign("Ed25519", key, raw.slice(offset))),
     65

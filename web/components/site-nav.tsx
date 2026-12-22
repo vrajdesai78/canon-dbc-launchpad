@@ -19,9 +19,7 @@ export function SiteNav() {
           key={href}
           href={href}
           aria-current={
-            path === href ||
-            (path === "/studio" && href === "/creator") ||
-            (href === "/" && path.startsWith("/projects/"))
+            path === href || (href === "/" && path.startsWith("/projects/"))
               ? "page"
               : undefined
           }

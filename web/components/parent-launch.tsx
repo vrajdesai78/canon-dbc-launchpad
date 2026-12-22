@@ -15,8 +15,14 @@ import {
 } from "@/lib/studio"
 import { api, rpc, receipt } from "@/lib/chain"
 import { parentMints, treasury } from "@/lib/markets"
+import { Choice } from "./choice"
 
+import { reconcile, labels, clearLegacy } from "@/lib/pending"
 type Draft = {
+  metadataLocalOnly?: boolean
+  lastValidBlockHeight?: string
+  receipt?: string
+  expired?: boolean
   parent?: string
   note: Note
   signature?: string
@@ -108,17 +114,122 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
     setDraft(next)
     setReady(undefined)
   }
+  const [progress, setProgress] = useState("")
+  useEffect(() => {
+    if (!draft?.signature) return
+    const signature = draft.signature
+    let stopped = false,
+      timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      const state = await reconcile({
+        version: 1,
+        signature,
+        lastValidBlockHeight: draft!.lastValidBlockHeight,
+      })
+      if (stopped) return
+      const stored = localStorage.getItem(key)
+      if (!stored || JSON.parse(stored).signature !== signature) return
+      setProgress(labels[state])
+      if (state === "finalized" || state === "expired" || state === "failed") {
+        const next: Draft = {
+          ...draft!,
+          signature: undefined,
+          lastValidBlockHeight: undefined,
+          receipt: signature,
+          expired: state === "expired",
+          step:
+            state === "finalized"
+              ? draft!.step === "config"
+                ? "pool"
+                : "list"
+              : draft!.step,
+        }
+        localStorage.setItem(key, JSON.stringify(next))
+        setDraft(next)
+        setReady(undefined)
+        setError(
+          state === "finalized"
+            ? ""
+            : state === "expired"
+              ? "Not confirmed before expiry · Check Explorer before reviewing a replacement"
+              : labels[state]
+        )
+        return
+      }
+      timer = setTimeout(poll, 3000)
+    }
+    void poll()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [draft, key])
+  // Listing a finalized mint never requires a wallet signature.
+  const [retryListing, setRetryListing] = useState(0)
+  useEffect(() => {
+    if (
+      !draft ||
+      draft.signature ||
+      draft.step !== "list" ||
+      draft.note.wallet !== address
+    )
+      return
+    const p = draft.note
+    let stopped = false
+    async function list() {
+      const accounts = await launchAccounts(p)
+      if (stopped) return
+      if (!accounts.value[1])
+        throw Error("Waiting for the finalized mint. Check again.")
+      const body = { ...market(p, treasury), quoteMint }
+      const observed = await api<{
+        name: string
+        symbol: string
+        uri: string
+      }>("launch/inspect", body)
+      if (
+        observed.name !== p.title ||
+        observed.symbol !== p.symbol ||
+        observed.uri !== p.url
+      )
+        throw Error("Token details changed.")
+      if (stopped) return
+      await api("launch/list", body)
+
+      if (stopped) return
+      localStorage.removeItem(key)
+      router.replace("/projects/" + p.mint)
+      router.refresh()
+    }
+    void list().catch((e) => {
+      if (!stopped)
+        setError(e instanceof Error ? e.message : "Listing unavailable.")
+    })
+    return () => {
+      stopped = true
+    }
+  }, [draft, key, address, router, quoteMint, retryListing])
   async function run(form: FormData) {
     setBusy(true)
     setError("")
     try {
       if (!quoteMint) throw Error("Select a market.")
+      if (!draft && localStorage.getItem(key))
+        throw Error("Resume your saved launch.")
+      if (draft?.step === "list") {
+        setRetryListing((v) => v + 1)
+        return
+      }
       let d = draft
       if (!d) {
         if (!image) throw Error("Choose an image first.")
         const name = String(form.get("name")).trim(),
           symbol = String(form.get("symbol")).toUpperCase().trim()
-        const { uri } = await api<{ uri: string }>("metadata", {
+        const { uri, localOnly } = await api<{
+          uri: string
+          image: string
+          localOnly: boolean
+        }>("metadata", {
           name,
           symbol,
           description: form.get("description"),
@@ -128,6 +239,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         await checkArtwork(uri, name, symbol)
         d = {
           step: "config",
+          metadataLocalOnly: localOnly,
           parent,
           note: {
             ...empty,
@@ -150,66 +262,38 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           ) >= BigInt(ready.height)
         )
           throw Error("Quote expired. Review again.")
-        const signature = await wallet.send(ready.raw, ready.signer)
-        d = { ...d, signature }
-        save(d)
-      }
-      if (d.signature) {
-        for (let i = 0; i < 15; i++) {
-          const state = await rpc<{
-            value: ({ err: unknown; confirmationStatus: string } | null)[]
-          }>("getSignatureStatuses", [
-            [d.signature],
-            { searchTransactionHistory: true },
-          ])
-          const status = state.value[0]
-          if (status?.err) {
-            save({ ...d, signature: undefined })
-            throw Error("Transaction failed. Review again.")
-          }
-          if (
-            status &&
-            ["confirmed", "finalized"].includes(status.confirmationStatus)
-          )
-            break
-          if (i === 14)
-            throw Error("Confirmation pending. Check again shortly.")
-          await new Promise((resolve) => setTimeout(resolve, 1200))
-        }
-        d = { note: p, parent, step: d.step === "config" ? "pool" : "list" }
-        save(d)
-      }
-      const accounts = await rpc<{ value: unknown[] }>("getMultipleAccounts", [
-        [p.config, p.mint],
-        {
-          commitment: "confirmed",
-          encoding: "base64",
-          dataSlice: { offset: 0, length: 0 },
-        },
-      ])
-      if (accounts.value[1]) {
-        const body = { ...market(p, treasury), quoteMint }
-        const observed = await api<{
-          name: string
-          symbol: string
-          uri: string
-        }>("launch/inspect", body)
+        const current = d
         if (
-          observed.name !== p.title ||
-          observed.symbol !== p.symbol ||
-          observed.uri !== p.url
+          JSON.stringify(current) !==
+          JSON.stringify(JSON.parse(localStorage.getItem(key) ?? "null"))
         )
-          throw Error("Token details changed.")
-        await api("launch/list", body)
-        localStorage.removeItem(key)
-        router.push("/projects/" + p.mint)
-        router.refresh()
+          throw Error("Draft changed. Reload to resume.")
+        await wallet.send(ready.raw, ready.signer, undefined, (signature) => {
+          if (
+            JSON.stringify(current) !==
+            JSON.stringify(JSON.parse(localStorage.getItem(key) ?? "null"))
+          )
+            throw Error("Draft changed. Reload to resume.")
+          setProgress(labels.pending)
+          save({
+            ...current,
+            signature,
+            lastValidBlockHeight: ready.height,
+            expired: false,
+          })
+        })
+        return
+      }
+      if (d.signature) return
+      const accounts = await launchAccounts(p)
+      if (accounts.value[1]) {
+        save({ ...d, step: "list" })
         return
       }
       if (d.step === "list" || (!accounts.value[0] && d.step === "pool"))
         throw Error("Waiting for confirmation. Check again.")
       const step = accounts.value[0] ? "pool" : "config"
-      save({ note: p, parent, step })
+      save({ ...d, note: p, parent, step, expired: false })
       setReady(await prepareLaunch(p, treasury, step, quoteMint))
     } catch (e) {
       setReady(undefined)
@@ -248,17 +332,16 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 <Artwork src={image} onChange={setImage} />
                 <label className="block">
                   Trading pair
-                  <select
-                    className="field"
+                  <Choice
+                    wide
+                    label="Trading pair"
                     value={choice}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    {Object.keys(parentMints).map((name) => (
-                      <option key={name} value={name}>
-                        {symbol || "Token"} / {name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={choose}
+                    options={Object.keys(parentMints).map((name) => ({
+                      value: name,
+                      label: (symbol || "Token") + " / " + name,
+                    }))}
+                  />
                 </label>
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
                   <label>
@@ -371,7 +454,11 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
               </div>
               <div className="flex justify-between">
                 <dt>Graduation</dt>
-                <dd>1,000 {parent}</dd>
+                <dd>
+                  {draft && (draft.step !== "config" || draft.signature)
+                    ? "Set by configuration"
+                    : "0.1 SOL equivalent"}
+                </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2">
                 <dt>After protocol fees</dt>
@@ -386,12 +473,42 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             </dl>
           </aside>
           <div className="creator-submit space-y-3">
+            {draft &&
+              (draft.metadataLocalOnly ??
+                draft.note.url.startsWith("ipfs://")) && (
+                <p className="text-sm text-muted-foreground">
+                  Local metadata only · Not pinned to IPFS. Other devices and
+                  public gateways may not resolve this artwork or metadata.
+                </p>
+              )}
             {draft?.signature && (
+              <p role="status">{progress || labels.pending}</p>
+            )}
+            {draft?.signature &&
+              !draft.lastValidBlockHeight &&
+              progress === labels.legacy && (
+                <button
+                  type="button"
+                  className="min-h-11 underline"
+                  onClick={() => {
+                    if (clearLegacy())
+                      save({
+                        ...draft,
+                        signature: undefined,
+                        receipt: draft.signature,
+                        expired: true,
+                      })
+                  }}
+                >
+                  Clear pending
+                </button>
+              )}
+            {(draft?.signature || draft?.receipt) && (
               <a
                 className="underline"
                 target="_blank"
                 rel="noreferrer"
-                href={receipt(draft.signature)}
+                href={receipt(draft.signature || draft.receipt!)}
               >
                 View transaction
               </a>
@@ -402,11 +519,15 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
               </p>
             )}
             {address ? (
-              <Button type="submit" className="h-12 w-full">
+              <Button
+                type="submit"
+                disabled={!!draft?.signature || busy}
+                className="h-12 w-full"
+              >
                 {busy ? (
                   <Spinner />
                 ) : draft?.signature ? (
-                  "Check transaction"
+                  "Awaiting confirmation"
                 ) : ready ? (
                   draft?.step === "config" ? (
                     "1 of 2 · Create configuration"
@@ -414,7 +535,13 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                     "2 of 2 · Launch token"
                   )
                 ) : draft ? (
-                  "Resume launch"
+                  draft.expired ? (
+                    "Review replacement"
+                  ) : draft.step === "list" ? (
+                    "List token"
+                  ) : (
+                    "Resume launch"
+                  )
                 ) : (
                   "Review launch"
                 )}
@@ -427,7 +554,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             {draft?.step === "config" && !draft.signature && (
               <button
                 type="button"
-                className="text-sm underline"
+                className="min-h-11 text-sm underline"
                 onClick={() => {
                   localStorage.removeItem(key)
                   setDraft(undefined)
@@ -443,4 +570,15 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       </form>
     </section>
   )
+}
+
+function launchAccounts(p: Note) {
+  return rpc<{ value: unknown[] }>("getMultipleAccounts", [
+    [p.config, p.mint],
+    {
+      commitment: "finalized",
+      encoding: "base64",
+      dataSlice: { offset: 0, length: 0 },
+    },
+  ])
 }

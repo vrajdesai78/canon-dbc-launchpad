@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { RefreshCw } from "lucide-react"
 import { Button } from "./ui/button"
+import { Choice } from "./choice"
 import { Connect, useWallet } from "./wallet"
 import { api, short } from "@/lib/chain"
 import {
@@ -622,21 +623,19 @@ function Workspace({ address }: { address: string }) {
                 <>
                   <label className="block">
                     Original work
-                    <select
-                      className="field"
+                    <Choice
+                      wide
+                      label="Original work"
                       value={selected}
-                      onChange={(e) => select(e.target.value)}
-                      required
-                    >
-                      <option value="">Choose a work by another artist</option>
-                      {originals
+                      onChange={select}
+                      placeholder="Choose a work by another artist"
+                      options={originals
                         .filter((o) => o.wallet !== address)
-                        .map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.title} · {short(o.wallet)}
-                          </option>
-                        ))}
-                    </select>
+                        .map((o) => ({
+                          value: o.id,
+                          label: o.title + " · " + short(o.wallet),
+                        }))}
+                    />
                   </label>
                   {original && <Original o={original} />}
                   {!loading && !originals.some((o) => o.wallet !== address) && (

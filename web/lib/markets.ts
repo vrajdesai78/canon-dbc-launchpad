@@ -16,12 +16,16 @@ export const burnReceipts: Record<string, BurnReceipt[]> = {
         "vR2gugdhCSh1LWPMeLhiqiW3CEDF7Sj8tqZXvKxHzwmLPQFAxX5qALo9ULrNm7eNVkK2JovcV2vTZ8jyXw3bMLt",
       amount: 821839,
       label: "Bonding curve",
+      slot: 535221952,
+      gross: 1643678,
     },
     {
       signature:
         "2tL4wKah679yG3DEx9Lurp7WuLPsvJ1aEFkYm8eGouWgo8VTT4aqSEsCrYDvYu5HSc2ocxdvyJMPXxuPDeeK5BR9",
       amount: 10961,
       label: "DAMM v2",
+      slot: 535222722,
+      gross: 21923,
     },
   ],
 }

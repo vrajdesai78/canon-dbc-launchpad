@@ -50,7 +50,8 @@ type Session = {
   send: (
     tx: Uint8Array,
     extra?: string,
-    reviewedFee?: string
+    reviewedFee?: string,
+    beforeSend?: (signature: string) => void
   ) => Promise<string>
   balance: string
   refreshBalance: () => void
@@ -192,7 +193,12 @@ function SessionProvider({ children }: { children: ReactNode }) {
     current()
     return base58(sig)
   }
-  async function send(raw: Uint8Array, extra?: string, reviewedFee?: string) {
+  async function send(
+    raw: Uint8Array,
+    extra?: string,
+    reviewedFee?: string,
+    beforeSend?: (signature: string) => void
+  ) {
     checkSigners(raw, extra ? [address, extra] : [address])
     await verifyDevnet()
     const { account, wallet } = current()
@@ -226,7 +232,9 @@ function SessionProvider({ children }: { children: ReactNode }) {
     }
     await verifyDevnet()
     current()
-    return rpc<string>("sendTransaction", [
+    const id = base58(signed.slice(1, 65))
+    beforeSend?.(id)
+    const sent = await rpc<string>("sendTransaction", [
       btoa(String.fromCharCode(...signed)),
       {
         encoding: "base64",
@@ -234,6 +242,8 @@ function SessionProvider({ children }: { children: ReactNode }) {
         skipPreflight: false,
       },
     ])
+    if (sent !== id) throw Error("Transaction signature mismatch.")
+    return id
   }
   return (
     <Context.Provider
@@ -294,7 +304,7 @@ function SessionProvider({ children }: { children: ReactNode }) {
               </h2>
               <button
                 aria-label="Close"
-                className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                 onClick={() => picker.current?.close()}
               >
                 <X size={19} />

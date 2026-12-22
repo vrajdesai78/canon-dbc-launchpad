@@ -126,7 +126,10 @@ export default function Fees() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Explorer ↗
+                <span className="inline-flex items-center gap-1">
+                  Explorer
+                  <ArrowUpRight size={14} aria-hidden />
+                </span>
               </a>
             </h2>
             <dl className="grid grid-cols-2 gap-2">

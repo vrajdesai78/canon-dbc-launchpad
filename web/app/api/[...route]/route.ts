@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 const routes = new Set([
   "metadata",
   "quote",
+  "quote/preview",
   "buy",
   "sell",
   "fees/claim",
@@ -47,7 +48,7 @@ async function proxy(r: NextRequest, { params }: Params) {
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: r.method === "POST" ? await r.text() : undefined,
-        signal: AbortSignal.timeout(21000),
+        signal: AbortSignal.any([r.signal, AbortSignal.timeout(21000)]),
       }
     )
     if (asset)
@@ -61,7 +62,13 @@ async function proxy(r: NextRequest, { params }: Params) {
           "Access-Control-Allow-Origin": "*",
         },
       })
-    return Response.json(await upstream.json(), { status: upstream.status })
+    return Response.json(await upstream.json(), {
+      status: upstream.status,
+      headers:
+        upstream.status === 429
+          ? { "Retry-After": upstream.headers.get("Retry-After") ?? "1" }
+          : {},
+    })
   } catch {
     return Response.json(
       { error: "Canon is unavailable. Try again shortly." },

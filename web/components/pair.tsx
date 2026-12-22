@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Select } from "radix-ui"
-import { Check, ChevronDown, ArrowUpRight } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown, ArrowUpRight } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
 import {
@@ -56,6 +56,106 @@ function receiptsFor(p: Project, markets: Project[]) {
     }))
   )
 }
+type BurnRow = {
+  signature: string
+  amount: number
+  label: string
+  slot?: number
+  gross?: number
+  source: string
+  asset?: string
+}
+
+function BurnReceipts({ burns }: { burns: BurnRow[] }) {
+  const assets = [...new Set(burns.map((b) => b.asset).filter(Boolean))]
+  const asset = assets.length === 1 ? assets[0] : "the quote token"
+  const burned = burns.reduce((sum, b) => sum + b.amount, 0)
+  const claimed = burns.every((b) => b.gross !== undefined)
+    ? burns.reduce((sum, b) => sum + (b.gross ?? 0), 0)
+    : undefined
+  const kept = claimed === undefined ? undefined : claimed - burned
+
+  return (
+    <div className="burn-receipts">
+      <p>
+        Canon burns half of each fee claim in the same signed transaction.{" "}
+        {assets.length === 1
+          ? `Burned ${asset} leaves supply.`
+          : "Burned quote tokens leave supply."}{" "}
+        Only finalized claims are listed.
+      </p>
+      <dl className="burn-summary">
+        <div className="fact">
+          <dt>Burned</dt>
+          <dd className="text-fee">
+            {tokens(String(burned), 6)} {assets.length === 1 ? asset : ""}
+          </dd>
+        </div>
+        {claimed !== undefined && (
+          <div className="fact">
+            <dt>Canon claimed</dt>
+            <dd>
+              {tokens(String(claimed), 6)} {assets.length === 1 ? asset : ""}
+            </dd>
+          </div>
+        )}
+        {kept !== undefined && (
+          <div className="fact">
+            <dt>Canon kept</dt>
+            <dd>
+              {tokens(String(kept), 6)} {assets.length === 1 ? asset : ""}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {burns.map((b) => {
+        const retained =
+          b.gross !== undefined && b.gross >= b.amount
+            ? b.gross - b.amount
+            : undefined
+        const unit = b.asset ?? "quote tokens"
+        return (
+          <article className="burn-receipt" key={b.signature}>
+            <div className="fact">
+              <h3>
+                {b.source} · {b.label}
+              </h3>
+              <p className="text-fee">
+                {tokens(String(b.amount), 6)} {unit} burned
+              </p>
+            </div>
+            {b.gross !== undefined && retained !== undefined && (
+              <p className="burn-split">
+                <span>
+                  Canon claimed {tokens(String(b.gross), 6)} {unit}
+                </span>
+                <span>
+                  Canon kept {tokens(String(retained), 6)} {unit}
+                </span>
+              </p>
+            )}
+            <a
+              href={receipt(b.signature)}
+              target="_blank"
+              rel="noreferrer"
+              title={b.signature}
+            >
+              <span className="burn-tx">
+                Open claim transaction
+                <ArrowUpRight size={14} aria-hidden />
+              </span>
+              <span>
+                {short(b.signature)}
+                {b.slot ? " · Slot " + b.slot : ""}
+              </span>
+            </a>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
 function Activity({
   markets = [],
   retryHistory,
@@ -253,45 +353,7 @@ function Activity({
           </>
         ))}
       {tab === "Burn receipts" && (
-        <>
-          {burns.map((b) => (
-            <a
-              className="fact"
-              key={b.signature}
-              href={receipt(b.signature)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>
-                {b.source} · {b.label}
-                <small className="block text-muted-foreground">
-                  {short(b.signature)}
-                  {b.slot && " · Slot " + b.slot}
-                </small>
-              </span>
-              <span>
-                {tokens(String(b.amount), 6)} {b.asset} ↗
-              </span>
-            </a>
-          ))}
-          {burns.map(
-            (b) =>
-              b.gross !== undefined && (
-                <div key={b.signature} className="fact text-sm">
-                  <span>Treasury claim</span>
-                  <span>
-                    {tokens(String(b.gross), 6)} {b.asset}
-                  </span>
-                </div>
-              )
-          )}
-          <p>Canon burns half its share when it claims fees.</p>
-          {p.mint === reef && (
-            <a className="underline" href={receipt(lockReceipt)}>
-              Final lock transaction ↗
-            </a>
-          )}
-        </>
+        <BurnReceipts burns={burns} />
       )}
       {tab === "Token details" && (
         <>
@@ -336,21 +398,62 @@ function Activity({
                   <div className="fact" key={k}>
                     <dt>{k}</dt>
                     <dd>
-                      <a href={address(v)}>{short(v)} ↗</a>
+                      <a
+                        href={address(v)}
+                        className="inline-flex items-center gap-1"
+                      >
+                        {short(v)}
+                        <ArrowUpRight size={14} aria-hidden />
+                      </a>
                     </dd>
                   </div>
                 )
             )}
           </dl>
+          {migrations[p.mint] && (
+            <a
+              className="fact"
+              href={receipt(migrations[p.mint])}
+              target="_blank"
+              rel="noreferrer"
+              title={migrations[p.mint]}
+            >
+              <span>
+                Graduation receipt
+                <small className="block text-muted-foreground">
+                  DAMM v2 migration
+                </small>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                {short(migrations[p.mint])}
+                <ArrowUpRight size={14} aria-hidden />
+              </span>
+            </a>
+          )}
+          {p.mint === reef && (
+            <a
+              className="fact"
+              href={receipt(lockReceipt)}
+              target="_blank"
+              rel="noreferrer"
+              title={lockReceipt}
+            >
+              <span>
+                Final lock transaction
+                <small className="block text-muted-foreground">
+                  Permanent liquidity lock after graduation
+                </small>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                {short(lockReceipt)}
+                <ArrowUpRight size={14} aria-hidden />
+              </span>
+            </a>
+          )}
           <p>
             Market cap uses the pool price and estimated float. Float excludes
             unsold curve tokens and includes pool inventory after graduation.
           </p>
-          {migrations[p.mint] && (
-            <a className="underline" href={receipt(migrations[p.mint])}>
-              Graduation receipt ↗
-            </a>
-          )}
         </>
       )}
     </section>
@@ -388,11 +491,9 @@ export function Pair({
   return (
     <>
       {!inline && (
-        <Link
-          href="/"
-          className="mb-6 inline-block text-muted-foreground hover:underline"
-        >
-          ← Markets
+        <Link href="/" className="market-back">
+          <ArrowLeft size={16} aria-hidden />
+          Markets
         </Link>
       )}
       <article className="market-stage">
@@ -433,6 +534,9 @@ export function Pair({
             <a href={address(p.mint)}>{p.mint}</a>
             <CopyAddress address={p.mint} />
           </div>
+        </section>
+        <Trade project={p} />
+        <section className="market-data">
           <div className="valuation">
             <div
               className="choice-strip"
@@ -526,7 +630,7 @@ export function Pair({
             {burns.length > 0 && (
               <span className="text-fee">
                 {tokens(String(burns.reduce((a, x) => a + x.amount, 0)), 6)}{" "}
-                {parent ? unit : p.symbol} burned
+                {burns[0]?.asset ?? (parent ? unit : p.symbol)} burned
               </span>
             )}
             {p.status === "graduated" && migrations[p.mint] && (
@@ -536,13 +640,17 @@ export function Pair({
             )}
             {p.status !== "graduated" && (
               <span>
-                {figure(stats?.quoteReserve)} / {parent ? "1,000" : "0.1"}{" "}
+                {figure(stats?.quoteReserve)} /{" "}
+                {parent
+                  ? p.thresholdUnits
+                    ? tokens(p.thresholdUnits, 6)
+                    : "—"
+                  : tokens(p.thresholdLamports, 9)}{" "}
                 {unit}
               </span>
             )}
           </div>
         </section>
-        <Trade project={p} />
       </article>
       <Activity
         retryHistory={retryHistory}

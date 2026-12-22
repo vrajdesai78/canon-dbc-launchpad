@@ -16,9 +16,13 @@ export function SiteHeader() {
         </Link>
         <SiteNav />
         <div className="mast-actions">
-          <Link href="/studio" className="launch-shortcut">
+          <Link
+            href="/studio"
+            className="launch-shortcut"
+            aria-label="Launch token"
+          >
             <Plus size={17} />
-            Launch token
+            <span className="launch-label">Launch token</span>
           </Link>
           <Connect />
         </div>
