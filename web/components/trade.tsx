@@ -97,7 +97,8 @@ function Panel({
   const [source, setSource] = useState(
     p.status === "graduated" ? "damm" : "dbc"
   )
-  const [migration, setMigration] = useState(migrations[p.mint] ?? "")
+  // The API finds the migration for any pair not listed here.
+  const migration = migrations[p.mint] ?? ""
   const parent = p.preset === "parent-v1"
   const currency = p.quoteSymbol ?? "SOL"
   const format = (v: string) => (parent ? tokens(v, 6) : sol(v))
@@ -175,8 +176,7 @@ function Panel({
     !claim &&
     !sig &&
     !built &&
-    p.status !== "awaiting-migration" &&
-    (venue !== "damm" || migration || !wallet.address)
+    p.status !== "awaiting-migration"
       ? JSON.stringify({
           wallet: wallet.address || undefined,
           mode,
@@ -777,19 +777,6 @@ function Panel({
           >
             Buy {currency} with SOL
           </Link>
-        )}
-        {venue === "damm" && !migrations[p.mint] && (
-          <label className="block">
-            Migration signature
-            <input
-              className="field"
-              value={migration}
-              onChange={(e) => {
-                reset()
-                setMigration(e.target.value)
-              }}
-            />
-          </label>
         )}
         {!claim && (
           <div className="flex items-center justify-between text-sm text-muted-foreground">

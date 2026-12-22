@@ -133,9 +133,7 @@ function BurnReceipts({ burns }: { burns: BurnRow[] }) {
               rel="noreferrer"
               title={b.signature}
             >
-              <span className="burn-tx">
-                Open claim transaction
-              </span>
+              <span className="burn-tx">Open claim transaction</span>
               <span>
                 {short(b.signature)}
                 {b.slot ? ", slot " + b.slot : ""}
@@ -297,13 +295,19 @@ function Activity({
                             <td className={"side-" + f.side}>
                               {f.side === "buy" ? "Buy" : "Sell"}
                             </td>
-                            <td data-label={"Price (" + unit + ")"} title={f.price}>
+                            <td
+                              data-label={"Price (" + unit + ")"}
+                              title={f.price}
+                            >
                               {figure(f.price)}
                             </td>
                             <td data-label={p.symbol} title={f.base}>
                               {figure(f.base)}
                             </td>
-                            <td data-label={"Total (" + unit + ")"} title={f.quote}>
+                            <td
+                              data-label={"Total (" + unit + ")"}
+                              title={f.quote}
+                            >
                               {figure(f.quote)}
                             </td>
                             <td data-label="Venue">
@@ -344,9 +348,7 @@ function Activity({
             )}
           </>
         ))}
-      {tab === "Burn receipts" && (
-        <BurnReceipts burns={burns} />
-      )}
+      {tab === "Burn receipts" && <BurnReceipts burns={burns} />}
       {tab === "Token details" && (
         <>
           <TokenInfo uri={p.uri} />
@@ -594,7 +596,7 @@ export function Pair({
                 {burns[0]?.asset ?? (parent ? unit : p.symbol)} burned
               </span>
             )}
-            {p.status === "graduated" && migrations[p.mint] && (
+            {p.status === "graduated" && (
               <Link prefetch={false} href={"/verify?q=" + p.mint}>
                 Liquidity locks
               </Link>
@@ -654,6 +656,9 @@ function useHistory(mint: string) {
         if (controller.signal.aborted) return
         if (recent.size >= 64) recent.delete(recent.keys().next().value!)
         recent.set(mint, data)
+        // Figures around the chart come from a separate read, so follow each trade.
+        if (cached && cached.fills[0]?.signature !== data.fills[0]?.signature)
+          router.refresh()
         setHistory(data)
         setFailed(false)
         misses = 0

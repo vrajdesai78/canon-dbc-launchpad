@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { loadCatalog, statusLabel, type Project } from "@/lib/projects"
 import { migrations } from "@/lib/markets"
-import { short } from "@/lib/chain"
+import { receipt, short } from "@/lib/chain"
 import { ShieldCheck } from "lucide-react"
 export const metadata = {
   title: "Liquidity locks",
@@ -17,11 +17,15 @@ type Position = {
 }
 type Proof = {
   totalLiquidity: string
+  migration: string
   builder: Position
   artist: Position
   slot: string
   pool: string
 }
+// Migration rounding can leave a few raw units unlocked. The API uses the same limit.
+const dust = BigInt(10)
+const held = (p: Position) => BigInt(p.permanent) + BigInt(p.unlocked)
 async function locks({
   mint,
   config,
@@ -59,14 +63,13 @@ async function locks({
       [proof.builder, proof.artist].some(
         (p) =>
           !p.position ||
-          p.unlocked !== "0" ||
+          BigInt(p.unlocked) > dust ||
           p.vested !== "0" ||
           BigInt(p.permanent) <= BigInt(0)
       ) ||
-      BigInt(proof.builder.permanent) + BigInt(proof.artist.permanent) !==
+      held(proof.builder) + held(proof.artist) !==
         BigInt(proof.totalLiquidity) ||
-      BigInt(proof.artist.permanent) !==
-        BigInt(proof.totalLiquidity) / BigInt(5)
+      held(proof.artist) !== BigInt(proof.totalLiquidity) / BigInt(5)
     )
       return null
     return proof
@@ -98,8 +101,10 @@ export default async function VerifyPage({
     query = typeof q === "string" ? q.trim() : ""
   const catalog = query ? await loadCatalog() : null
   const p = catalog?.projects.find((p) => p.mint === query || p.pool === query)
-  const proof =
-    p?.status === "graduated" && migrations[p.mint] ? await locks(p) : null
+  const proof = p?.status === "graduated" ? await locks(p) : null
+  const loose = proof
+    ? BigInt(proof.builder.unlocked) + BigInt(proof.artist.unlocked)
+    : BigInt(0)
   return (
     <div className="mx-auto max-w-3xl space-y-6 pt-6 text-center sm:pt-12">
       <h1 className="display-title">Liquidity locks</h1>
@@ -122,9 +127,24 @@ export default async function VerifyPage({
                     <ShieldCheck />
                     Both positions permanently locked
                   </h3>
+                  {loose > BigInt(0) && (
+                    <p className="text-sm">
+                      Migration rounding left {String(loose)} raw{" "}
+                      {loose === BigInt(1) ? "unit" : "units"} of{" "}
+                      {proof.totalLiquidity} unlocked.
+                    </p>
+                  )}
                   <p className="text-sm text-muted-foreground">
                     DAMM v2 <Account address={proof.pool} />, finalized slot{" "}
-                    {proof.slot}
+                    {proof.slot},{" "}
+                    <a
+                      className="underline underline-offset-4"
+                      href={receipt(proof.migration)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      migration receipt
+                    </a>
                   </p>
                   {(["builder", "artist"] as const).map((role) => (
                     <div key={role} className="space-y-1">
@@ -139,8 +159,8 @@ export default async function VerifyPage({
                         <Account address={proof[role].position} />
                       </p>
                       <p className="text-sm break-words text-muted-foreground">
-                        {proof[role].permanent} raw liquidity locked, 0
-                        unlocked, 0 vested
+                        {proof[role].permanent} raw liquidity locked,{" "}
+                        {proof[role].unlocked} unlocked, 0 vested
                       </p>
                     </div>
                   ))}
@@ -148,7 +168,7 @@ export default async function VerifyPage({
               ) : (
                 <p>
                   {p.status === "graduated"
-                    ? "Permanent locks could not be verified. Check the migration receipt and try again."
+                    ? "Permanent locks could not be verified. If it migrated in the last minute, try again shortly."
                     : "Position locks can be checked after graduation."}
                 </p>
               )}
