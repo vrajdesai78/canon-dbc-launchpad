@@ -14,7 +14,7 @@ import {
   type Note,
 } from "@/lib/studio"
 import { api, rpc, receipt } from "@/lib/chain"
-import { parentMints, treasury } from "@/lib/markets"
+import { parentMints, sharedConfigs, treasury } from "@/lib/markets"
 import { tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
@@ -27,6 +27,7 @@ type Draft = {
   parent?: string
   note: Note
   signature?: string
+  // "config" only appears in drafts saved before launches shared a config.
   step: "config" | "pool" | "list"
 }
 export function ParentLaunch({
@@ -247,7 +248,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         })
         await checkArtwork(uri, name, symbol)
         d = {
-          step: "config",
+          step: "pool",
           metadataLocalOnly: localOnly,
           parent,
           note: {
@@ -256,13 +257,13 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             symbol,
             wallet: address,
             url: uri,
-            config: await newAccount(),
+            config: sharedConfigs[quoteMint],
             mint: await newAccount(),
           },
         }
         save(d)
       }
-      const p = d.note
+      let p = d.note
       if (address !== p.wallet) throw Error("Reconnect the creator wallet.")
       if (ready && !d.signature && d.step !== "list") {
         if (
@@ -299,11 +300,9 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         save({ ...d, step: "list" })
         return
       }
-      if (d.step === "list" || (!accounts.value[0] && d.step === "pool"))
-        throw Error("Waiting for confirmation. Check again.")
-      const step = accounts.value[0] ? "pool" : "config"
-      save({ ...d, note: p, parent, step, expired: false })
-      setReady(await prepareLaunch(p, treasury, step, quoteMint))
+      p = { ...p, config: sharedConfigs[quoteMint] }
+      save({ ...d, note: p, parent, step: "pool", expired: false })
+      setReady(await prepareLaunch(p, treasury, "pool", quoteMint))
     } catch (e) {
       setReady(undefined)
       setError(e instanceof Error ? e.message : "Check your wallet and retry.")
@@ -329,12 +328,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             </h2>
             <div role="status" className="sr-only">
               {ready &&
-                (draft?.step === "config"
-                  ? "Step one, configuration"
-                  : "Step two, launch") +
-                  ", estimated cost " +
-                  ready.debit +
-                  " lamports"}
+                "Ready to launch, estimated cost " + ready.debit + " lamports"}
             </div>
             {!draft && (
               <>
@@ -530,11 +524,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 ) : draft?.signature ? (
                   "Awaiting confirmation"
                 ) : ready ? (
-                  draft?.step === "config" ? (
-                    "1 of 2: Create configuration"
-                  ) : (
-                    "2 of 2: Launch token"
-                  )
+                  "Launch token"
                 ) : draft ? (
                   draft.expired ? (
                     "Review replacement"
@@ -552,7 +542,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 <Connect />
               </div>
             )}
-            {draft?.step === "config" && !draft.signature && (
+            {draft && draft.step !== "list" && !draft.signature && (
               <button
                 type="button"
                 className="min-h-11 text-sm underline"

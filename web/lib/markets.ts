@@ -1,3 +1,4 @@
+import parents from "./parents.json"
 export const treasury = "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
 type BurnReceipt = {
   signature: string
@@ -17,17 +18,17 @@ export const migrations: Record<string, string> = {
   "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw":
     "3ZvB2Gzk9Sw8wUpTLApmhWT6ChHZMnbvwMbndghbQUqR2GZej1vr4fwVyjenCeW9E9cWqbrHxPeJB7dhzNpgmMMz",
 }
-export const parentMints: Record<string, string> = {
-  MET: "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
-  JUP: "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
-  KMNO: "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
-  BONK: "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
-}
+// Must match api/internal/launch/parents.json. A Go test compares the two.
+export const parentMints: Record<string, string> = Object.fromEntries(
+  parents.map((p) => [p.symbol, p.mint])
+)
+// Every launch against a parent reuses its one verified config.
+export const sharedConfigs: Record<string, string> = Object.fromEntries(
+  parents.map((p) => [p.mint, p.config])
+)
 export const pairArt: Record<string, string> = {
-  A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje: "/ecosystems/MET.png",
-  Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv: "/ecosystems/JUP.png",
-  wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T: "/ecosystems/KMNO.png",
-  "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw": "/ecosystems/BONK.jpg",
+  ...Object.fromEntries(parents.map((p) => [p.mint, p.image])),
+  "2KM1Fz1XiZgVUdSmR92XJ6nYSQepNb5HV29VFZm5bUm5": "/ecosystems/BMAS.jpg",
   "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm": "/ecosystems/DRIP.svg",
   "8hfos6GNGKDcRnpKJ4ezNGHizf2RSTXougynLgxdGqop": "/ecosystems/GUILD.svg",
   "8sHp9R24NHXHpyqFxVqqVDGYXXBWTCE4xeAx4rxTeTff": "/ecosystems/ARMY.svg",

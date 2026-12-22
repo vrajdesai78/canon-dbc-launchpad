@@ -2,11 +2,11 @@
 
 ## Parent token launches · parent-v1
 
-Use the DRIP keys in the embedded catalog to inspect an existing pair. For a new launch, replace builder with the creator wallet and generate fresh config and mint signers. Keep the treasury in the legacy `artist` field and the selected parent mint in `quoteMint`. Current parents are MET, JUP, KMNO and BONK.
+Use the DRIP keys in the embedded catalog to inspect an existing pair. For a new launch, replace builder with the creator wallet, use the parent's shared config and generate a fresh mint signer. Keep the treasury in the legacy `artist` field and the selected parent mint in `quoteMint`. Current parents are MET, JUP, KMNO and BONK.
 
 1. Upload a square image to POST /v1/metadata. Use its returned URI. Local content identifiers are not published to IPFS.
-2. POST /v1/launch/config then /v1/launch/pool. Include name, symbol and uri for the pool. Sign and confirm each before continuing. The creator and the respective fresh account sign each transaction.
-3. POST /v1/launch/inspect then /v1/launch/list with the five keys. The latter checks the actual chain state and persists the listing to the local Studio sidecar. It returns the mint. No Studio approval is required.
+2. POST /v1/launch/target with `quoteMint` for the shared config, then POST /v1/launch/pool with that config plus name, symbol and uri. The creator and the fresh mint sign one transaction.
+3. POST /v1/launch/inspect then /v1/launch/list with the five keys. The latter checks the chain and lists the mint at once. Every API also finds it on chain within about 30 seconds, whichever server launched it. No Studio approval is required.
 4. GET /v1/projects returns the public catalog and later parent-v1 listings. Child pairs have independent status. Both mints have six decimals. Parent reserve, threshold, unclaimed and lifetime fee fields use Units in place of Lamports. SupplyBaseUnits describes issuance. Earlier TIDE, NOTES, PROOF, CANON and REEF markets are not listed.
 5. POST /v1/quote then /v1/buy or /v1/sell as before. On DAMM, migration is optional. The API finds the finalized migration transaction on chain, whoever sent it, and remembers it. Trading fees use distributableFeeUnits and protocolFeeUnits. Rent and network fees remain lamports. POST /v1/launch/locks accepts the five keys and returns the migration signature. It requires zero vested liquidity and at most 10 raw units unlocked, because integer rounding at migration can leave one unit out of the creator lock. The partner receives floor(total / 5) raw units.
 6. POST /v1/fees/claim accepts mint, wallet, role (builder or treasury), source (dbc or damm) and migration for DAMM. Treasury amountOut is gross. Subtract burnUnits, default zero, for the wallet credit. The treasury must sign the claim and burn. Recheck finalized receipts. The frontend lists finalized burn receipts by child mint. New markets have none until a verified claim is recorded.
@@ -70,8 +70,8 @@ The server checks the Devnet genesis hash at startup, then listens on `http://12
 | GET | `/v1/studio` | Load originals, proposals and decisions | Journal |
 | POST | `/v1/studio` | Submit one signed public message | Journal |
 | POST | `/v1/launch/target` | Read the 1,000 quote-token graduation amount | Target |
-| POST | `/v1/launch/config` | Build transaction 1 | Deployment |
-| POST | `/v1/launch/pool` | Build transaction 2 after configuration confirms | Deployment |
+| POST | `/v1/launch/config` | Build a config for an operator or a legacy native pair | Deployment |
+| POST | `/v1/launch/pool` | Build the launch transaction on a confirmed config | Deployment |
 | POST | `/v1/launch/inspect` | Verify a known deployment | Project |
 | POST | `/v1/launch/locks` | Verify finalized migration and position locks | Locks |
 | GET | `/v1/history/{mint}` | Read finalized fills | History |
@@ -211,8 +211,25 @@ With the local frontend and API running, use `node web/scripts/check-trading.mjs
 
 New MET, JUP, KMNO and BONK pairs graduate at 1,000 quote tokens
 (1,000,000,000 raw units). Existing curves retain their stored threshold.
-POST /v1/launch/target with `quoteMint` returns that fixed amount. Launch
-review shows it in the paired token.
+POST /v1/launch/target with `quoteMint` returns that amount and the shared
+config. Launch review shows the amount in the paired token.
+
+### Shared configs and listing
+
+Each listed parent has one immutable DBC config in `internal/launch/parents.json`.
+Every launch reuses it, so the API lists new markets with one program query per
+parent and rebuilds each pool address before trusting it. A failed query keeps
+the last list. Earlier markets on their own configs stay in `catalog.json`.
+Anyone can launch on a shared config outside Canon, but only with its fees,
+target and locks. Set CANON_HIDDEN_MINTS to a comma-separated list to keep mints
+off the public list.
+
+| Parent | Shared config |
+| --- | --- |
+| MET | `CwEhRfWbvFLYBF2fyVEdWzr5xSCBy8k4hoy1dCe5w6nC` |
+| JUP | `9mwbvkGkgPv6HJzNv89vYQUwGagsy68yHFYLJAaUT6Js` |
+| KMNO | `4xLyCs4fZECB4Z9NQ6oGqZn8Nqq247zM67xBskVQjDoK` |
+| BONK | `3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP` |
 
 Run the keeper from api/ with SOLANA_RPC_URL set to Devnet.
 

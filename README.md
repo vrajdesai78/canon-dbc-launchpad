@@ -41,9 +41,9 @@ The locks endpoint finds the migration transaction on chain, or accepts its sign
 
 `GET /v1/projects` inspects embedded trials and artist-bound deployments and returns the same observed fields as inspect, plus any markets it could not verify. Both catalog and inspect return approved only for the exact artist-bound deployment.
 
-All POST /v1/launch routes take builder, artist, config and mint public keys as base58 strings. Use fresh config and mint signers for a new launch. The fixture is for readback only.
+All POST /v1/launch routes take builder, artist, config and mint public keys as base58 strings. For a new launch use the parent's shared config from POST /v1/launch/target and a fresh mint signer. The fixture is for readback only.
 
-- config builds an unsigned config transaction for the builder and new config.
+- config builds an unsigned config transaction for the builder and new config. Listed parents already have one, so launches skip it.
 - pool requires a confirmed matching config and additional name, symbol and uri fields. Builder and new mint sign. Both build routes return unsignedTransaction (base64), signers and lastValidBlockHeight. The caller simulates and submits both builds. Studio handles approvals separately.
 - inspect derives the pool, checks the expected parties, token, curve, fees, metadata and vaults, then returns observed balances and configured allocations. It does not authenticate the input identities. Unverifiable requests return 422. Amounts are decimal strings.
 

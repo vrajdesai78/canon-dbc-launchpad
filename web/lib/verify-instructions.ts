@@ -1,6 +1,6 @@
 import { PublicKey, Transaction } from "@solana/web3.js"
 import { rpc } from "./chain"
-import { treasury, parentMints } from "./markets"
+import { treasury, sharedConfigs } from "./markets"
 import type { Project } from "./projects"
 import type { Note } from "./studio"
 
@@ -88,9 +88,11 @@ export async function verifyLaunch(
   step: "config" | "pool",
   quote = native
 ) {
-  if (quote !== native)
-    ensure(Object.values(parentMints).includes(quote) && artist === treasury)
   const { config, mint, wallet } = n
+  if (quote !== native)
+    ensure(
+      artist === treasury && step === "pool" && sharedConfigs[quote] === config
+    )
   const id = pool(dbc, config, mint, quote)
   const event = pda(dbc, encode("__event_authority"))
   const vault = (m: string) => pda(dbc, encode("token_vault"), key(m), key(id))
@@ -111,9 +113,7 @@ export async function verifyLaunch(
     )
     ensure(
       digest ===
-        (quote === native
-          ? "417d27cc3a36cd0ea4aa72263fa65d9ac3f5da3cf07baaf561ab83a5f1bcdfb1"
-          : "5a660c43cff2e37a1618eacdb3a756c2d7dd343ea0d530ffbbd3e1a815f75e91")
+        "417d27cc3a36cd0ea4aa72263fa65d9ac3f5da3cf07baaf561ab83a5f1bcdfb1"
     )
     take(
       dbc,
