@@ -10,8 +10,7 @@ summary {
 }
 
 .cover,
-.market-art,
-.preview-picture {
+.preview-icon {
   outline: 1px solid var(--border);
   outline-offset: -1px;
 }

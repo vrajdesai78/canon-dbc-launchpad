@@ -2,16 +2,15 @@
 import { MarketChart } from "./market-chart"
 import { TradeSkeleton } from "./progress"
 import { useState, useEffect } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { Select } from "radix-ui"
 import { ArrowLeft, Check, ChevronDown } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
-import { pairArt, migrations } from "@/lib/markets"
+import { migrations } from "@/lib/markets"
 import { type Project, tokens, quoteDecimals } from "@/lib/projects"
 import { Cover, CopyAddress } from "./project-row"
-import { TokenInfo, useArtwork, assetPath } from "./artwork"
+import { TokenInfo } from "./artwork"
 import { Trade } from "./trade"
 
 type Fill = {
@@ -447,12 +446,10 @@ export function Pair({
   const [priceMode, showPrice] = useState(false)
   const Title = inline ? "h2" : "h1"
   const { history, retryHistory, busy, failed } = useHistory(p.mint)
-  const art = useArtwork(p.uri)
   const parent = p.preset === "parent-v1",
     unit = p.quoteSymbol ?? "SOL"
   const burns = receiptsFor(p, markets)
   const stats = p.stats
-  const banner = pairArt[p.mint] || (art && assetPath(art.image))
   const day = history?.fills.filter((t) => t.at >= history.asOf - 86400) ?? []
   const volume = history?.complete24h
     ? tokens(
@@ -472,24 +469,7 @@ export function Pair({
       )}
       <article className="market-stage">
         <section className="market-identity">
-          <div className="market-art">
-            {banner ? (
-              <Image
-                src={banner}
-                alt=""
-                fill
-                priority
-                unoptimized
-                sizes="(max-width: 850px) 92vw, 780px"
-                className="object-cover"
-              />
-            ) : (
-              <span>{p.symbol}</span>
-            )}
-          </div>
-          <div className="identity-line">
-            <Cover p={p} />
-          </div>
+          <Cover p={p} />
           <div className="pair-title">
             <Title className="page-title">
               <Link href={"/projects/" + p.mint}>

@@ -417,21 +417,6 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           </div>
           <aside className="creator-preview">
             <h2 className="section-title">Market preview</h2>
-            <div className="preview-picture">
-              {picture ? (
-                <Image
-                  fill
-                  unoptimized
-                  src={picture}
-                  alt=""
-                  className="object-cover"
-                />
-              ) : (
-                <span className="text-muted-foreground">
-                  {(symbol || "").slice(0, 4)}
-                </span>
-              )}
-            </div>
             <div className="preview-line">
               <div className="preview-icon">
                 {picture ? (
