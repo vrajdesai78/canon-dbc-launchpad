@@ -6,10 +6,11 @@ import { Retry } from "@/components/project-row"
 type Props = { params: Promise<{ mint: string }> }
 export async function generateMetadata({ params }: Props) {
   const { mint } = await params
+  const p = (await loadCatalog())?.projects.find((p) => p.mint === mint)
+  if (!p) return { title: "Market" }
   return {
-    title:
-      (await loadCatalog())?.projects.find((p) => p.mint === mint)?.symbol ||
-      "Project",
+    title: p.symbol,
+    description: `${p.name} (${p.symbol}) trades in ${p.quoteSymbol ?? "SOL"} on Canon.`,
   }
 }
 export default async function Project({ params }: Props) {

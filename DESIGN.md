@@ -1,14 +1,20 @@
 ---
 name: Canon
-description: Quiet black markets. Token imagery carries color. Trading stays beside the facts.
+description: Dark market home. Token imagery carries color. Trading stays beside the facts.
 colors:
-  ink: "#0C0C0B"
-  paper: "#F4F1EA"
-  raised: "#161614"
-  line: "#2A2A27"
-  muted: "#B7B2A8"
+  ink: "#101010"
+  paper: "#FFFFFF"
+  raised: "#181A1C"
+  line: "#2A2A2A"
+  muted: "#999999"
   brass: "#C4A46A"
   warning: "#E7B2A8"
+  up: "#45D09D"
+  down: "#F16056"
+  amber: "#FDA24A"
+  accent: "#242628"
+  line-strong: "#3A3A3A"
+  control: "#6B6B6B"
 typography:
   display:
     fontFamily: "Source Serif 4, serif"
@@ -61,7 +67,7 @@ components:
     height: "2.75rem"
 ---
 
-## Quiet black · Market and launch
+## Canon home board · Market and launch
 
 A buyer should be able to identify the exact mint, see what one unit costs, check liquidity and start a trade from Explore. A creator should see the result of a name, symbol or image change before connecting a wallet. MET, JUP, KMNO and BONK are the quote currencies. Select by mint. Each currency has a separate acquisition link. Treat the quote asset as a unit everywhere.
 
@@ -76,13 +82,13 @@ A buyer should be able to identify the exact mint, see what one unit costs, chec
 
 ### Navigation
 
-Explore opens the active market. Holdings groups the connected wallet’s SPL balances by catalog mint and estimates value in the trading currency. Creator filters child launches by builder and shows activity for one at a time. Keep native acquisition pools out of My launches. Keep lock checks accessible from the selected pair. Launch token opens the form directly.
+Explore opens the home board. Header holds Canon, Explore, Holdings, Creator, centred search by name or mint with a `/` shortcut, Launch token and the wallet. Holdings groups the connected wallet’s SPL balances by catalog mint and estimates value in the trading currency. Creator filters child launches by builder and shows activity for one at a time. Keep native acquisition pools out of My launches. Keep lock checks accessible from the selected pair. Launch token opens the form directly.
 
 ### Buyer path
 
-1. Explore opens on a real market. Search name, symbol or mint, filter by stage or recall saved mints. Save locally. Never manufacture other rows, trends, social endorsements, or a safety score.
+1. Explore opens on the home board. Show Migrating Soon and Migrated from the live catalog. Quote tokens are not listed; reach them from the trade panel. Stage columns are open rows with artwork, a quote-token badge, curve progress and price and cap chips. Board figures are rounded; the market page keeps full precision. Search name, symbol or mint. Never manufacture other rows, trends, social endorsements, dollar figures, or a safety score. A row opens the market page.
 2. Default to MCap. Switch to Price in the selected quote currency. Keep zero circulating value separate from FDV. Show the selected token artwork, symbol pair, copyable address, venue, indicative price, estimated market cap, liquidity and 24-hour quote volume. Put the trade control next to this identity on desktop, immediately below it on narrow screens. Clear entered amounts when changing sides or mints.
-3. Quote in the actual input currency. Price does not imply a fill. Review the wallet-specific output, minimum, fee, rent and slippage before signing. Preserve pending signatures and the outbound Explorer link.
+3. Quote in the actual input currency. Price does not imply a fill. Show the wallet-specific output, minimum, trading fee, network fee, rent and slippage live beside the amount. One click opens the wallet for the quote on screen. Never sign worse terms than those shown. Fee claims keep a separate review. Preserve pending signatures and the outbound Explorer link.
 4. Below the trade, offer buy and sell filters plus newest and largest ordering. Distinguish the fee payer from the trader. Expose actual executions, fee allocation, supply, fully diluted valuation, reserves and dated evidence. Never count pending burns. Burn receipts name the quote token, the Canon claim, the half that was burned, and the half Canon kept. Liquidity locks stay with token details. Burns are treasury-signed, with no guaranteed schedule.
 
 ### Creator path
@@ -97,7 +103,7 @@ Use finalized opposing vault deltas for activity. Report net movement per transa
 
 ### Visual and interaction rules
 
-Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Ink canvas, charcoal surfaces, hairline separators, paper primary controls. Gold identifies the burn or fee. New launches use their own crop. Keep navigation, filters, market, and activity in that order. No hero copy or activity ticker. Use a 1240px shell, roughly two-thirds market to one-third order, 20–28px internal spacing and 44px main targets. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
+Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Dark canvas, charcoal surfaces, hairline separators, paper primary controls. Brass identifies the burn or fee. Green marks curve progress, buys and gains. Amber marks Launch token, the text caret and primary hover, nothing else. No status dots, no slanted arrow icons, and no facts strung together with middle dots. New launches use their own crop. Home keeps navigation, search, then Migrating Soon and Migrated. Market pages keep identity, trade, and activity. No hero copy or activity ticker. The mark is a square C around a smaller block, the paired token. Straight edges only, one colour, drawn on a 16px grid in `web/app/icon.svg`. The share card uses the mark, the name, one line and Canon’s own token artwork, with no third-party logos. Use a 1240px shell, roughly two-thirds market to one-third order, 20–28px internal spacing and 44px main targets. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
 
 ### Trade charts and freshness
 

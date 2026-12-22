@@ -3,7 +3,11 @@ import { loadCatalog, statusLabel, type Project } from "@/lib/projects"
 import { migrations } from "@/lib/markets"
 import { short } from "@/lib/chain"
 import { ShieldCheck } from "lucide-react"
-export const metadata = { title: "Liquidity locks" }
+export const metadata = {
+  title: "Liquidity locks",
+  description:
+    "Check whether a migrated market's liquidity positions are permanently locked.",
+}
 type Position = {
   owner: string
   position: string
@@ -105,7 +109,7 @@ export default async function VerifyPage({
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold">
-                  {p.symbol} / {p.quoteSymbol ?? "◎"}
+                  {p.symbol} / {p.quoteSymbol ?? "SOL"}
                 </h2>
                 <Link href={"/projects/" + p.mint} className="pill-action">
                   Open market
@@ -114,12 +118,12 @@ export default async function VerifyPage({
               <p>{statusLabel(p.status)}</p>
               {proof ? (
                 <>
-                  <h3 className="flex items-center gap-2 border-t pt-5 font-semibold text-[#7bdba4]">
+                  <h3 className="flex items-center gap-2 border-t pt-5 font-semibold text-[var(--up)]">
                     <ShieldCheck />
                     Both positions permanently locked
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    DAMM v2 <Account address={proof.pool} /> · Finalized slot{" "}
+                    DAMM v2 <Account address={proof.pool} />, finalized slot{" "}
                     {proof.slot}
                   </p>
                   {(["builder", "artist"] as const).map((role) => (
@@ -128,15 +132,15 @@ export default async function VerifyPage({
                         {role === "artist" && p.preset === "parent-v1"
                           ? "Canon"
                           : role}{" "}
-                        · {role === "builder" ? 80 : 20}%
+                        {role === "builder" ? 80 : 20}%
                       </strong>
                       <p className="text-sm">
-                        Owner <Account address={proof[role].owner} /> · Position{" "}
+                        Owner <Account address={proof[role].owner} />, position{" "}
                         <Account address={proof[role].position} />
                       </p>
                       <p className="text-sm break-words text-muted-foreground">
-                        {proof[role].permanent} raw liquidity locked · 0
-                        unlocked · 0 vested
+                        {proof[role].permanent} raw liquidity locked, 0
+                        unlocked, 0 vested
                       </p>
                     </div>
                   ))}

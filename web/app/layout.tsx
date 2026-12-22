@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import {
   Schibsted_Grotesk,
   Source_Code_Pro,
@@ -7,6 +7,7 @@ import {
 
 import "./globals.css"
 import "./polish.css"
+import "./home.css"
 import { WalletProvider } from "@/components/wallet"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -27,13 +28,21 @@ const mono = Source_Code_Pro({
   variable: "--font-mono",
 })
 
+const description =
+  "Launch a token priced in MET, JUP, KMNO or BONK and trade it on a bonding curve."
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://canon.vrajdesai.dev"),
   title: {
     default: "Canon",
-    template: "%s · Canon",
+    template: "%s | Canon",
   },
-  description: "Launch and trade tokens paired with existing currencies.",
+  description,
+  openGraph: { siteName: "Canon", type: "website" },
+  twitter: { card: "summary_large_image" },
 }
+
+export const viewport: Viewport = { themeColor: "#101010" }
 
 export default function RootLayout({
   children,
