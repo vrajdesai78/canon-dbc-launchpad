@@ -48,6 +48,16 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 		v, ok := reads[m]
 		return v.result, ok && time.Since(v.at) < 25*time.Second && v.at.After(trades.since(m.Mint.String()))
 	}
+	// last returns an expired snapshot, so a slow or failed read hides nothing.
+	last := func(m launch.Market) (any, time.Duration) {
+		mu.Lock()
+		defer mu.Unlock()
+		v, ok := reads[m]
+		if age := time.Since(v.at); ok && age < 10*time.Minute {
+			return v.result, age
+		}
+		return nil, 0
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		rows, err := markets()
 		if err != nil {
@@ -70,7 +80,17 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 				values[i] = v
 				continue
 			}
-			pending++
+			// Show recent figures at once and refresh them behind the response.
+			// After a new trade or a longer gap, wait briefly for fresh ones.
+			old, age := last(m)
+			values[i] = old
+			instant := old != nil && age < 2*time.Minute && !trades.since(m.Mint.String()).After(time.Now().Add(-age))
+			if instant {
+				ready = true
+			} else {
+				ready = ready || old != nil
+				pending++
+			}
 			go func() {
 				// A slow read outlives this request so the next one can use it.
 				ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 18*time.Second)
@@ -104,9 +124,11 @@ func catalog(markets func() ([]launch.Market, error), inspect inspectFunc, trade
 					return v, e
 				})
 				if err != nil {
-					v = nil
+					v = old
 				}
-				results <- item{i, v}
+				if !instant {
+					results <- item{i, v}
+				}
 			}()
 		}
 		// Bound the wait for a partial response once usable results exist.

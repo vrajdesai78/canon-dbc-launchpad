@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -74,6 +75,47 @@ func TestCatalogSlowMarket(t *testing.T) {
 		if strings.Contains(read(), "market unavailable") {
 			t.Fatal("slow market never cached")
 		}
+	})
+}
+
+// Known markets stay visible, at once, when later reads are slow or failing.
+func TestCatalogKeepsKnownMarkets(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rows, err := launch.Catalog()
+		require(t, err)
+		var failing atomic.Bool
+		var count atomic.Int32
+		h := catalog(func() ([]launch.Market, error) { return rows[:4], nil }, func(ctx context.Context, m launch.Market) (any, error) {
+			if failing.Load() {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
+			count.Add(1)
+			return m.Mint, nil
+		}, &freshness{})
+		read := func(limit time.Duration, missing int) {
+			t.Helper()
+			start, w := time.Now(), httptest.NewRecorder()
+			h(w, httptest.NewRequest("GET", "/", nil))
+			if n := strings.Count(w.Body.String(), "market unavailable"); n != missing || time.Since(start) > limit {
+				t.Fatal("missing", n, "after", time.Since(start))
+			}
+		}
+		read(0, 0)
+		time.Sleep(time.Minute)
+		read(0, 0) // Stale figures now, fresh ones behind them.
+		synctest.Wait()
+		if count.Load() != 8 {
+			t.Fatal("no background refresh", count.Load())
+		}
+		failing.Store(true)
+		time.Sleep(time.Minute)
+		read(0, 0)
+		time.Sleep(4 * time.Minute)
+		read(19*time.Second, 0)
+		time.Sleep(10 * time.Minute)
+		read(19*time.Second, 4)
+		time.Sleep(20 * time.Second)
 	})
 }
 
