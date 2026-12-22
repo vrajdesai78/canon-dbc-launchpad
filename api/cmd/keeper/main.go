@@ -71,7 +71,7 @@ func main() {
 }
 
 func runBurns(ctx context.Context, once, dry bool, least, daily uint64, every time.Duration) error {
-	b := burner{treasury: launch.Treasury(), min: least, budget: daily, dir: filepath.Join(".keeper", "burns"), now: time.Now, poll: time.Second}
+	b := burner{treasury: launch.Treasury(), min: least, budget: daily, dir: filepath.Join(".keeper", "burns"), now: time.Now, poll: 2 * time.Second, gap: 2 * time.Second}
 	if !dry {
 		var err error
 		if b.signer, err = loadTreasury(os.Getenv("CANON_TREASURY_KEYPAIR")); err != nil {

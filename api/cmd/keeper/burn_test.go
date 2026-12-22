@@ -20,6 +20,7 @@ type fake struct {
 	out      uint64
 	burn     uint64
 	err      error
+	flaky    int // Inspect failures before it succeeds.
 	migrated uint8
 	claims   int
 	sent     []solana.Signature
@@ -29,6 +30,10 @@ type fake struct {
 }
 
 func (f *fake) Inspect(context.Context, launch.Market) (launch.Snapshot, error) {
+	if f.flaky > 0 {
+		f.flaky--
+		return launch.Snapshot{}, errors.New("rate limited")
+	}
 	p := common.Pool{}
 	p.PartnerQuoteFee, p.IsMigrated = f.out, f.migrated
 	return launch.Snapshot{Pool: &p}, nil
@@ -86,6 +91,18 @@ func TestBurnClaims(t *testing.T) {
 	unlisted.QuoteMint = solana.NewWallet().PublicKey()
 	if err := b.pass(t.Context(), []launch.Market{unlisted}); err != nil || f.claims != 1 {
 		t.Fatal("claimed an unlisted parent")
+	}
+}
+
+func TestBurnRetriesRead(t *testing.T) {
+	f, b, m := burnCase(t)
+	f.flaky = 1
+	if err := b.pass(t.Context(), []launch.Market{m}); err != nil || len(f.sent) != 1 {
+		t.Fatal("one failed read stopped the claim", err)
+	}
+	f.flaky = 2
+	if b.pass(t.Context(), []launch.Market{m}) == nil {
+		t.Fatal("hid an unavailable market")
 	}
 }
 

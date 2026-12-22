@@ -61,6 +61,7 @@ type burner struct {
 	dir      string
 	now      func() time.Time
 	poll     time.Duration
+	gap      time.Duration // Pause between markets, for rate-limited RPCs.
 }
 
 // loadTreasury refuses any key other than the treasury fixed in the configs.
@@ -105,8 +106,14 @@ func (b *burner) pass(ctx context.Context, rows []launch.Market) error {
 		if !launch.CurrentParent(m.QuoteMint) {
 			continue
 		}
-		op, cancel := context.WithTimeout(ctx, 25*time.Second)
+		if err := sleep(ctx, b.gap); err != nil {
+			return err
+		}
+		op, cancel := context.WithTimeout(ctx, 40*time.Second)
 		v, err := b.claims.Inspect(op, m)
+		if err != nil && sleep(op, 5*b.gap) == nil {
+			v, err = b.claims.Inspect(op, m)
+		}
 		cancel()
 		if err != nil {
 			slog.Warn("burn", "mint", m.Mint.String(), "state", "market unavailable")
@@ -126,14 +133,21 @@ func (b *burner) pass(ctx context.Context, rows []launch.Market) error {
 			cancel()
 			slog.Info("burn", "mint", m.Mint.String(), "source", source, "state", state)
 			failed = errors.Join(failed, err)
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(b.poll):
+			if err := sleep(ctx, b.gap); err != nil {
+				return err
 			}
 		}
 	}
 	return failed
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(d):
+		return nil
+	}
 }
 
 func (b *burner) claim(ctx context.Context, m launch.Market, source string) (string, error) {
