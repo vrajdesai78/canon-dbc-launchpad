@@ -1,8 +1,8 @@
 # Canon
 
-Launch and trade tokens against TIDE, NOTES, PROOF or CANON on Solana Devnet. Explore lists parent markets. Launch accepts a token image, name, ticker and optional description. The browser prepares metadata and signs two transactions with the connected wallet and local account keys.
+Launch and trade tokens against MET, JUP, KMNO or BONK on Solana Devnet. Explore lists parent markets. Launch accepts a token image, name, ticker and optional description. The browser prepares metadata and signs two transactions with the connected wallet and local account keys.
 
-[Interface guide](DESIGN.md) · [Markets and migrations](docs/markets.md) · [REEF receipts and lock proof](docs/reef.md) · [Go API](docs/api.md)
+[Interface guide](DESIGN.md) · [Markets and migrations](docs/markets.md) · [Go API](docs/api.md)
 
 The current parent-v1 flow supersedes the artist walkthrough below. Historical native-quote pools and their APIs remain available. The treasury claims its share manually. Canon's claim builder includes a burn of half the quote tokens collected, rounded down. The treasury could bypass the app, so only confirmed burns count. No automatic burn service, trader incentives or custom program.
 
@@ -96,6 +96,6 @@ For a hosted launch, set CANON_METADATA_ORIGIN on the Go API to the permanent pu
 
 [Quote, buy, sell and claim fees](docs/trading-api.md) on DBC and DAMM v2. The wallet signs and submits. See [finalized Devnet receipts](docs/devnet.md) for both venues.
 
-## TIDE walkthrough
+## Catalog walkthrough
 
-With the Go API and web server running, [Explore](http://localhost:3000/) shows the catalog and public originals. Choose Remix on Silver Key to preselect it in Studio. [Verify TIDE](http://localhost:3000/verify?q=HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A) reads the finalized DAMM positions via the Go API. [Fee receipts](http://localhost:3000/fees) shows a fixed [first-round reconciliation](docs/devnet.md#tide-fee-reconciliation-2026-12-19). The local signed Studio journal must contain TIDE for catalog and lock checks. Migration receipts are prefilled for TIDE and CANON. Other graduated projects require the migration signature on their trading panel.
+With the Go API and web server running, [Explore](http://localhost:3000/) lists DRIP, GUILD, ARMY, JPD, GUARD, YLAB, BREW and ARCADE. Each child page links to its MET, JUP, KMNO or BONK parent. [Verify MET](http://localhost:3000/verify?q=A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje) reads the finalized DAMM positions via the Go API. Migration receipts are prefilled for those four parents. Earlier TIDE, NOTES, PROOF, CANON, REEF, INK, LENS and ECHO markets stay on chain as historical evidence and are not listed.

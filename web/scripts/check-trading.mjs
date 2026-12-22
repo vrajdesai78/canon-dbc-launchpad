@@ -63,7 +63,7 @@ await p.addInitScript(() => {
   )
 })
 const home = "http://127.0.0.1:3000",
-  ink = "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr"
+  drip = "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 const spec = JSON.parse(
@@ -121,7 +121,7 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
   }[method]
   return r.fulfill({ json: { result } })
 })
-await p.goto(home + "/projects/" + ink)
+await p.goto(home + "/projects/" + drip)
 const panel = p.locator(".trade-panel")
 await panel.waitFor()
 for (const width of [390, 320, 1280]) {
@@ -172,7 +172,7 @@ const frozen = count
 await p.waitForTimeout(5600)
 assert.equal(frozen, count)
 console.log("fresh review frozen")
-const key = "canon.pending." + wallet + ink,
+const key = "canon.pending." + wallet + drip,
   signature = "1".repeat(64)
 async function resume(value) {
   await p.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value])
@@ -216,15 +216,15 @@ console.log("legacy clear passed")
 const launchKey = "canon.parent." + wallet
 const draft = {
   step: "config",
-  parent: "NOTES",
+  parent: "MET",
   note: {
-    title: "Ink",
-    symbol: "INK",
+    title: "Meteor Supply",
+    symbol: "DRIP",
     wallet,
     config:
       spec.paths["/v1/launch/list"].post.requestBody.content["application/json"]
         .example.config,
-    mint: ink,
+    mint: drip,
     url: "ipfs://art",
   },
 }
@@ -234,7 +234,7 @@ async function restore(d) {
     [launchKey, d]
   )
   await p.goto(home + "/studio")
-  await p.getByText("Ink / NOTES", { exact: true }).waitFor()
+  await p.getByText("Meteor Supply / MET", { exact: true }).waitFor()
 }
 await restore(draft)
 const warning = p.getByText(/Local metadata only/)
@@ -243,7 +243,7 @@ await p.reload()
 await warning.waitFor()
 await restore({
   ...draft,
-  note: { ...draft.note, url: "https://example.org/ink" },
+  note: { ...draft.note, url: "https://example.org/drip" },
 })
 assert.equal(await warning.count(), 0)
 await restore({
@@ -263,18 +263,20 @@ assert.equal(
 )
 let listed = 0
 await p.route("**/api/launch/inspect", (r) =>
-  r.fulfill({ json: { name: "Ink", symbol: "INK", uri: "ipfs://art" } })
+  r.fulfill({
+    json: { name: "Meteor Supply", symbol: "DRIP", uri: "ipfs://art" },
+  })
 )
 await p.route("**/api/launch/list", (r) => {
   listed++
-  return r.fulfill({ json: { mint: ink } })
+  return r.fulfill({ json: { mint: drip } })
 })
 await p.evaluate(
   ([k, d]) => localStorage.setItem(k, JSON.stringify(d)),
   [launchKey, { ...draft, step: "pool", signature, lastValidBlockHeight: "9" }]
 )
 await p.reload()
-await p.waitForURL(home + "/projects/" + ink)
+await p.waitForURL(home + "/projects/" + drip)
 assert.equal(listed, 1)
 assert.equal(submitted, 0)
 assert.deepEqual(errors, [])

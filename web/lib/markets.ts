@@ -1,5 +1,3 @@
-import childBurns from "./child-burns.json"
-export const reef = "E8p2wdtoyErv6io1G1GqH6nQ2rJ3ShJgReEcJqFbLjhm"
 export const treasury = "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
 type BurnReceipt = {
   signature: string
@@ -8,60 +6,34 @@ type BurnReceipt = {
   slot?: number
   gross?: number
 }
-export const burnReceipts: Record<string, BurnReceipt[]> = {
-  ...childBurns,
-  [reef]: [
-    {
-      signature:
-        "vR2gugdhCSh1LWPMeLhiqiW3CEDF7Sj8tqZXvKxHzwmLPQFAxX5qALo9ULrNm7eNVkK2JovcV2vTZ8jyXw3bMLt",
-      amount: 821839,
-      label: "Bonding curve",
-      slot: 535221952,
-      gross: 1643678,
-    },
-    {
-      signature:
-        "2tL4wKah679yG3DEx9Lurp7WuLPsvJ1aEFkYm8eGouWgo8VTT4aqSEsCrYDvYu5HSc2ocxdvyJMPXxuPDeeK5BR9",
-      amount: 10961,
-      label: "DAMM v2",
-      slot: 535222722,
-      gross: 21923,
-    },
-  ],
-}
-export const lockReceipt =
-  "2ZRTf3pgThgov3pJxTzMK9rJSE3V7bFvhaEGqmpcCA7AHXharMamP2HuRtFJqMJbQnVtMdPC8Vhgm6EpcdxAg68s"
-export const tide = "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A"
-export const trial = "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+export const burnReceipts: Record<string, BurnReceipt[]> = {}
 export const migrations: Record<string, string> = {
-  "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE":
-    "3u1KN9XaoemptDJ4EWUVewTUfa63iRq2tHUwWxgTGeY7qoAgYyqSQBB97GVVD1gEJeYt27urpN45Jkm4TsLzPstK",
-  "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD":
-    "4zV8VbpgRU3FpkHyG3vpRGymvj92GqTPzuDW3pxTkascUWWhTi128GzF2Vq1sJ9985FFKDJ9yN6k1TqXgCbLecq",
-  [reef]:
-    "4Wxz4mhMhzpYqpmjsfPYtt5e3NncxGRkEYhxkvroEMXoczczD7fdicDQM9tgU3kK5xCerb7Z8FL7vLH73csxCD1q",
-  [trial]:
-    "42oQKDiVyUHEaERbTfGPkoMTM5oFahhKzUukMrWK8zpfGZV8RaBEPDMTwCs6q2qFGrijpDGcgwYFywvSLQfr43UR",
-  [tide]:
-    "34pYKfkjXRvkAE1TtJqwM7Vr6AbQybMARYK5VePafWoafQpS2QguvTsm6NFgiwP1MMv1L9mAyv8wv5E3spFe5uL1",
+  A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje:
+    "5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH",
+  Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv:
+    "2gajd1h2hWjLhGEUgATCqDCgq4jrtPE3uRTMrE8Z5uZNpyFVtHgmywARqockg5HdZG8oxFPdd68RBW3NWohpQapz",
+  wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T:
+    "4epwvjRtvjjSNvDhdvu989qLwfmZkXLoZJbWeR6GufrHoZTgNubHR3ugeAnnzQQBGsKFjVbC3ycXS7xUE8rXUVhL",
+  "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw":
+    "3ZvB2Gzk9Sw8wUpTLApmhWT6ChHZMnbvwMbndghbQUqR2GZej1vr4fwVyjenCeW9E9cWqbrHxPeJB7dhzNpgmMMz",
 }
-export const covers: Record<string, string> = {
-  [tide]: "0 0",
-  [trial]: "100% 100%",
-  "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE": "100% 0",
-  "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD": "0 100%",
-}
-export const silverKey =
-  "f05752eaa106f6a363cdce23f5f38f0d0b9b03cf2bcbd7ccfb40fff000f9f803"
-
 export const parentMints: Record<string, string> = {
-  TIDE: tide,
-  NOTES: "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
-  PROOF: "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD",
-  CANON: trial,
+  MET: "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
+  JUP: "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
+  KMNO: "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
+  BONK: "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
 }
 export const pairArt: Record<string, string> = {
-  FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr: "/INK.svg",
-  BRK6kPXpS4sMuxQZM3YXhVAnN4U59uNN2DPhqjxxwknT: "/LENS.svg",
-  "938TWntug5KqmCXnikzTXpcHF8MLgbQ8kU43YPsNZr8m": "/ECHO.svg",
+  A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje: "/ecosystems/MET.png",
+  Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv: "/ecosystems/JUP.png",
+  wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T: "/ecosystems/KMNO.png",
+  "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw": "/ecosystems/BONK.jpg",
+  "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm": "/ecosystems/DRIP.svg",
+  "8hfos6GNGKDcRnpKJ4ezNGHizf2RSTXougynLgxdGqop": "/ecosystems/GUILD.svg",
+  "8sHp9R24NHXHpyqFxVqqVDGYXXBWTCE4xeAx4rxTeTff": "/ecosystems/ARMY.svg",
+  FsfxssYednS6aN8z65RxzPiTGKfJ4LD6ePWQzkVDQmSp: "/ecosystems/JPD.svg",
+  "2GSYVeeaPThY5hdY5gQWnYrVGULiHjFg8Q3xC6w3y2T8": "/ecosystems/GUARD.svg",
+  "8EsCKyhiSo9Bs6kvjfqKfq5y7EMdSdZ4tQZ2gxRBSvjE": "/ecosystems/YLAB.svg",
+  FPLVGC6kqAU5wRkRdkp84GZNf3eJjyyYtskTfR2s8ZXa: "/ecosystems/BREW.svg",
+  ETwjq8uM3YHSHown4pwTp2mBfBdQbSvBYT9LpigoT251: "/ecosystems/ARCADE.svg",
 }

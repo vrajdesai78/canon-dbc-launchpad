@@ -63,7 +63,7 @@ components:
 
 ## Quiet black · Market and launch
 
-A buyer should be able to identify the exact mint, see what one unit costs, check liquidity and start a trade from Explore. A creator should see the result of a name, symbol or image change before connecting a wallet. TIDE, NOTES, PROOF and CANON are existing quote currencies. Select by mint. Each currency has a separate acquisition link. Treat the quote asset as a unit everywhere.
+A buyer should be able to identify the exact mint, see what one unit costs, check liquidity and start a trade from Explore. A creator should see the result of a name, symbol or image change before connecting a wallet. MET, JUP, KMNO and BONK are the quote currencies. Select by mint. Each currency has a separate acquisition link. Treat the quote asset as a unit everywhere.
 
 ### Reference decisions
 
@@ -83,7 +83,7 @@ Explore opens the active market. Holdings groups the connected wallet’s SPL ba
 1. Explore opens on a real market. Search name, symbol or mint, filter by stage or recall saved mints. Save locally. Never manufacture other rows, trends, social endorsements, or a safety score.
 2. Default to MCap. Switch to Price in the selected quote currency. Keep zero circulating value separate from FDV. Show the selected token artwork, symbol pair, copyable address, venue, indicative price, estimated market cap, liquidity and 24-hour quote volume. Put the trade control next to this identity on desktop, immediately below it on narrow screens. Clear entered amounts when changing sides or mints.
 3. Quote in the actual input currency. Price does not imply a fill. Review the wallet-specific output, minimum, fee, rent and slippage before signing. Preserve pending signatures and the outbound Explorer link.
-4. Below the trade, offer buy and sell filters plus newest and largest ordering. Distinguish the fee payer from the trader. Expose actual executions, fee allocation, supply, fully diluted valuation, reserves and dated evidence. Never count pending burns. Burn receipts name the quote token, the Canon claim, the half that was burned, and the half Canon kept. Liquidity locks stay with token details. TIDE burns are treasury-signed, with no guaranteed schedule.
+4. Below the trade, offer buy and sell filters plus newest and largest ordering. Distinguish the fee payer from the trader. Expose actual executions, fee allocation, supply, fully diluted valuation, reserves and dated evidence. Never count pending burns. Burn receipts name the quote token, the Canon claim, the half that was burned, and the half Canon kept. Liquidity locks stay with token details. Burns are treasury-signed, with no guaranteed schedule.
 
 ### Creator path
 
@@ -97,7 +97,7 @@ Use finalized opposing vault deltas for activity. Report net movement per transa
 
 ### Visual and interaction rules
 
-Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Ink canvas, charcoal surfaces, hairline separators, paper primary controls. Gold identifies the burn or fee. Keep the saturated coral print specific to REEF. New launches use their own crop. Keep navigation, filters, market, and activity in that order. No hero copy or activity ticker. Use a 1240px shell, roughly two-thirds market to one-third order, 20–28px internal spacing and 44px main targets. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
+Use the tokens above. Schibsted Grotesk labels, tabular numeric figures, Source Code Pro addresses. Ink canvas, charcoal surfaces, hairline separators, paper primary controls. Gold identifies the burn or fee. New launches use their own crop. Keep navigation, filters, market, and activity in that order. No hero copy or activity ticker. Use a 1240px shell, roughly two-thirds market to one-third order, 20–28px internal spacing and 44px main targets. Use native controls with visible keyboard focus and reduced motion. Verify at 390 and 1280 pixels, long names, missing quotes, failed reads, wallet rejection and the single-market empty states.
 
 ### Trade charts and freshness
 

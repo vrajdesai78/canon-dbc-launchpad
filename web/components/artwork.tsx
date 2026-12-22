@@ -8,7 +8,13 @@ export function assetPath(uri: string) {
     /^(?:ipfs:\/\/|https:\/\/[^?#]+\/api\/assets\/)(bafkrei[a-z2-7]{52})$/.exec(
       uri
     )?.[1]
-  return id ? "/api/assets/" + id : ""
+  if (id) return "/api/assets/" + id
+  // Permanent catalog metadata stays on this origin, including local previews.
+  const hosted =
+    /^(?:https:\/\/canon\.vrajdesai\.dev)?(\/ecosystems\/[A-Z0-9]{1,10}\.(?:json|png|jpg|svg))$/.exec(
+      uri
+    )?.[1]
+  return hosted ?? ""
 }
 type Document = {
   name: string

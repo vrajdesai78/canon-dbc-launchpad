@@ -129,11 +129,15 @@ func TestDevnetHTTP(t *testing.T) {
 			require(t, json.NewDecoder(res.Body).Decode(output))
 		}
 	}
-	markets, err := launch.Catalog()
-	require(t, err)
+	market := launch.Market{
+		Builder: solana.MustPublicKeyFromBase58("BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"),
+		Artist:  solana.MustPublicKeyFromBase58("7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR"),
+		Config:  solana.MustPublicKeyFromBase58("2RqChhE2d55g81cUvtgizyhxnBDSLzqxP9Y4NyKoEuqk"),
+		Mint:    solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"),
+	}
 	if step == "threshold" {
 		// Simulate only. Do not sign or close the active market.
-		o := launch.Order{Mint: markets[0].Mint, Wallet: markets[0].Builder, Side: "buy", Mode: "partialFill", Amount: "110000000"}
+		o := launch.Order{Mint: market.Mint, Wallet: market.Builder, Side: "buy", Mode: "partialFill", Amount: "110000000"}
 		var response struct {
 			QuoteID string
 			Quote   launch.Preview
@@ -162,12 +166,12 @@ func TestDevnetHTTP(t *testing.T) {
 	}
 	builder := load(os.Getenv("SOLANA_KEYPAIR_PATH"))
 	buyer := load(filepath.Join(dir, "canon-devnet-01a28952", "buyer.json"))
-	if builder.PublicKey() != markets[0].Builder || buyer.PublicKey().String() != "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq" {
+	if builder.PublicKey() != market.Builder || buyer.PublicKey().String() != "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq" {
 		t.Fatal("wrong trial wallets")
 	}
 	if step == "fund" {
 		artist := load(filepath.Join(dir, "canon-seed-01", "artist.json"))
-		if artist.PublicKey() != markets[0].Artist {
+		if artist.PublicKey() != market.Artist {
 			t.Fatal("wrong artist")
 		}
 		var ix []solana.Instruction
@@ -192,7 +196,7 @@ func TestDevnetHTTP(t *testing.T) {
 		return
 	}
 	venue := os.Getenv("CANON_VENUE")
-	market, migration, artistDir := markets[0], "", "canon-seed-01"
+	migration, artistDir := "", "canon-seed-01"
 	if venue == "damm" {
 		market, migration, artistDir = migrated.Market, migrated.Migration, "canon-devnet-01a28952"
 	} else if venue != "dbc" {

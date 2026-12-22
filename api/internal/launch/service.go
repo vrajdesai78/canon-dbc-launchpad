@@ -66,10 +66,24 @@ var parents = map[solana.PublicKey]string{
 	solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"): "NOTES",
 	solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"): "PROOF",
 	solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"): "CANON",
+	solana.MustPublicKeyFromBase58("A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"): "MET",
+	solana.MustPublicKeyFromBase58("Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv"): "JUP",
+	solana.MustPublicKeyFromBase58("wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T"):  "KMNO",
+	solana.MustPublicKeyFromBase58("3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"): "BONK",
 }
 
 // ParentSymbol identifies a supported six-decimal Devnet quote mint.
 func (m Market) ParentSymbol() string { return parents[m.QuoteMint] }
+
+// CurrentParent reports whether a quote mint is one of the public MET, JUP, KMNO or BONK parents.
+func CurrentParent(mint solana.PublicKey) bool {
+	switch parents[mint] {
+	case "MET", "JUP", "KMNO", "BONK":
+		return true
+	default:
+		return false
+	}
+}
 
 func (m Market) quote() solana.PublicKey {
 	if m.QuoteMint.IsZero() {

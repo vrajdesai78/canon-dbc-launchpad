@@ -29,9 +29,13 @@ func TestReef(t *testing.T) {
 	check(t, e)
 	root := filepath.Join(home, ".config/solana")
 	dir := filepath.Join(root, "canon-reef-01")
-	rows, e := Catalog()
-	check(t, e)
-	m := rows[3]
+	m := Market{
+		Builder:   solana.MustPublicKeyFromBase58("BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"),
+		Artist:    treasury,
+		Config:    solana.MustPublicKeyFromBase58("9JEv4Vdg2r56nQacnSYpj8fx9PTXFF8SmfiB551T8NxT"),
+		Mint:      solana.MustPublicKeyFromBase58("E8p2wdtoyErv6io1G1GqH6nQ2rJ3ShJgReEcJqFbLjhm"),
+		QuoteMint: tide,
+	}
 	builder, e := solana.PrivateKeyFromSolanaKeygenFile(filepath.Join(root, "id.json"))
 	check(t, e)
 	buyer := signer(t, filepath.Join(root, "canon-devnet-01a28952"), "buyer")

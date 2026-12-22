@@ -226,7 +226,8 @@ func (s *Studio) Entries() []StudioEntry {
 	return append([]StudioEntry{}, s.entries...)
 }
 
-// Markets includes artist-bound deployments alongside the trial catalog.
+// Markets lists the embedded public catalog and later parent-v1 listings.
+// Artist-bound studio markets and earlier quote tokens stay off the public list.
 func (svc *Service) Markets() ([]Market, error) {
 	rows, err := Catalog()
 	if err != nil || svc.Studio == nil {
@@ -234,7 +235,19 @@ func (svc *Service) Markets() ([]Market, error) {
 	}
 	svc.Studio.mu.RLock()
 	defer svc.Studio.mu.RUnlock()
-	return append(append(rows, svc.Studio.markets...), svc.Studio.parents...), nil
+	listed := append([]Market{}, rows...)
+	seen := map[solana.PublicKey]bool{}
+	for _, m := range listed {
+		seen[m.Mint] = true
+	}
+	for _, m := range svc.Studio.parents {
+		if seen[m.Mint] || !CurrentParent(m.QuoteMint) {
+			continue
+		}
+		listed = append(listed, m)
+		seen[m.Mint] = true
+	}
+	return listed, nil
 }
 
 // Listed reports whether the artist signed this deployment after inspection.

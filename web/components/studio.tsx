@@ -543,7 +543,7 @@ function Workspace({ address }: { address: string }) {
                       {...field("symbol")}
                       pattern="[A-Za-z0-9]{1,10}"
                       maxLength={10}
-                      placeholder="e.g. INK"
+                      placeholder="e.g. DRIP"
                     />
                   </label>
                 )}

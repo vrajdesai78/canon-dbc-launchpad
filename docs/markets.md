@@ -1,6 +1,30 @@
-# Parent markets · 21 December 2026
+# Parent markets · 22 December 2026
 
-All four existing quote currencies trade against native SOL on Devnet. Select by mint. The four original child launches retain their 1,000 quote token graduation targets. New backend configurations use the [0.1 SOL simulation](api.md#parent-graduation-and-migration). The three new child metadata URLs reference local files served by Next.js. They are not hosted externally.
+The public catalog uses four independent Devnet quote tokens named MET, JUP, KMNO and BONK. They are not the official mainnet mints. Each parent trades against native SOL, has immutable metadata at `https://canon.vrajdesai.dev/ecosystems/{SYM}.json`, and holds permanently locked DAMM v2 positions. Child markets trade against those parent tokens. Earlier TIDE, NOTES, PROOF and CANON markets remain on chain as historical evidence.
+
+| Quote | Mint | DAMM pool | Migration |
+|---|---|---|---|
+| MET | A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje | 2Z5EFNLdiRHix9xdFv96cRHwmQwVuT9b9Dz7oUQqTcFP | [5GaNvKjy…](https://explorer.solana.com/tx/5GaNvKjyCWj9deQGppc7X9tFaurjVQcUxKN48j4BxTYTAs8kCgvTkfT5TZNKxpfmxEhfHWy56JTepvasmRHEaWzH?cluster=devnet) |
+| JUP | Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv | 9zKV3rWG3a7Yfcofr6N3SSdz1KwMa3We6ARkvSmL8ahs | [2gajd1h2…](https://explorer.solana.com/tx/2gajd1h2hWjLhGEUgATCqDCgq4jrtPE3uRTMrE8Z5uZNpyFVtHgmywARqockg5HdZG8oxFPdd68RBW3NWohpQapz?cluster=devnet) |
+| KMNO | wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T | spi6x4aXLtZDkRxCW5GYZbbDvW2nt2V1Goa6AZw3Aom | [4epwvjRt…](https://explorer.solana.com/tx/4epwvjRtvjjSNvDhdvu989qLwfmZkXLoZJbWeR6GufrHoZTgNubHR3ugeAnnzQQBGsKFjVbC3ycXS7xUE8rXUVhL?cluster=devnet) |
+| BONK | 3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw | 4Sprey1hcnZMMeQMUL3JgXo28oY3rm3EzSVUaUS8VN1U | [3ZvB2Gzk…](https://explorer.solana.com/tx/3ZvB2Gzk9Sw8wUpTLApmhWT6ChHZMnbvwMbndghbQUqR2GZej1vr4fwVyjenCeW9E9cWqbrHxPeJB7dhzNpgmMMz?cluster=devnet) |
+
+| Child | Quote | Mint | Pool receipt |
+|---|---|---|---|
+| DRIP | MET | 8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm | [pool](https://explorer.solana.com/tx/4kpMejCDu1xJcriU6wmz5DJUUC3nJSNQFCtKkhZmgrYwfw5k7zXXMQAu6EyAxDxs9gKfpjzA1nqm13EXvhBJkUjk?cluster=devnet) |
+| GUILD | MET | 8hfos6GNGKDcRnpKJ4ezNGHizf2RSTXougynLgxdGqop | [pool](https://explorer.solana.com/tx/3TLRJyeGvM9H645cfuPYcDTtgCdWFWpi125sah1kgyanKSybNYEaBsKmjaNr678jn8u8KwnGKPjeRvLHfUKPxxng?cluster=devnet) |
+| ARMY | JUP | 8sHp9R24NHXHpyqFxVqqVDGYXXBWTCE4xeAx4rxTeTff | [pool](https://explorer.solana.com/tx/4Km6ZzNouzn2MSwd5BEh93RhqkJPeA5XXakwCQacGr6Cz6a5ofHTXt6QVMdQjh4L2mgGT5Fa8TZxusd2kwv2GGiP?cluster=devnet) |
+| JPD | JUP | FsfxssYednS6aN8z65RxzPiTGKfJ4LD6ePWQzkVDQmSp | [pool](https://explorer.solana.com/tx/CaJGVbmi2HLEg5mSJNYiJJfGoWBBuN7GjohxBC58BiM4ZLeMdZFwtKSW6PNLH72Z2CBW6vAZji8BZZuv8oyWV5b?cluster=devnet) |
+| GUARD | KMNO | 2GSYVeeaPThY5hdY5gQWnYrVGULiHjFg8Q3xC6w3y2T8 | [pool](https://explorer.solana.com/tx/5U9WYJ4cnhewaCqL6CnwqHRBfqjYbYksdce69srhuyfyQbAMtdXn8j3D1w5r6iC8bdD6Rb3gojXmSXMbTXpQAK4V?cluster=devnet) |
+| YLAB | KMNO | 8EsCKyhiSo9Bs6kvjfqKfq5y7EMdSdZ4tQZ2gxRBSvjE | [pool](https://explorer.solana.com/tx/zUzndM3KtgzNP9EmD5To8qsLbAgGaEW5KKz1gcifNZg49oZKDg2TU9rcxEHq9o8WGxwwQcMsaxnvWSAzZdpxbMx?cluster=devnet) |
+| BREW | BONK | FPLVGC6kqAU5wRkRdkp84GZNf3eJjyyYtskTfR2s8ZXa | [pool](https://explorer.solana.com/tx/FmL9yXc8mdU6nNx5UHXyx8tnZ3iouzgmCUr9x94iTpRhfQ5YFn9GSzup8s3DFE3d31q7NxwojaS8kdp9QkDDsWs?cluster=devnet) |
+| ARCADE | BONK | ETwjq8uM3YHSHown4pwTp2mBfBdQbSvBYT9LpigoT251 | [pool](https://explorer.solana.com/tx/3N5GJTou9V27yjUD9UY8GuyubxLxsviSay7uDehw54ioYQv63fAwr3nfuwyH5bb7bo1EMHtRFc7jxcjh9gotF216?cluster=devnet) |
+
+Lock checks at slots 535785132, 535785235, 535785338 and 535785441 found both positions fully permanently locked, 80% builder and 20% treasury, with zero unlocked or vested liquidity. Child graduation targets were 12239508058 raw parent units after the 0.102 SOL depth buys.
+
+## Earlier parent markets · 21 December 2026
+
+All four earlier quote currencies trade against native SOL on Devnet. Select by mint. The four original child launches retain their 1,000 quote token graduation targets. New backend configurations use the [0.1 SOL simulation](api.md#parent-graduation-and-migration). The three earlier child metadata URLs reference local files served by Next.js. They are not hosted externally.
 
 | Quote | Mint | Child | Creation |
 |---|---|---|---|

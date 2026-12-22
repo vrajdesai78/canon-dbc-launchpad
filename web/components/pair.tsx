@@ -8,14 +8,7 @@ import { Select } from "radix-ui"
 import { ArrowLeft, Check, ChevronDown, ArrowUpRight } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
-import {
-  reef,
-  burnReceipts,
-  lockReceipt,
-  pairArt,
-  migrations,
-  covers,
-} from "@/lib/markets"
+import { burnReceipts, pairArt, migrations } from "@/lib/markets"
 import { type Project, tokens } from "@/lib/projects"
 import { Cover, CopyAddress, Save } from "./project-row"
 import { TokenInfo, useArtwork, assetPath } from "./artwork"
@@ -430,26 +423,6 @@ function Activity({
               </span>
             </a>
           )}
-          {p.mint === reef && (
-            <a
-              className="fact"
-              href={receipt(lockReceipt)}
-              target="_blank"
-              rel="noreferrer"
-              title={lockReceipt}
-            >
-              <span>
-                Final lock transaction
-                <small className="block text-muted-foreground">
-                  Permanent liquidity lock after graduation
-                </small>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                {short(lockReceipt)}
-                <ArrowUpRight size={14} aria-hidden />
-              </span>
-            </a>
-          )}
           <p>
             Market cap uses the pool price and estimated float. Float excludes
             unsold curve tokens and includes pool inventory after graduation.
@@ -475,10 +448,7 @@ export function Pair({
     unit = p.quoteSymbol ?? "SOL"
   const burns = receiptsFor(p, markets)
   const stats = p.stats
-  const banner =
-    p.mint === reef
-      ? "/reef-banner.png"
-      : pairArt[p.mint] || (art && assetPath(art.image))
+  const banner = pairArt[p.mint] || (art && assetPath(art.image))
   const day = history?.fills.filter((t) => t.at >= history.asOf - 86400) ?? []
   const volume = history?.complete24h
     ? tokens(
@@ -505,14 +475,9 @@ export function Pair({
                 alt=""
                 fill
                 priority
-                unoptimized={p.mint !== reef}
+                unoptimized
                 sizes="(max-width: 850px) 92vw, 780px"
                 className="object-cover"
-              />
-            ) : covers[p.mint] ? (
-              <div
-                className="work-art"
-                style={{ backgroundPosition: covers[p.mint] }}
               />
             ) : (
               <span>{p.symbol}</span>

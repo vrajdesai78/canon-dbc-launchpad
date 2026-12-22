@@ -1,48 +1,82 @@
 [
   {
     "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-    "artist": "7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR",
-    "config": "2RqChhE2d55g81cUvtgizyhxnBDSLzqxP9Y4NyKoEuqk",
-    "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"
-  },
-  {
-    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-    "artist": "7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR",
-    "config": "4pr5284fdWHVF5c16px1d9hZ2Y4onhq51QmqTzEa5AQq",
-    "mint": "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"
-  },
-  {
-    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-    "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
-    "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
-    "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "H4kyyDMeQRoH4b9miG2d64HDww6VDv2XiQm9PBSz7bz3",
+    "mint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"
   },
   {
     "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
     "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-    "config": "9JEv4Vdg2r56nQacnSYpj8fx9PTXFF8SmfiB551T8NxT",
-    "mint": "E8p2wdtoyErv6io1G1GqH6nQ2rJ3ShJgReEcJqFbLjhm",
-    "quoteMint": "HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A"
+    "config": "7hgyERTiKkgcocjo56NNK5Xyx1Xpsze85iFiyYQFww8s",
+    "mint": "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv"
   },
   {
     "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
     "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-    "config": "5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF",
-    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
-    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"
+    "config": "61xeYaT6cqd1U6vkQaEK44W8YCxHP7xT9kBYQ2FobxB3",
+    "mint": "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T"
   },
   {
     "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
     "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-    "config": "9r3J3tW8RKFRyk7r7Pdtqz4rEAfoowtbWogGLMESoE2v",
-    "mint": "BRK6kPXpS4sMuxQZM3YXhVAnN4U59uNN2DPhqjxxwknT",
-    "quoteMint": "5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"
+    "config": "CW2Mc9z5GKi8YbQ6qYmtBYtt1t2qdGjWPsg1gS38ScQQ",
+    "mint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
   },
   {
     "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
     "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-    "config": "D78FLCajxaNxo5ScuBp2kzTETm4E7ZkuBwWgMLZfrYA2",
-    "mint": "938TWntug5KqmCXnikzTXpcHF8MLgbQ8kU43YPsNZr8m",
-    "quoteMint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+    "config": "9nQbrpj1ANGLhkyrVbc8AojxtRQTHfAb59JeFe7ks4P",
+    "mint": "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm",
+    "quoteMint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "Hhyqaq9tbCW7wZrVSGJFMni9w2fCWDAjKb6pZgbx2tiy",
+    "mint": "8hfos6GNGKDcRnpKJ4ezNGHizf2RSTXougynLgxdGqop",
+    "quoteMint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "7wF58h59iuHWUkViLHsX7C5LJ8qLPxvFcYiD8srz8iSK",
+    "mint": "8sHp9R24NHXHpyqFxVqqVDGYXXBWTCE4xeAx4rxTeTff",
+    "quoteMint": "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "WTEfCwMbVdzn3VXGY3ZJBGdNLpDbKJzRbGdG7KnYPfF",
+    "mint": "FsfxssYednS6aN8z65RxzPiTGKfJ4LD6ePWQzkVDQmSp",
+    "quoteMint": "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "Gpgx7kVpk9GW2Jk6Z6cWSThZHmM6brXwob4uQu5AfXgJ",
+    "mint": "2GSYVeeaPThY5hdY5gQWnYrVGULiHjFg8Q3xC6w3y2T8",
+    "quoteMint": "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "GEAtfBR6bvb2f9Tqgi4jcRHhVvuW6o8Xqom4r2UjREhx",
+    "mint": "8EsCKyhiSo9Bs6kvjfqKfq5y7EMdSdZ4tQZ2gxRBSvjE",
+    "quoteMint": "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "HaM3Jqb5VVucNpcr4TrUQR9GiSxEHii1K63YJdk973D3",
+    "mint": "FPLVGC6kqAU5wRkRdkp84GZNf3eJjyyYtskTfR2s8ZXa",
+    "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
+  },
+  {
+    "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+    "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+    "config": "HZgwMZUhkmTGWCBTqkrs1qoPwaQ6KawARJH2Sun8sxUs",
+    "mint": "ETwjq8uM3YHSHown4pwTp2mBfBdQbSvBYT9LpigoT251",
+    "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
   }
 ]

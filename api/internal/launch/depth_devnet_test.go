@@ -30,7 +30,7 @@ func TestParentDepth(t *testing.T) {
 	check(t, e)
 	wallet := rows[0].Builder
 	const n = 102_000_000
-	for _, mint := range []solana.PublicKey{tide, rows[0].Mint, rows[1].Mint, rows[2].Mint} {
+	for _, mint := range []solana.PublicKey{tide, solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"), solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"), solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5")} {
 		t.Run(parents[mint], func(t *testing.T) {
 			if parents[mint] == "" {
 				t.Fatal("unknown mint")

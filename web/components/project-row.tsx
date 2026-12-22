@@ -20,8 +20,7 @@ import {
 import { sol, type Project } from "@/lib/projects"
 import { short } from "@/lib/chain"
 import { assetPath, useArtwork } from "./artwork"
-import { Guide } from "./guide"
-import { covers, silverKey, tide, pairArt } from "@/lib/markets"
+import { pairArt } from "@/lib/markets"
 import { type RecordNote } from "@/lib/studio"
 import { Button } from "./ui/button"
 import { useWallet } from "./wallet"
@@ -63,10 +62,7 @@ export function Save({ mint }: { mint: string }) {
 
 export function Cover({ p }: { p: Project }) {
   const doc = useArtwork(p.uri)
-  const image =
-    p.mint === "E8p2wdtoyErv6io1G1GqH6nQ2rJ3ShJgReEcJqFbLjhm"
-      ? "/reef.svg"
-      : pairArt[p.mint] || (doc && assetPath(doc.image))
+  const image = pairArt[p.mint] || (doc && assetPath(doc.image))
   if (image)
     return (
       <div
@@ -82,13 +78,9 @@ export function Cover({ p }: { p: Project }) {
     <div
       aria-hidden
       className="cover"
-      style={
-        covers[p.mint]
-          ? { backgroundPosition: covers[p.mint] }
-          : { backgroundImage: "none" }
-      }
+      style={{ backgroundImage: "none" }}
     >
-      {!covers[p.mint] && p.symbol.slice(0, 2)}
+      {p.symbol.slice(0, 2)}
     </div>
   )
 }
@@ -271,12 +263,6 @@ export function Gallery({
           )}
         </div>
       </div>
-      {!library && !q && filter === "All" && (
-        <Guide
-          hasTide={projects.some((p) => p.mint === tide)}
-          hasOriginal={originals.some((o) => o.id === silverKey)}
-        />
-      )}
       {empty ? (
         <section className="surface space-y-4">
           <h2 className="text-lg font-bold">
@@ -319,9 +305,6 @@ export function Gallery({
               ) : (
                 originals.map((o) => (
                   <div className="work" key={o.id}>
-                    {o.id === silverKey && (
-                      <div className="work-art" aria-hidden />
-                    )}
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="truncate font-serif text-3xl">
@@ -346,13 +329,7 @@ export function Gallery({
                         Remix
                       </Link>
                     </div>
-                    {o.id === silverKey ? (
-                      <blockquote>
-                        “At low tide, the moon leaves a silver key on the sand.”
-                      </blockquote>
-                    ) : (
-                      <p className="line-clamp-3 break-words">{o.details}</p>
-                    )}
+                    <p className="line-clamp-3 break-words">{o.details}</p>
                   </div>
                 ))
               )}

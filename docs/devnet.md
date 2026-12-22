@@ -1,6 +1,6 @@
 # Canon v1 • 18 December 2026 Devnet trial
 
-Current scope · 20 December 2026. TIDE is the supported parent token. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical. See [REEF verification](reef.md).
+Current scope · 22 December 2026. MET, JUP, KMNO and BONK are the supported parent tokens. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical.
 
 All six signatures finalized with no errors (status query slot 534455493). The [public inputs](../api/testdata/devnet.json) can be submitted to the inspection endpoint. Separate artist, builder and buyer wallets. Buyer 2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq. [Pool](https://explorer.solana.com/address/GXsJeuV2xps7MBdr9ee5wGGqbiyzAaAwwDe6oAcutpjT?cluster=devnet).
 

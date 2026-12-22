@@ -2,14 +2,14 @@
 
 ## Parent token launches · parent-v1
 
-Use the five public keys in [the REEF fixture](../api/testdata/reef-receipts.json) under `market` to inspect the existing pair. For a new launch, replace builder with the creator wallet and generate fresh config and mint signers. Keep the treasury in the legacy `artist` field and the selected parent mint in `quoteMint`. Omitting quoteMint selects the original native preset.
+Use the DRIP keys in the embedded catalog to inspect an existing pair. For a new launch, replace builder with the creator wallet and generate fresh config and mint signers. Keep the treasury in the legacy `artist` field and the selected parent mint in `quoteMint`. Current parents are MET, JUP, KMNO and BONK.
 
 1. Upload a square image to POST /v1/metadata. Use its returned URI. Local content identifiers are not published to IPFS.
 2. POST /v1/launch/config then /v1/launch/pool. Include name, symbol and uri for the pool. Sign and confirm each before continuing. The creator and the respective fresh account sign each transaction.
 3. POST /v1/launch/inspect then /v1/launch/list with the five keys. The latter checks the actual chain state and persists the listing to the local Studio sidecar. It returns the mint. No Studio approval is required.
-4. GET /v1/projects returns each child pair with independent status. Both mints have six decimals. Parent reserve, threshold, unclaimed and lifetime fee fields use Units in place of Lamports. SupplyBaseUnits describes issuance. The TIDE supply decreases on burn.
+4. GET /v1/projects returns the public catalog and later parent-v1 listings. Child pairs have independent status. Both mints have six decimals. Parent reserve, threshold, unclaimed and lifetime fee fields use Units in place of Lamports. SupplyBaseUnits describes issuance. Earlier TIDE, NOTES, PROOF, CANON and REEF markets are not listed.
 5. POST /v1/quote then /v1/buy or /v1/sell as before. Set migration to the finalized migration signature on DAMM. Trading fees use distributableFeeUnits and protocolFeeUnits. Rent and network fees remain lamports. POST /v1/launch/locks accepts the five keys plus migration and requires zero unlocked or vested liquidity. The partner receives floor(total / 5) raw units.
-6. POST /v1/fees/claim accepts mint, wallet, role (builder or treasury), source (dbc or damm) and migration for DAMM. Treasury amountOut is gross. Subtract burnUnits, default zero, for the wallet credit. The treasury must sign the claim and burn. Recheck finalized receipts. The frontend includes finalized receipts for REEF, INK, LENS and ECHO, indexed by child mint. Future burns require adding verified receipts.
+6. POST /v1/fees/claim accepts mint, wallet, role (builder or treasury), source (dbc or damm) and migration for DAMM. Treasury amountOut is gross. Subtract burnUnits, default zero, for the wallet credit. The treasury must sign the claim and burn. Recheck finalized receipts. The frontend lists finalized burn receipts by child mint. New markets have none until a verified claim is recorded.
 
 ## Interactive reference
 
@@ -99,7 +99,7 @@ for step in inspect locks; do
 done
 ```
 
-Health returns `{"network":"devnet","preset":"canon-v1"}`. It does not perform a new RPC check. The catalog returns `{network,projects,unread}`. An unread entry has `mint` and `error`. A 200 may contain partial results. Keep unavailable markets distinct from an empty catalog. The three embedded trials are public with `approval: "unchecked"`. Additional listings require the final Studio binding. The catalog has no pagination or server-side search.
+Health returns `{"network":"devnet","preset":"canon-v1"}`. It does not perform a new RPC check. The catalog returns `{network,projects,unread}`. An unread entry has `mint` and `error`. A 200 may contain partial results. Keep unavailable markets distinct from an empty catalog. The embedded MET, JUP, KMNO and BONK parents are public with `approval: "unchecked"`. Child listings are independent parent-v1 markets. The catalog has no pagination or server-side search.
 
 The catalog and inspect use the same Project schema. Match the full mint, never the symbol alone. Show `approved` only for an exact recorded market binding. This describes the artist wallet signature, not copyright verification. `pool` always identifies the original DBC account. The graduated destination comes from locks or the current trade preview.
 
@@ -202,13 +202,13 @@ Set `CANON_CONTRACT_CAPTURE` to an existing private temporary directory to write
 
 ## Verification
 
-From `api/`, run `go test -race -count=1 ./...`, `go vet ./...`, `go build ./...` and `go mod verify`. For unsigned live checks, set `CANON_VERIFY_RPC` to a Solana Devnet endpoint. Run `go test ./cmd/api -count=1 -v -run '^TestDevnetContract$'` and `go test ./cmd/api -count=1 -v -run '^TestDevnetEstimateParity$'` separately. These depend on the seeded wallet balances, outstanding fees and public RPC capacity. The INK partial buy offers 1,100 NOTES in simulation only.
+From `api/`, run `go test -race -count=1 ./...`, `go vet ./...`, `go build ./...` and `go mod verify`. For unsigned live checks, set `CANON_VERIFY_RPC` to a Solana Devnet endpoint. Run `go test ./cmd/api -count=1 -v -run '^TestDevnetContract$'` and `go test ./cmd/api -count=1 -v -run '^TestDevnetEstimateParity$'` separately. These depend on the seeded wallet balances, outstanding fees and public RPC capacity. The DRIP partial buy offers 1,100 MET in simulation only.
 
 With the local frontend and API running, use `node web/scripts/check-trading.mjs` from the repository root. This optional browser test uses Chrome and an existing Playwright Core installation. Set `PLAYWRIGHT_CORE` to its absolute module entry point if it is outside the project. It uses a read-only adapter, captured API examples and controlled confirmation statuses. It never requests a real wallet signature.
 
 ### Parent graduation and migration
 
-New TIDE, NOTES, PROOF and CANON pairs use the raw input from an unsigned
+New MET, JUP, KMNO and BONK pairs use the raw input from an unsigned
 DAMM v2 exact-output sale for 0.1 SOL at config creation. This fixes the
 threshold in parent units. It does not guarantee the same value later.
 The simulation requires a funded Devnet reference holder and sufficient pool

@@ -10,7 +10,7 @@ import (
 // ListParent admits a confirmed parent pair without the legacy artist approval.
 // The creator signed pool creation. No client-provided fee or display data is trusted.
 func (s *Service) ListParent(ctx context.Context, m Market) error {
-	if s.Studio == nil || m.ParentSymbol() == "" {
+	if s.Studio == nil || !CurrentParent(m.QuoteMint) {
 		return Invalid("unsupported market")
 	}
 	v, e := s.Inspect(ctx, m)
@@ -76,7 +76,7 @@ func (s *Studio) loadParents() error {
 		return e
 	}
 	for _, m := range s.parents {
-		if m.validate() != nil || m.ParentSymbol() == "" {
+		if m.validate() != nil || !CurrentParent(m.QuoteMint) {
 			return errors.New("invalid parent market")
 		}
 	}

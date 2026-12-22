@@ -48,4 +48,4 @@ Keep Devnet explicit in product copy, wallet review, and receipts. Separate a si
 
 Public pages stay readable without a wallet. Keyboard access and a visible focus state are required. The three-wallet walkthrough must work on desktop and mobile.
 
-Current scope · 20 December 2026. TIDE is the supported parent token. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical.
+Current scope · 22 December 2026. MET, JUP, KMNO and BONK are the supported parent tokens. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical.

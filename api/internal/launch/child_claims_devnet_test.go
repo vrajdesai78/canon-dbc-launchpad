@@ -34,10 +34,13 @@ func TestChildClaims(t *testing.T) {
 
 	partner, e := solana.PrivateKeyFromSolanaKeygenFile(filepath.Join(root, "canon-reef-01", "partner.json"))
 	check(t, e)
-	rows, e := Catalog()
-	check(t, e)
+	rows := []Market{
+		{Builder: builder.PublicKey(), Artist: treasury, Config: solana.MustPublicKeyFromBase58("5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF"), Mint: solana.MustPublicKeyFromBase58("FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr"), QuoteMint: solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE")},
+		{Builder: builder.PublicKey(), Artist: treasury, Config: solana.MustPublicKeyFromBase58("9r3J3tW8RKFRyk7r7Pdtqz4rEAfoowtbWogGLMESoE2v"), Mint: solana.MustPublicKeyFromBase58("BRK6kPXpS4sMuxQZM3YXhVAnN4U59uNN2DPhqjxxwknT"), QuoteMint: solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD")},
+		{Builder: builder.PublicKey(), Artist: treasury, Config: solana.MustPublicKeyFromBase58("D78FLCajxaNxo5ScuBp2kzTETm4E7ZkuBwWgMLZfrYA2"), Mint: solana.MustPublicKeyFromBase58("938TWntug5KqmCXnikzTXpcHF8MLgbQ8kU43YPsNZr8m"), QuoteMint: solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5")},
+	}
 	for i, name := range []string{"INK", "LENS", "ECHO"} {
-		m := rows[i+4]
+		m := rows[i]
 		if builder.PublicKey() != m.Builder || partner.PublicKey() != treasury || m.Artist != treasury || m.ParentSymbol() != []string{"NOTES", "PROOF", "CANON"}[i] {
 			t.Fatal("wrong market")
 		}

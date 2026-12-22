@@ -29,14 +29,17 @@ func TestParentMarkets(t *testing.T) {
 	check(t, os.MkdirAll(dir, 0700))
 	builder, e := solana.PrivateKeyFromSolanaKeygenFile(filepath.Join(root, "id.json"))
 	check(t, e)
-	rows, e := Catalog()
-	check(t, e)
-	if builder.PublicKey() != rows[0].Builder {
+	quotes := []solana.PublicKey{
+		solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"),
+		solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD"),
+		solana.MustPublicKeyFromBase58("AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"),
+	}
+	if builder.PublicKey().String() != "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ" {
 		t.Fatal("wrong builder")
 	}
 	for i, symbol := range []string{"INK", "LENS", "ECHO"} {
 		config, mint := signer(t, dir, symbol+"-config"), signer(t, dir, symbol+"-mint")
-		m := Market{Builder: builder.PublicKey(), Artist: treasury, Config: config.PublicKey(), Mint: mint.PublicKey(), QuoteMint: rows[i].Mint}
+		m := Market{Builder: builder.PublicKey(), Artist: treasury, Config: config.PublicKey(), Mint: mint.PublicKey(), QuoteMint: quotes[i]}
 		b, e := json.Marshal(m)
 		check(t, e)
 		t.Log(string(b))
@@ -54,7 +57,7 @@ func TestParentMarkets(t *testing.T) {
 		}
 		v, e := s.Inspect(ctx, m)
 		check(t, e)
-		if v.Symbol != symbol || v.Config.QuoteMint != rows[i].Mint || v.Pool.Creator != m.Builder {
+		if v.Symbol != symbol || v.Config.QuoteMint != quotes[i] || v.Pool.Creator != m.Builder {
 			t.Fatal("incorrect pool")
 		}
 		pool, e := m.Pool()
@@ -76,8 +79,10 @@ func TestGraduateParents(t *testing.T) {
 	check(t, e)
 	defer s.Close()
 	r := s.RPC
-	rows, e := Catalog()
-	check(t, e)
+	rows := []Market{
+		{Builder: solana.MustPublicKeyFromBase58("BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"), Artist: solana.MustPublicKeyFromBase58("7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR"), Config: solana.MustPublicKeyFromBase58("2RqChhE2d55g81cUvtgizyhxnBDSLzqxP9Y4NyKoEuqk"), Mint: solana.MustPublicKeyFromBase58("4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE")},
+		{Builder: solana.MustPublicKeyFromBase58("BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"), Artist: solana.MustPublicKeyFromBase58("7yzgiPKtttSLWuP7bHqVgh4pTprqEyGg2VfN9mpWEVBR"), Config: solana.MustPublicKeyFromBase58("4pr5284fdWHVF5c16px1d9hZ2Y4onhq51QmqTzEa5AQq"), Mint: solana.MustPublicKeyFromBase58("5qRrmr76HHngg825tMyz5XJbGntKoZDQT2LCTeHRfDbD")},
+	}
 	home, e := os.UserHomeDir()
 	check(t, e)
 	root := filepath.Join(home, ".config/solana")

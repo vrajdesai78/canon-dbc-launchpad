@@ -1,16 +1,16 @@
 # Trading and fee claims on Devnet
 
-Current scope · 20 December 2026. TIDE is the supported parent token. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical. See [REEF verification](reef.md).
+Current scope · 22 December 2026. MET, JUP, KMNO and BONK are the supported parent tokens. Direct launches replace the artist workflow for new markets. The 80/20 split after protocol fees pays the creator and Canon respectively. Canon burns half its claim in the signed transaction. There is no cashback. The earlier workflow below remains historical.
 
 Run the Go service from the [README](../README.md). All four routes accept POST JSON. Send public wallet addresses only. The service returns unsigned transactions for the wallet to inspect, sign and submit. Never send a private key. Only catalog mints with the Canon v1 preset are supported.
 
 ## Quote and build
 
-Example request to `/v1/quote` for Field Notes using the Devnet trial buyer.
+Example request to `/v1/quote` for DRIP.
 
 ```json
 {
-  "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+  "mint": "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm",
   "wallet": "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq",
   "side": "buy",
   "mode": "exactIn",

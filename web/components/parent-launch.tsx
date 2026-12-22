@@ -30,7 +30,7 @@ type Draft = {
 }
 export function ParentLaunch() {
   const { address } = useWallet()
-  const [choice, choose] = useState("TIDE")
+  const [choice, choose] = useState("MET")
   const [image, setImage] = useState(""),
     [title, setTitle] = useState(""),
     [symbol, setSymbol] = useState(""),
@@ -101,7 +101,8 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       return () => clearTimeout(id)
     }
   }, [key])
-  const parent = draft ? (draft.parent ?? "TIDE") : choice
+  const parent =
+    draft?.parent && parentMints[draft.parent] ? draft.parent : choice
   const quoteMint = parentMints[parent]
   const review = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
