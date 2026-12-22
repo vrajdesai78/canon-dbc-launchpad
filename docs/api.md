@@ -25,7 +25,7 @@ curl -sS http://127.0.0.1:8080/v1/quote/preview -H 'Content-Type: application/js
 
 Amounts are strings of raw units. For exactIn the request specifies input, for exactOut it specifies desired output, and for partialFill it caps input. The original amount is returned as requestedAmount. Check minimumAmountOut or, for exactOut, maximumAmountIn. A DAMM exactOut order also needs an input budget. Price impact is the absolute deviation of the fee-inclusive execution price from the pre-trade spot, truncated to whole basis points. Treat null or absent values as unavailable.
 
-The browser updates visible quotes every five seconds and stops on review. Wallet review always obtains a fresh quote before requesting the protected transaction. The API retains at most 1,024 pending and completed quotes. Completed entries expire after ten seconds. A signed transaction has a separate lastValidBlockHeight. The browser saves its signature and height before broadcast, waits for finalized success and never resubmits automatically. Check Explorer before clearing a legacy pending signature.
+The browser updates visible quotes every five seconds, including network fee and account rent once a wallet is connected. One click requests the protected transaction for the quote on screen and opens the wallet. If that quote has lapsed, the browser fetches a fresh one and continues only when input, limits and network costs are no worse. Otherwise it shows the new amounts and waits for another click. When an exactIn buy is larger than what is left on the curve, the API returns 422 and the browser shows the approximate amount left with an option to switch to partialFill. A partialFill buy can spend up to its full amount if others sell before it lands. The API retains at most 1,024 pending and completed quotes. Completed entries expire after ten seconds. A signed transaction has a separate lastValidBlockHeight. The browser saves its signature and height before broadcast, waits for finalized success and never resubmits automatically. Check Explorer before clearing a legacy pending signature.
 
 ## Process limits
 
@@ -41,7 +41,7 @@ GET /v1/history/{mint} checks the latest 12 finalized pool signatures per venue.
 
 [OpenAPI 3.1 contract](../api/openapi.json) · [Trading examples](trading-api.md) · [Devnet evidence](devnet.md)
 
-Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **17 operations on 16 paths**. It runs locally on Solana Devnet.
+Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **18 operations on 17 paths**. It runs locally on Solana Devnet.
 
 ## Start and connect
 
@@ -69,6 +69,7 @@ The server checks the Devnet genesis hash at startup, then listens on `http://12
 | GET | `/v1/projects` | Load Explore or match a mint or curve pool | Catalog |
 | GET | `/v1/studio` | Load originals, proposals and decisions | Journal |
 | POST | `/v1/studio` | Submit one signed public message | Journal |
+| POST | `/v1/launch/target` | Read the 1,000 quote-token graduation amount | Target |
 | POST | `/v1/launch/config` | Build transaction 1 | Deployment |
 | POST | `/v1/launch/pool` | Build transaction 2 after configuration confirms | Deployment |
 | POST | `/v1/launch/inspect` | Verify a known deployment | Project |
@@ -208,13 +209,10 @@ With the local frontend and API running, use `node web/scripts/check-trading.mjs
 
 ### Parent graduation and migration
 
-New MET, JUP, KMNO and BONK pairs use the raw input from an unsigned
-DAMM v2 exact-output sale for 0.1 SOL at config creation. This fixes the
-threshold in parent units. It does not guarantee the same value later.
-The simulation requires a funded Devnet reference holder and sufficient pool
-depth. Failure returns 422. Existing curves retain their stored threshold.
-The browser verifier still accepts only the original preset. Dynamic configs
-are backend-only until independent wallet review support is available.
+New MET, JUP, KMNO and BONK pairs graduate at 1,000 quote tokens
+(1,000,000,000 raw units). Existing curves retain their stored threshold.
+POST /v1/launch/target with `quoteMint` returns that fixed amount. Launch
+review shows it in the paired token.
 
 Run from api/ with SOLANA_RPC_URL set to Devnet. Use
 `go run ./cmd/keeper -once` to inspect listed child markets without signing.

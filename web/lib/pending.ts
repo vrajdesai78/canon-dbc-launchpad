@@ -5,12 +5,12 @@ export type Pending = {
   lastValidBlockHeight?: string
 }
 export const labels = {
-  pending: "Submitted · Checking transaction",
-  confirmed: "Confirmed · Waiting for finality",
-  unknown: "Confirmation unavailable · Check Explorer before retrying",
-  legacy: "Status unknown · Check Explorer before clearing or retrying",
+  pending: "Submitted. Checking transaction",
+  confirmed: "Confirmed. Waiting for finality",
+  unknown: "Confirmation unavailable. Check Explorer before retrying",
+  legacy: "Status unknown. Check Explorer before clearing or retrying",
   expired:
-    "Not confirmed before expiry · Check Explorer before reviewing another trade",
+    "Not confirmed before expiry. Check Explorer before reviewing another trade",
   failed: "Transaction failed",
   finalized: "Transaction complete",
 }

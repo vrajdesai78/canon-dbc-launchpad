@@ -239,7 +239,7 @@ func (s *Service) prepare(ctx context.Context, o Order, public bool) (Prepared, 
 	}
 	quote, err := s.DBC.SwapQuote(sdk.SwapQuoteParams{Pool: v.Pool, Config: v.Config, CurrentSlot: clock.Slot, CurrentTimestamp: uint64(clock.UnixTimestamp), Amount: n, SlippageBps: bps, Direction: dir, Mode: mode})
 	if err != nil || quote.AmountOut == 0 || (mode != sdk.ExactOut && quote.MinimumAmountOut == 0) {
-		return empty, Invalid("unsupported quote or zero output limit")
+		return empty, Invalid("This amount is too small or larger than what is left on the curve. Try another amount or Partial fill.")
 	}
 	q.In, q.Out, q.Min, q.Max = quote.AmountIn, quote.AmountOut, quote.MinimumAmountOut, quote.MaximumAmountIn
 	q.LP, q.Protocol = quote.TradingFee, quote.ProtocolFee

@@ -8,7 +8,6 @@ import { useWallet, Connect } from "./wallet"
 import { api, bytes, receipt, rpc, checkSigners, type Tx } from "@/lib/chain"
 import { type Project, sol, tokens } from "@/lib/projects"
 import { Button } from "./ui/button"
-import { ArrowUpRight } from "lucide-react"
 import { migrations } from "@/lib/markets"
 import { labels, reconcile, readPending, clearLegacy } from "@/lib/pending"
 import { Choice } from "./choice"
@@ -49,6 +48,17 @@ function rawAmount(amount: string, decimals: number) {
   return n > BigInt(0) && n <= BigInt("18446744073709551615") ? String(n) : ""
 }
 type Built = Tx & { quote: Quote }
+// A replacement quote may be signed only if every reviewed term still holds.
+function noWorse(next: Quote, shown: Quote) {
+  const cost = (q: Quote) =>
+    BigInt(q.networkFeeLamports) + BigInt(q.ataRentLamports)
+  return (
+    BigInt(next.amountIn) <= BigInt(shown.amountIn) &&
+    BigInt(next.minimumAmountOut ?? 0) >= BigInt(shown.minimumAmountOut ?? 0) &&
+    BigInt(next.maximumAmountIn ?? 0) <= BigInt(shown.maximumAmountIn ?? 0) &&
+    cost(next) <= cost(shown)
+  )
+}
 export function Trade({ project: p }: { project: Project }) {
   return <MarketOrder key={p.mint + p.status} p={p} />
 }
@@ -79,7 +89,8 @@ function Panel({
   const [selectedSide, setSide] = fields.side,
     [amount, setAmount] = fields.amount,
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    [signing, setSigning] = useState(false)
   const [built, setBuilt] = useState<Built>(),
     [sig, setSig] = useState(""),
     [status, setStatus] = useState("")
@@ -234,6 +245,21 @@ function Panel({
       document.removeEventListener("visibilitychange", load)
     }
   }, [revision, request, busy, p.quoteMint, venue, wallet.address])
+  // The curve takes its remaining target plus the 1% trading fee.
+  const reserve = p.quoteReserveUnits ?? p.quoteReserveLamports
+  const target = p.thresholdUnits ?? p.thresholdLamports
+  const left =
+    venue === "dbc" && reserve && target && BigInt(target) > BigInt(reserve)
+      ? ((BigInt(target) - BigInt(reserve)) * BigInt(100)) / BigInt(99)
+      : BigInt(0)
+  const overfills =
+    buy && mode === "exactIn" && !!raw && left > BigInt(0) && BigInt(raw) > left
+  const completes =
+    buy &&
+    venue === "dbc" &&
+    mode === "partialFill" &&
+    !!live &&
+    BigInt(live.quote.amountIn) < BigInt(live.quote.requestedAmount)
   const output = live?.quote.amountOut
   const [notice, setNotice] = useState<{
     id: string
@@ -280,59 +306,82 @@ function Panel({
     setBuilt(undefined)
     setError("")
   }
-  async function review() {
+  async function check(result: Built) {
+    const q = result.quote
+    if (
+      q.wallet !== wallet.address ||
+      q.mint !== p.mint ||
+      q.quoteMint !== p.quoteMint ||
+      q.network !== "devnet" ||
+      q.side !== side ||
+      q.venue !== venue
+    )
+      throw Error("Unexpected market. Refresh the page.")
+    if (
+      result.signers.length !== 1 ||
+      result.signers[0] !== wallet.address ||
+      !/^\d+$/.test(result.lastValidBlockHeight)
+    )
+      throw Error("Invalid transaction.")
+    checkSigners(bytes(result), [wallet.address])
+    await (
+      await import("@/lib/verify-instructions")
+    ).verifyTrade(bytes(result), p, q, role)
+  }
+  async function build(order: Order) {
+    if (!order.quoteId || Date.parse(order.expiresAt) <= Date.now())
+      throw Error("Quote expired.")
+    const result = await api<Built>(side, {
+      wallet: wallet.address,
+      quoteId: order.quoteId,
+    })
+    if (JSON.stringify(result.quote) !== JSON.stringify(order.quote))
+      throw Error("Quote changed. Try again.")
+    return result
+  }
+  // One click signs the quote on screen. If it lapsed, a fresh quote is used
+  // only when it is no worse. Otherwise the new terms are shown first.
+  async function trade() {
+    const shown = live
     setBusy(true)
     setError("")
     try {
-      const identity = {
+      if (!request || !shown) throw Error("Enter a valid amount.")
+      if (!wallet.address || localStorage.getItem(key))
+        throw Error("Check your pending transaction.")
+      let result: Built
+      try {
+        result = await build(shown)
+      } catch {
+        const fresh = await fetchOrder(request, p.quoteMint, venue)
+        setPreview({ request, order: fresh })
+        setNow(Date.now())
+        if (!noWorse(fresh.quote, shown.quote))
+          throw Error("Price moved. Check the updated amounts and try again.")
+        result = await build(fresh)
+      }
+      await check(result)
+      await submit(result)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Trade unavailable. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function reviewClaim() {
+    setBusy(true)
+    setError("")
+    try {
+      const result = await api<Built>("fees/claim", {
         wallet: wallet.address,
         mint: p.mint,
         migration: venue === "damm" ? migration : "",
-      }
-      let result: Built
-      if (claim)
-        result = await api<Built>("fees/claim", { ...identity, role, source })
-      else {
-        if (!request)
-          throw Error("Enter a valid amount and complete the market details.")
-        if (!wallet.address || localStorage.getItem(key))
-          throw Error("Check your pending transaction.")
-        const order = await fetchOrder(request, p.quoteMint, venue)
-        if (!order.quoteId || Date.parse(order.expiresAt) <= Date.now())
-          throw Error("Quote expired.")
-        result = await api<Built>(side, {
-          wallet: wallet.address,
-          quoteId: order.quoteId,
-        })
-        if (JSON.stringify(result.quote) !== JSON.stringify(order.quote))
-          throw Error("Quote changed. Try again.")
-      }
-      const q = result.quote
-      if (
-        q.wallet !== wallet.address ||
-        q.mint !== p.mint ||
-        q.quoteMint !== p.quoteMint ||
-        q.network !== "devnet" ||
-        q.side !== side ||
-        q.venue !== venue
-      )
-        throw Error("Unexpected market. Refresh the page.")
-      if (
-        result.signers.length !== 1 ||
-        result.signers[0] !== wallet.address ||
-        !/^\d+$/.test(result.lastValidBlockHeight)
-      )
-        throw Error("Invalid review.")
-      checkSigners(bytes(result), [wallet.address])
-      await (
-        await import("@/lib/verify-instructions")
-      ).verifyTrade(bytes(result), p, q, role)
-      setPreview(undefined)
-      refreshQuote((v) => v + 1)
+        role,
+        source,
+      })
+      await check(result)
       setBuilt(result)
     } catch (e) {
-      setPreview(undefined)
-      refreshQuote((v) => v + 1)
       setError(
         e instanceof Error ? e.message : "Review failed. Please try again."
       )
@@ -340,19 +389,25 @@ function Panel({
       setBusy(false)
     }
   }
-  async function submit() {
+  async function confirmClaim() {
     if (!built) return
     setBusy(true)
     setError("")
+    await submit(built)
+    setBusy(false)
+    setBuilt(undefined)
+  }
+  async function submit(built: Built) {
     try {
       if (
         BigInt(
           await rpc<number>("getBlockHeight", [{ commitment: "confirmed" }])
         ) >= BigInt(built.lastValidBlockHeight)
       )
-        throw Error("Quote expired. Review a new quote.")
+        throw Error("Quote expired. Try again.")
       if (localStorage.getItem(key))
         throw Error("Check your pending transaction.")
+      setSigning(true)
       await wallet.send(
         bytes(built),
         undefined,
@@ -381,8 +436,7 @@ function Panel({
               " Check your wallet activity before retrying."
       )
     } finally {
-      setBusy(false)
-      setBuilt(undefined)
+      setSigning(false)
     }
   }
   return (
@@ -407,7 +461,6 @@ function Panel({
             rel="noreferrer"
           >
             View
-            <ArrowUpRight size={14} aria-hidden />
           </a>
           {sig && status === labels.legacy && (
             <button
@@ -590,7 +643,7 @@ function Panel({
               <>
                 {!wallet.address && (
                   <p className="text-xs text-muted-foreground">
-                    Market estimate · Connect for wallet costs and review
+                    Market estimate. Connect your wallet to see network costs.
                   </p>
                 )}
                 <div className="text-xs text-muted-foreground" aria-live="off">
@@ -599,7 +652,7 @@ function Panel({
                       className="underline"
                       onClick={() => refreshQuote((v) => v + 1)}
                     >
-                      Quote expired · Refresh
+                      Quote expired. Refresh
                     </button>
                   ) : refreshing ? (
                     "Refreshing quote…"
@@ -609,7 +662,7 @@ function Panel({
                       0,
                       Math.floor((now - Date.parse(live.quotedAt)) / 1000)
                     ) +
-                    "s ago · Expires in " +
+                    "s ago, expires in " +
                     Math.max(
                       0,
                       Math.ceil((Date.parse(live.expiresAt) - now) / 1000)
@@ -621,18 +674,44 @@ function Panel({
             )}
           </>
         )}
-        {!claim && (q || live) && (
+        {!claim && live && (
           <TradeDetails
-            q={q ?? live!.quote}
+            q={live.quote}
             p={p}
             currency={currency}
             unit={unit}
             inputDecimals={inputDecimals}
             outputUnit={outputUnit}
-            review={!!q}
           />
         )}
-        {!claim && !error && !wallet.address && raw && venue === "damm" ? (
+        {completes && (
+          <p className="text-sm text-muted-foreground">
+            This fills the curve for about{" "}
+            {tokens(live.quote.amountIn, inputDecimals)} {currency}. If others
+            sell first, you could pay up to{" "}
+            {tokens(live.quote.requestedAmount, inputDecimals)} {currency}. Once
+            the curve is full, trading pauses until {p.symbol} migrates.
+          </p>
+        )}
+        {overfills && current?.problem && !error ? (
+          <div role="status" className="space-y-3 text-sm">
+            <p>
+              Only about {format(String(left))} {currency} is left before{" "}
+              {p.symbol} migrates.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full"
+              onClick={() => {
+                reset()
+                setMode("partialFill")
+              }}
+            >
+              Buy what’s left
+            </Button>
+          </div>
+        ) : !claim && !error && !wallet.address && raw && venue === "damm" ? (
           <p className="text-sm text-muted-foreground">
             Connect for an exact DAMM quote
           </p>
@@ -697,7 +776,6 @@ function Panel({
             href={"/projects/" + p.quoteMint}
           >
             Buy {currency} with SOL
-            <ArrowUpRight size={14} aria-hidden />
           </Link>
         )}
         {venue === "damm" && !migrations[p.mint] && (
@@ -753,34 +831,7 @@ function Panel({
                 </strong>
               </div>
             )}
-            {q.ataRentLamports === "0" ? (
-              <div>
-                <span>Network fee</span>
-                <strong>{sol(q.networkFeeLamports)} SOL</strong>
-              </div>
-            ) : (
-              <details>
-                <summary>
-                  <span>Network &amp; rent</span>
-                  <strong>
-                    {sol(
-                      String(
-                        BigInt(q.networkFeeLamports) + BigInt(q.ataRentLamports)
-                      )
-                    )}{" "}
-                    SOL
-                  </strong>
-                </summary>
-                <div>
-                  <span>Network fee</span>
-                  <strong>{sol(q.networkFeeLamports)} SOL</strong>
-                </div>
-                <div>
-                  <span>Account rent</span>
-                  <strong>{sol(q.ataRentLamports)} SOL</strong>
-                </div>
-              </details>
-            )}
+            <NetworkCosts q={q} />
             {claim &&
               !parent &&
               BigInt(q.amountOut) <=
@@ -806,17 +857,22 @@ function Panel({
           <Button
             className="h-12 w-full"
             aria-busy={busy}
-            disabled={
-              busy || (!claim && !built && (!request || !live || expired))
-            }
-            onClick={built ? submit : review}
+            disabled={busy || (!claim && (!request || !live || expired))}
+            onClick={claim ? (built ? confirmClaim : reviewClaim) : trade}
           >
             {busy ? (
-              <Spinner />
-            ) : built ? (
-              "Confirm in wallet"
+              <>
+                <Spinner />
+                {signing ? "Confirm in wallet" : "Preparing"}
+              </>
+            ) : claim ? (
+              built ? (
+                "Confirm in wallet"
+              ) : (
+                "Review claim"
+              )
             ) : (
-              "Review " + side + (claim ? "" : " · " + p.symbol)
+              "Confirm " + side
             )}
           </Button>
         )}
@@ -884,7 +940,6 @@ function TradeDetails({
   unit,
   inputDecimals,
   outputUnit,
-  review,
 }: {
   q: Quote
   p: Project
@@ -892,7 +947,6 @@ function TradeDetails({
   unit: string
   inputDecimals: number
   outputUnit: string
-  review: boolean
 }) {
   const parent = p.preset === "parent-v1"
   const fee = (v: string) => tokens(v, parent ? 6 : 9) + " " + currency
@@ -913,12 +967,6 @@ function TradeDetails({
       )}
       {q.maximumAmountIn && (
         <>
-          {review && (
-            <div>
-              <span>Estimated input</span>
-              <strong>{input(q.amountIn)}</strong>
-            </div>
-          )}
           <div>
             <span>Maximum input</span>
             <strong>{input(q.maximumAmountIn)}</strong>
@@ -945,8 +993,18 @@ function TradeDetails({
             : q.priceImpactBps / 100 + "%"}
         </strong>
       </div>
-      <details open={review}>
-        <summary>Trading fees · included</summary>
+      <details>
+        <summary>
+          <span>Trading fees (included)</span>
+          <strong>
+            {fee(
+              String(
+                BigInt(q.protocolFeeUnits ?? q.protocolFeeLamports) +
+                  BigInt(q.distributableFeeUnits ?? q.distributableFeeLamports)
+              )
+            )}
+          </strong>
+        </summary>
         <div>
           <span>Protocol fee</span>
           <strong>{fee(q.protocolFeeUnits ?? q.protocolFeeLamports)}</strong>
@@ -959,13 +1017,41 @@ function TradeDetails({
         </div>
         <div className="text-fee">
           {parent
-            ? "80% creator · 10% burn · 10% Canon"
+            ? "80% creator, 10% burn, 10% Canon"
             : p.builderTradingSharePercent +
-              "% builder · " +
+              "% builder, " +
               p.artistTradingSharePercent +
               "% artist"}
         </div>
       </details>
+      {q.wallet && <NetworkCosts q={q} />}
     </div>
+  )
+}
+function NetworkCosts({ q }: { q: Quote }) {
+  const network = BigInt(q.networkFeeLamports),
+    rent = BigInt(q.ataRentLamports)
+  if (!rent)
+    return (
+      <div>
+        <span>Network fee</span>
+        <strong>{sol(q.networkFeeLamports)} SOL</strong>
+      </div>
+    )
+  return (
+    <details>
+      <summary>
+        <span>Network fee and rent</span>
+        <strong>{sol(String(network + rent))} SOL</strong>
+      </summary>
+      <div>
+        <span>Network fee</span>
+        <strong>{sol(q.networkFeeLamports)} SOL</strong>
+      </div>
+      <div>
+        <span>Token account rent</span>
+        <strong>{sol(q.ataRentLamports)} SOL</strong>
+      </div>
+    </details>
   )
 }

@@ -72,10 +72,71 @@ const spec = JSON.parse(
 const built =
   spec.paths["/v1/buy"].post.responses[200].content["application/json"].example
 const wallet = built.quote.wallet
+// The recorded example trades a retired pair. Rebind its accounts to DRIP so
+// the instruction check runs against a transaction that matches the quote.
+{
+  const { PublicKey, Transaction } = await import("@solana/web3.js")
+  const accounts = new Map(
+    Object.entries({
+      "2vLSnaPzzwhkgbV5ebgKA5RCwXpWrTzaLdFxPU2LV2rV":
+        "121HMsAnf1qGpK7x5MZQfZ3HxJKbhwc8hpp3JKHEctbM",
+      DRT2aznjcZkQQB4TcAVT5YkcHVKwf1eb4DkSzE5jWF8p:
+        "DpcR6Z3ibZAsnHsVscw8rJ5BJK9YWZKTRxGU4p4NhBWv",
+      FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr: drip,
+      "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE": built.quote.quoteMint,
+      "5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF":
+        "9nQbrpj1ANGLhkyrVbc8AojxtRQTHfAb59JeFe7ks4P",
+      "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN": built.quote.pool,
+      G6VW2BA1zVFU9pZVCuhftxHPy5s5SJYoGZnUXVonjgsB:
+        "2PqeHsLnsugtR68q3D9cLwmYBTD5EWHF7knL8FQBrJoC",
+      "3VaKZxeyX3jDF4M9n8nngmHztDnJdq5dvSq8PZjBWVMZ":
+        "uwhqFtkvv34xAY6h37hsoei3d3ohwHzg3p84tpZ8EMF",
+    })
+  )
+  const old = Transaction.from(Buffer.from(built.unsignedTransaction, "base64"))
+  const tx = new Transaction({
+    feePayer: old.feePayer,
+    recentBlockhash: old.recentBlockhash,
+  })
+  for (const ix of old.instructions) {
+    for (const k of ix.keys)
+      if (accounts.has(k.pubkey.toBase58()))
+        k.pubkey = new PublicKey(accounts.get(k.pubkey.toBase58()))
+    tx.add(ix)
+  }
+  built.unsignedTransaction = tx
+    .serialize({ requireAllSignatures: false, verifySignatures: false })
+    .toString("base64")
+}
+// The same order as a partial fill that offers more than the curve can take.
+const offered = "20000000000"
+const filled = structuredClone(built)
+Object.assign(filled.quote, {
+  mode: "partialFill",
+  requestedAmount: offered,
+  amountIn: "5363139454",
+  amountOut: "15257494641",
+  minimumAmountOut: "15181207167",
+})
+{
+  const { Transaction } = await import("@solana/web3.js")
+  const tx = Transaction.from(Buffer.from(built.unsignedTransaction, "base64"))
+  const swap = tx.instructions.at(-1)
+  assert.equal(swap.data.subarray(0, 8).toString("hex"), "414b3f4ceb5b5b88")
+  swap.data.writeBigUInt64LE(BigInt(offered), 8)
+  swap.data.writeBigUInt64LE(BigInt(filled.quote.minimumAmountOut), 16)
+  swap.data[24] = 1
+  filled.unsignedTransaction = tx
+    .serialize({ requireAllSignatures: false, verifySignatures: false })
+    .toString("base64")
+}
 let count = 0,
   publicCalls = 0,
   builds = 0,
   broken = false,
+  moved = false,
+  stale = false,
+  oversized = false,
   chain = null,
   height = 1,
   submitted = 0
@@ -84,8 +145,15 @@ await p.route("**/api/history/**", (r) =>
 )
 await p.route("**/api/quote**", (r) => {
   const req = r.request().postDataJSON()
-  const q = { ...built.quote }
+  const q = { ...(oversized ? filled : built).quote }
+  if (oversized && req.mode === "exactIn")
+    return r.fulfill({ status: 422, json: { error: "Too large" } })
+  if (oversized) assert.equal(req.amount, offered)
   if (broken) return r.fulfill({ status: 503, json: { error: "Offline" } })
+  if (moved) {
+    q.amountOut = String(BigInt(q.amountOut) - 2n)
+    q.minimumAmountOut = String(BigInt(q.minimumAmountOut) - 2n)
+  }
   if (req.wallet) count++
   else {
     publicCalls++
@@ -105,7 +173,11 @@ await p.route("**/api/quote**", (r) => {
 })
 await p.route("**/api/buy", (r) => {
   builds++
-  return r.fulfill({ json: built })
+  if (stale) {
+    moved = true
+    return r.fulfill({ status: 409, json: { error: "stale" } })
+  }
+  return r.fulfill({ json: oversized ? filled : built })
 })
 await p.route("https://api.devnet.solana.com/**", (r) => {
   const { method } = r.request().postDataJSON()
@@ -122,7 +194,7 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
   return r.fulfill({ json: { result } })
 })
 await p.goto(home + "/projects/" + drip)
-const panel = p.locator(".trade-panel")
+const panel = p.locator(".trade-panel").filter({ visible: true })
 await panel.waitFor()
 for (const width of [390, 320, 1280]) {
   await p.setViewportSize({ width, height: 850 })
@@ -152,7 +224,10 @@ for (const width of [390, 320, 1280]) {
 }
 await panel.locator("input").first().fill("1")
 await panel.getByText("Unavailable", { exact: true }).waitFor()
-assert.equal(await panel.getByText(/Review buy/).count(), 0)
+assert.equal(
+  await panel.getByRole("button", { name: /Confirm buy/ }).count(),
+  0
+)
 await p.waitForTimeout(5400)
 assert(publicCalls >= 2)
 broken = true
@@ -163,15 +238,39 @@ await panel.getByText(/Quote updated/).waitFor()
 console.log("preview refresh, failure, expiration, manual retry passed")
 await p.locator(".mast-actions button").first().click()
 await p.getByText("ReadOnly", { exact: true }).click()
-await panel.getByRole("button", { name: /Review buy/ }).click()
-
-await panel.getByText("Confirm in wallet").waitFor()
-assert(count >= 2)
+const buy = panel.getByRole("button", { name: "Confirm buy", exact: true })
+await panel
+  .getByText(/^Network fee/)
+  .first()
+  .waitFor()
+await buy.click()
+await panel.getByText(/read only/).waitFor()
+assert(count >= 1)
 assert.equal(builds, 1)
-const frozen = count
-await p.waitForTimeout(5600)
-assert.equal(frozen, count)
-console.log("fresh review frozen")
+assert.equal(submitted, 0)
+console.log("live costs and one-click signing request passed")
+stale = true
+await buy.click()
+await panel.getByText(/Price moved/).waitFor()
+assert.equal(builds, 2)
+assert.equal(submitted, 0)
+stale = moved = false
+console.log("worse replacement quote held for confirmation")
+oversized = true
+await panel.locator("input").first().fill("20000")
+await panel.getByText(/Only about [\d.,]+ MET is left/).waitFor()
+assert.equal(await panel.getByText("Too large").count(), 0)
+assert(await buy.isDisabled())
+await panel.getByRole("button", { name: "Buy what’s left" }).click()
+await panel.getByText(/for about 5363\.139454 MET/).waitFor()
+await panel.getByText(/pay up to 20000 MET/).waitFor()
+assert.equal(await panel.locator("input").first().inputValue(), "20000")
+await buy.click()
+await panel.getByText(/read only/).waitFor()
+assert.equal(builds, 3)
+assert.equal(submitted, 0)
+oversized = false
+console.log("oversized buy offered as a partial fill")
 const key = "canon.pending." + wallet + drip,
   signature = "1".repeat(64)
 async function resume(value) {
@@ -238,9 +337,9 @@ async function restore(d) {
 }
 await restore(draft)
 const warning = p.getByText(/Local metadata only/)
-await warning.waitFor()
+assert.equal(await warning.count(), 0)
 await p.reload()
-await warning.waitFor()
+assert.equal(await warning.count(), 0)
 await restore({
   ...draft,
   note: { ...draft.note, url: "https://example.org/drip" },
@@ -252,7 +351,7 @@ await restore({
   signature,
   lastValidBlockHeight: "9",
 })
-await warning.waitFor()
+assert.equal(await warning.count(), 0)
 await p.getByText(/Submitted/).waitFor()
 chain = { confirmationStatus: "finalized", err: null }
 await p.reload()
