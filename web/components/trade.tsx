@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useWallet, Connect } from "./wallet"
 import { api, bytes, receipt, rpc, checkSigners, type Tx } from "@/lib/chain"
-import { type Project, sol, tokens } from "@/lib/projects"
+import { type Project, quoteDecimals, sol, tokens } from "@/lib/projects"
 import { Button } from "./ui/button"
 import { migrations } from "@/lib/markets"
 import { labels, reconcile, readPending, clearLegacy } from "@/lib/pending"
@@ -101,7 +101,8 @@ function Panel({
   const migration = migrations[p.mint] ?? ""
   const parent = p.preset === "parent-v1"
   const currency = p.quoteSymbol ?? "SOL"
-  const format = (v: string) => (parent ? tokens(v, 6) : sol(v))
+  const money = quoteDecimals(p)
+  const format = (v: string) => tokens(v, money)
   const role =
     wallet.address === p.builder
       ? "builder"
@@ -117,8 +118,8 @@ function Panel({
     partial = mode === "partialFill"
   const buy = side === "buy",
     claim = side === "claim",
-    inputDecimals = buy && !parent ? 9 : p.decimals,
-    decimals = exact ? (!buy && !parent ? 9 : p.decimals) : inputDecimals,
+    inputDecimals = buy ? money : p.decimals,
+    decimals = exact ? (buy ? p.decimals : money) : inputDecimals,
     unit = buy ? currency : p.symbol
   const venue = claim ? source : p.status === "graduated" ? "damm" : "dbc"
   const [slippage, setSlippage] = useState(50)
@@ -629,7 +630,7 @@ function Panel({
                   exact ? (
                     tokens(live.quote.amountIn, inputDecimals)
                   ) : (
-                    tokens(output, buy ? p.decimals : parent ? 6 : 9)
+                    tokens(output, buy ? p.decimals : money)
                   )
                 ) : request && !current ? (
                   <Spinner />
@@ -769,7 +770,7 @@ function Panel({
             Max
           </Button>
         )}
-        {parent && buy && !q && (
+        {parent && p.listed !== false && buy && !q && (
           <Link
             prefetch={false}
             className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
@@ -936,7 +937,7 @@ function TradeDetails({
   outputUnit: string
 }) {
   const parent = p.preset === "parent-v1"
-  const fee = (v: string) => tokens(v, parent ? 6 : 9) + " " + currency
+  const fee = (v: string) => tokens(v, quoteDecimals(p)) + " " + currency
   const input = (v: string) => tokens(v, inputDecimals) + " " + unit
   return (
     <div className="trade-review text-sm">
@@ -966,7 +967,7 @@ function TradeDetails({
           <strong>
             {tokens(
               q.minimumAmountOut,
-              q.side === "buy" ? p.decimals : parent ? 6 : 9
+              q.side === "buy" ? p.decimals : quoteDecimals(p)
             )}{" "}
             {outputUnit}
           </strong>

@@ -14,6 +14,9 @@ export type Project = {
   }
   quoteMint: string
   quoteSymbol?: string
+  quoteDecimals?: number
+  // False for markets opened by link that the site does not list.
+  listed?: boolean
   builderUnclaimedUnits?: string
   artistUnclaimedUnits?: string
   quoteReserveUnits?: string
@@ -79,6 +82,10 @@ export function tokens(baseUnits: string, decimals: number) {
   return wholeAndFraction(baseUnits, BigInt(10) ** BigInt(decimals))
 }
 
+export function quoteDecimals(p: Project) {
+  return p.quoteDecimals ?? (p.preset === "parent-v1" ? 6 : 9)
+}
+
 let snapshot: { data: Catalog; at: number } | undefined
 function fallback() {
   if (snapshot && Date.now() - snapshot.at < 300000)
@@ -120,3 +127,25 @@ export const loadCatalog = cache(
     }
   }
 )
+
+// Any market that pays Canon's treasury opens by its mint, listed or not.
+export const loadProject = cache(async function loadProject(
+  mint: string
+): Promise<Project | "missing" | null> {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return "missing"
+  const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+  try {
+    const response = await fetch(`${base}/v1/projects/${mint}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    })
+    if (response.status === 404) return "missing"
+    if (!response.ok) return null
+    const project = (await response.json()) as Project
+    return project.network === "devnet" && project.mint === mint
+      ? project
+      : null
+  } catch {
+    return null
+  }
+})

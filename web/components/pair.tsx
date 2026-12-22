@@ -9,7 +9,7 @@ import { ArrowLeft, Check, ChevronDown } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
 import { burnReceipts, pairArt, migrations } from "@/lib/markets"
-import { type Project, tokens } from "@/lib/projects"
+import { type Project, tokens, quoteDecimals } from "@/lib/projects"
 import { Cover, CopyAddress } from "./project-row"
 import { TokenInfo, useArtwork, assetPath } from "./artwork"
 import { Trade } from "./trade"
@@ -454,7 +454,7 @@ export function Pair({
         String(
           day.reduce((n, v) => n + BigInt(v.quote.replace(".", "")), BigInt(0))
         ),
-        parent ? 6 : 9
+        quoteDecimals(p)
       )
     : undefined
   return (
@@ -606,7 +606,7 @@ export function Pair({
                 {figure(stats?.quoteReserve)} /{" "}
                 {parent
                   ? p.thresholdUnits
-                    ? tokens(p.thresholdUnits, 6)
+                    ? tokens(p.thresholdUnits, quoteDecimals(p))
                     : "—"
                   : tokens(p.thresholdLamports, 9)}{" "}
                 {unit}

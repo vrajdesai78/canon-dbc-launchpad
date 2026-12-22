@@ -1,7 +1,7 @@
 import { PublicKey, Transaction } from "@solana/web3.js"
 import { rpc } from "./chain"
 import { treasury, sharedConfigs } from "./markets"
-import type { Project } from "./projects"
+import { quoteDecimals, type Project } from "./projects"
 import type { Note } from "./studio"
 
 const dbc = "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN"
@@ -320,7 +320,11 @@ export async function verifyTrade(
     if (burn) {
       ensure(wallet === treasury && quote !== native)
       writable.push(quote)
-      take(spl, [payment, quote, wallet], "0f" + le(burn) + "06")
+      take(
+        spl,
+        [payment, quote, wallet],
+        "0f" + le(burn) + le(quoteDecimals(p), 1)
+      )
     }
   }
   if (quote === native) take(spl, [payment, wallet, wallet], "09")

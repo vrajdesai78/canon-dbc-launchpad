@@ -1,5 +1,10 @@
 import Link from "next/link"
-import { loadCatalog, statusLabel, type Project } from "@/lib/projects"
+import {
+  loadCatalog,
+  loadProject,
+  statusLabel,
+  type Project,
+} from "@/lib/projects"
 import { migrations } from "@/lib/markets"
 import { receipt, short } from "@/lib/chain"
 import { ShieldCheck } from "lucide-react"
@@ -25,6 +30,11 @@ type Proof = {
 }
 // Migration rounding can leave a few raw units unlocked. The API uses the same limit.
 const dust = BigInt(10)
+// DBC rounds token amounts, so the split can be off by one part in a trillion.
+function nearFifth(part: bigint, total: bigint) {
+  const off = part - total / BigInt(5)
+  return (off < BigInt(0) ? -off : off) <= total / BigInt("1000000000000")
+}
 const held = (p: Position) => BigInt(p.permanent) + BigInt(p.unlocked)
 async function locks({
   mint,
@@ -69,7 +79,7 @@ async function locks({
       ) ||
       held(proof.builder) + held(proof.artist) !==
         BigInt(proof.totalLiquidity) ||
-      held(proof.artist) !== BigInt(proof.totalLiquidity) / BigInt(5)
+      !nearFifth(held(proof.artist), BigInt(proof.totalLiquidity))
     )
       return null
     return proof
@@ -100,7 +110,11 @@ export default async function VerifyPage({
   const { q } = await searchParams,
     query = typeof q === "string" ? q.trim() : ""
   const catalog = query ? await loadCatalog() : null
-  const p = catalog?.projects.find((p) => p.mint === query || p.pool === query)
+  const listed = catalog?.projects.find(
+    (p) => p.mint === query || p.pool === query
+  )
+  const other = query && !listed ? await loadProject(query) : null
+  const p = listed ?? (other === "missing" ? null : other)
   const proof = p?.status === "graduated" ? await locks(p) : null
   const loose = proof
     ? BigInt(proof.builder.unlocked) + BigInt(proof.artist.unlocked)
