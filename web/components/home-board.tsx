@@ -115,11 +115,12 @@ function MarketRow({ p }: { p: Project }) {
 function Pitch() {
   return (
     <section className="home-pitch">
-      <h1 className="page-title">Launch a token for your community</h1>
+      <h1 className="page-title">
+        Launch a token. Earn in MET, JUP, KMNO or BONK.
+      </h1>
       <p>
-        Pair it with MET, JUP, KMNO or BONK. You earn 80% of fees after
-        Meteora’s cut, and 10% goes to reducing your pair’s supply.{" "}
-        <Link href="/info">How it works</Link>
+        Pair with a token your community already holds. Every trade pays you and
+        helps shrink its supply. <Link href="/info">How it works</Link>
       </p>
     </section>
   )
