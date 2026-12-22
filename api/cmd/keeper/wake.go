@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"github.com/gagliardetto/solana-go"
@@ -57,13 +56,12 @@ func (w waker) wait(ctx context.Context, d time.Duration, check func(solana.Publ
 
 // follow wakes the scan when a listed pool changes.
 func (w waker) follow(ctx context.Context, s *launch.Service, endpoint string) {
-	_ = s.Follow(ctx, endpoint, func() { slog.Info("following pools live") }, w.notify)
+	_ = s.Follow(ctx, endpoint, func() {}, w.notify)
 }
 
 // changed looks at one market right after it moved. It goes through the same
-// scan, limits and receipts as the timer.
+// scan, limits and receipts as the timer, which also logs the outcome.
 func (k *keeper) changed(ctx context.Context, mint solana.PublicKey) {
-	started := time.Now()
 	op, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	m, err := k.service.Find(op, mint)
@@ -77,7 +75,6 @@ func (k *keeper) changed(ctx context.Context, mint solana.PublicKey) {
 			return
 		case <-time.After(recheck):
 		}
-		state, _ = k.scan(op, m)
+		_, _ = k.scan(op, m)
 	}
-	slog.Info("migration", "mint", mint.String(), "state", state, "source", "live", "tookMs", time.Since(started).Milliseconds())
 }

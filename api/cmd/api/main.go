@@ -44,13 +44,8 @@ func routes(ctx context.Context, s *launch.Service) *http.ServeMux {
 	live := newHub(ctx, setting("CANON_MAX_LISTENERS", 500), &trades)
 	mux.HandleFunc("GET /v1/live", live.serve)
 	if ctx.Done() != nil && s.RPC != nil {
-		migrations := &migrationLog{stage: s.Stage, migrator: s.Migrator, settle: time.Second, retry: 5 * time.Second,
-			remind: []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 6 * time.Hour}}
 		go func() {
-			_ = s.Follow(ctx, os.Getenv("SOLANA_RPC_URL"), func() { live.send(liveEvent{Type: "resume"}) }, func(c launch.Change) {
-				live.changed(c)
-				migrations.observe(ctx, c.Mint)
-			})
+			_ = s.Follow(ctx, os.Getenv("SOLANA_RPC_URL"), func() { live.send(liveEvent{Type: "resume"}) }, live.changed)
 		}()
 	}
 	studio(mux, s)
