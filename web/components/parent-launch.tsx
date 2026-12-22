@@ -15,6 +15,7 @@ import {
 } from "@/lib/studio"
 import { api, rpc, receipt } from "@/lib/chain"
 import { parentMints, treasury } from "@/lib/markets"
+import { tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
 import { reconcile, labels, clearLegacy } from "@/lib/pending"
@@ -28,7 +29,11 @@ type Draft = {
   signature?: string
   step: "config" | "pool" | "list"
 }
-export function ParentLaunch() {
+export function ParentLaunch({
+  thresholds,
+}: {
+  thresholds: Record<string, string>
+}) {
   const { address } = useWallet()
   const [choice, choose] = useState("MET")
   const [image, setImage] = useState(""),
@@ -53,6 +58,7 @@ export function ParentLaunch() {
         setDescription,
         links,
         setLinks,
+        thresholds,
       }}
     />
   )
@@ -70,6 +76,7 @@ type Fields = {
   setDescription: (v: string) => void
   links: { website: string; twitter: string; telegram: string }
   setLinks: (v: Fields["links"]) => void
+  thresholds: Record<string, string>
 }
 function Form({ address, fields }: { address: string; fields: Fields }) {
   const {
@@ -85,6 +92,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
     setDescription,
     links,
     setLinks,
+    thresholds,
   } = fields
   const wallet = useWallet(),
     router = useRouter()
@@ -152,7 +160,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           state === "finalized"
             ? ""
             : state === "expired"
-              ? "Not confirmed before expiry · Check Explorer before reviewing a replacement"
+              ? "Not confirmed before expiry. Check Explorer before reviewing a replacement"
               : labels[state]
         )
         return
@@ -409,7 +417,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             )}
             {draft && (
               <p className="text-sm break-all text-muted-foreground">
-                Mint · {draft.note.mint}
+                Mint {draft.note.mint}
               </p>
             )}
           </div>
@@ -456,14 +464,14 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
               <div className="flex justify-between">
                 <dt>Graduation</dt>
                 <dd>
-                  {draft && (draft.step !== "config" || draft.signature)
-                    ? "Set by configuration"
-                    : "0.1 SOL equivalent"}
+                  {thresholds[parent]
+                    ? tokens(thresholds[parent], 6) + " " + parent
+                    : "—"}
                 </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2">
                 <dt>After protocol fees</dt>
-                <dd className="text-fee">80% creator · 10% burn · 10% Canon</dd>
+                <dd className="text-fee">80% creator, 10% burn, 10% Canon</dd>
               </div>
               {ready && (
                 <div className="flex justify-between">
@@ -474,14 +482,6 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             </dl>
           </aside>
           <div className="creator-submit space-y-3">
-            {draft &&
-              (draft.metadataLocalOnly ??
-                draft.note.url.startsWith("ipfs://")) && (
-                <p className="text-sm text-muted-foreground">
-                  Local metadata only · Not pinned to IPFS. Other devices and
-                  public gateways may not resolve this artwork or metadata.
-                </p>
-              )}
             {draft?.signature && (
               <p role="status">{progress || labels.pending}</p>
             )}
@@ -531,9 +531,9 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                   "Awaiting confirmation"
                 ) : ready ? (
                   draft?.step === "config" ? (
-                    "1 of 2 · Create configuration"
+                    "1 of 2: Create configuration"
                   ) : (
-                    "2 of 2 · Launch token"
+                    "2 of 2: Launch token"
                   )
                 ) : draft ? (
                   draft.expired ? (

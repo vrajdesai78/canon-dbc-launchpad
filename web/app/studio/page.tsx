@@ -1,5 +1,40 @@
 import { ParentLaunch } from "@/components/parent-launch"
-export const metadata = { title: "Launch" }
-export default function StudioPage() {
-  return <ParentLaunch />
+import { parentMints } from "@/lib/markets"
+export const metadata = {
+  title: "Launch",
+  description:
+    "Add an image, name and ticker, then choose the token your market trades in.",
+}
+async function loadThresholds() {
+  const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+  const thresholds: Record<string, string> = {}
+  for (const [symbol, mint] of Object.entries(parentMints)) {
+    try {
+      const response = await fetch(`${base}/v1/launch/target`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quoteMint: mint }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(21000),
+      })
+      if (!response.ok) continue
+      const body = (await response.json()) as {
+        network?: string
+        quoteSymbol?: string
+        thresholdUnits?: string
+      }
+      if (
+        body.network === "devnet" &&
+        body.quoteSymbol === symbol &&
+        body.thresholdUnits
+      )
+        thresholds[symbol] = body.thresholdUnits
+    } catch {
+      continue
+    }
+  }
+  return thresholds
+}
+export default async function StudioPage() {
+  return <ParentLaunch thresholds={await loadThresholds()} />
 }

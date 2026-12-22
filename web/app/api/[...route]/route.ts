@@ -7,6 +7,7 @@ const routes = new Set([
   "sell",
   "fees/claim",
   "launch/config",
+  "launch/target",
   "launch/list",
   "launch/pool",
   "launch/inspect",

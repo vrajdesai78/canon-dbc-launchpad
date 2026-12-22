@@ -1,38 +1,28 @@
 package launch
 
 import (
-	"os"
 	"testing"
-	"time"
 )
 
 func TestGraduationQuotes(t *testing.T) {
-	if os.Getenv("CHECK_GRADUATION") != "1" {
-		t.Skip("read-only devnet")
-	}
-	s, e := Open(t.Context(), "https://api.devnet.solana.com")
-	check(t, e)
-	defer s.Close()
+	s := &Service{}
 	for mint, name := range parents {
 		n, e := s.graduationTarget(t.Context(), Market{QuoteMint: mint})
-		t.Log(name, n, e)
-		if e != nil && e != ErrTargetUnavailable {
-			t.Error(e)
+		if e != nil || n != parentGraduationUnits {
+			t.Fatal(name, n, e)
 		}
-		if e == ErrTargetUnavailable && n != 0 {
-			t.Fatal("unexpected fallback")
-		}
-		if e == nil {
-			_, err := Market{}.curve(n)
-			check(t, err)
-		}
-		time.Sleep(time.Second)
+		_, err := Market{QuoteMint: mint}.curve(n)
+		check(t, err)
+	}
+	n, e := s.graduationTarget(t.Context(), Market{})
+	if e != nil || n != threshold {
+		t.Fatal("native SOL target", n, e)
 	}
 }
 
 func TestParentTargetCurve(t *testing.T) {
-	if graduationLamports != 100_000_000 {
-		t.Fatal("wrong SOL target")
+	if graduationLamports != 100_000_000 || parentGraduationUnits != 1_000_000_000 {
+		t.Fatal("wrong graduation target")
 	}
 	for mint, name := range parents {
 		t.Run(name, func(t *testing.T) {

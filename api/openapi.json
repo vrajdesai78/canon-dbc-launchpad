@@ -236,10 +236,98 @@
         "description": "Legacy journal. Sign the canonical message locally with the named wallet. Replays and altered messages are rejected. The example signature is a placeholder. Replace it before submitting."
       }
     },
+    "/v1/launch/target": {
+      "post": {
+        "operationId": "graduationTarget",
+        "summary": "Read the graduation amount",
+        "description": "Returns 1000000000 raw units, 1,000 six-decimal quote tokens. quoteMint must be MET, JUP, KMNO or BONK.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["network", "quoteMint", "quoteSymbol", "thresholdUnits"],
+                  "properties": {
+                    "network": { "type": "string" },
+                    "quoteMint": { "type": "string" },
+                    "quoteSymbol": { "type": "string" },
+                    "thresholdUnits": { "type": "string" }
+                  }
+                },
+                "example": {
+                  "network": "devnet",
+                  "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
+                  "quoteSymbol": "BONK",
+                  "thresholdUnits": "1000000000"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["quoteMint"],
+                "properties": {
+                  "quoteMint": { "type": "string" }
+                }
+              },
+              "example": {
+                "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
+              }
+            }
+          }
+        },
+        "tags": ["Launch"]
+      }
+    },
     "/v1/launch/config": {
       "post": {
         "operationId": "buildConfig",
-        "description": "For MET, JUP, KMNO and BONK, the graduation amount is the raw parent input of a simulated exact-output DAMM sale for 100000000 lamports at configuration time. Returns 422 if unavailable. Existing configurations retain their original threshold.",
+        "description": "For MET, JUP, KMNO and BONK, the graduation amount is 1000000000 raw units, 1,000 quote tokens. Existing configurations retain their original threshold.",
         "summary": "Prepare a configuration",
         "responses": {
           "200": {

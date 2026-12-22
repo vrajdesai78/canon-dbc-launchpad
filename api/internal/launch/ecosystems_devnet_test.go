@@ -189,10 +189,10 @@ func TestSeedEcosystems(t *testing.T) {
 			})
 		} else if mode == "seed" {
 			time.Sleep(2 * time.Second)
-			n, e := s.graduationTarget(ctx, m)
+			v, e := s.Inspect(ctx, m)
 			check(t, e)
-			if n != row.Target {
-				t.Fatal("parent quote moved", sym, n, row.Target)
+			if v.Config.MigrationQuoteThreshold != row.Target {
+				t.Fatal("stored threshold changed", sym, v.Config.MigrationQuoteThreshold, row.Target)
 			}
 		}
 		t.Log(sym, "verified", row.Target)

@@ -143,12 +143,10 @@ func TestParentConfigSimulation(t *testing.T) {
 			if res.Value.Err != nil {
 				t.Fatal(res.Value.Err, res.Value.Logs)
 			}
-			n, e := s.simulateTarget(ctx, m, 100_000_000)
-			check(t, e)
-			if n == 0 || n != target {
-				t.Fatal("exact output mismatch", n)
+			if target != parentGraduationUnits {
+				t.Fatal("expected 1000 quote tokens", target)
 			}
-			t.Log("config accepted", res.Context.Slot, n)
+			t.Log("config accepted", res.Context.Slot, target)
 		})
 	}
 }

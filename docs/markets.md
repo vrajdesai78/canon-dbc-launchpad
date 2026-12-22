@@ -20,11 +20,11 @@ The public catalog uses four independent Devnet quote tokens named MET, JUP, KMN
 | BREW | BONK | FPLVGC6kqAU5wRkRdkp84GZNf3eJjyyYtskTfR2s8ZXa | [pool](https://explorer.solana.com/tx/FmL9yXc8mdU6nNx5UHXyx8tnZ3iouzgmCUr9x94iTpRhfQ5YFn9GSzup8s3DFE3d31q7NxwojaS8kdp9QkDDsWs?cluster=devnet) |
 | ARCADE | BONK | ETwjq8uM3YHSHown4pwTp2mBfBdQbSvBYT9LpigoT251 | [pool](https://explorer.solana.com/tx/3N5GJTou9V27yjUD9UY8GuyubxLxsviSay7uDehw54ioYQv63fAwr3nfuwyH5bb7bo1EMHtRFc7jxcjh9gotF216?cluster=devnet) |
 
-Lock checks at slots 535785132, 535785235, 535785338 and 535785441 found both positions fully permanently locked, 80% builder and 20% treasury, with zero unlocked or vested liquidity. Child graduation targets were 12239508058 raw parent units after the 0.102 SOL depth buys.
+Lock checks at slots 535785132, 535785235, 535785338 and 535785441 found both positions fully permanently locked, 80% builder and 20% treasury, with zero unlocked or vested liquidity. Those child curves keep their stored graduation targets of 12239508058 raw parent units. New child configurations use 1,000 quote tokens.
 
 ## Earlier parent markets · 21 December 2026
 
-All four earlier quote currencies trade against native SOL on Devnet. Select by mint. The four original child launches retain their 1,000 quote token graduation targets. New backend configurations use the [0.1 SOL simulation](api.md#parent-graduation-and-migration). The three earlier child metadata URLs reference local files served by Next.js. They are not hosted externally.
+All four earlier quote currencies trade against native SOL on Devnet. Select by mint. The four original child launches retain their 1,000 quote token graduation targets. New backend configurations also use [1,000 quote tokens](api.md#parent-graduation-and-migration). The three earlier child metadata URLs reference local files served by Next.js. They are not hosted externally.
 
 | Quote | Mint | Child | Creation |
 |---|---|---|---|
