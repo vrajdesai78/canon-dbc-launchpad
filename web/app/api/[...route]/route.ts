@@ -21,7 +21,8 @@ async function proxy(r: NextRequest, { params }: Params) {
   if (
     asset || /^history\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(path)
       ? r.method !== "GET"
-      : !routes.has(path) || (r.method === "GET" && path !== "studio")
+      : !routes.has(path) ||
+        (r.method === "GET" && path !== "studio" && path !== "metadata")
   )
     return Response.json({ error: "Unknown route" }, { status: 404 })
   if (
@@ -30,6 +31,7 @@ async function proxy(r: NextRequest, { params }: Params) {
   )
     return new Response(null, { status: 415 })
   if (
+    r.method === "POST" &&
     path === "metadata" &&
     (!Number(r.headers.get("content-length")) ||
       Number(r.headers.get("content-length")) > 2097152)

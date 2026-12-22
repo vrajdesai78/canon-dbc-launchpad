@@ -51,7 +51,7 @@ func TestReference(t *testing.T) {
 			}
 		}
 	}
-	if len(seen) != 19 {
+	if len(seen) != 20 {
 		t.Fatal("check the API inventory", len(seen))
 	}
 }

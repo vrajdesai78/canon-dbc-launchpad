@@ -180,6 +180,7 @@ await p.route("**/api/buy", (r) => {
   }
   return r.fulfill({ json: oversized ? filled : built })
 })
+let mintExists = true
 await p.route("https://api.devnet.solana.com/**", (r) => {
   const { method } = r.request().postDataJSON()
   if (method === "sendTransaction") submitted++
@@ -201,7 +202,7 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
     getSignatureStatuses: { value: [chain] },
     getBlockHeight: height,
     getAccountInfo: { value: { data: [poolData, "base64"] } },
-    getMultipleAccounts: { value: [{}, {}] },
+    getMultipleAccounts: { value: [{}, mintExists ? {} : null] },
   }[method]
   return r.fulfill({ json: { result } })
 })
@@ -360,23 +361,44 @@ async function restore(d) {
   await p.goto(home + "/studio")
   await p.getByText("Meteor Supply / MET", { exact: true }).waitFor()
 }
+const origin = "https://media.example.org"
+await p.route("**/api/metadata", (r) => r.fulfill({ json: { origin } }))
 await restore(draft)
-const warning = p.getByText(/Local metadata only/)
-assert.equal(await warning.count(), 0)
+mintExists = false
+let launchBuilds = 0
+await p.route("**/api/launch/pool", (r) => {
+  launchBuilds++
+  return r.abort()
+})
+async function blockedDraft(message) {
+  await p.getByRole("button", { name: "Resume launch" }).click()
+  await p.getByRole("alert").filter({ hasText: message }).waitFor()
+  assert.equal(launchBuilds, 0)
+}
+await blockedDraft(/needs public Canon metadata/)
 await p.reload()
-assert.equal(await warning.count(), 0)
+await blockedDraft(/needs public Canon metadata/)
 await restore({
   ...draft,
   note: { ...draft.note, url: "https://example.org/drip" },
 })
-assert.equal(await warning.count(), 0)
+await blockedDraft(/needs public Canon metadata/)
+await restore({ ...draft, metadataLocalOnly: true })
+await blockedDraft(/uses local artwork/)
+const publicURI =
+  origin +
+  "/api/assets/bafkreieo6lrdcorgbpfvxl2wnlkrknhmhbim2z2je27cqn4bsqddkek6ty"
+await p.route(publicURI, (r) => r.fulfill({ status: 404 }))
+await restore({ ...draft, note: { ...draft.note, url: publicURI } })
+await blockedDraft(/Couldn’t verify/)
+mintExists = true
 await restore({
   ...draft,
   metadataLocalOnly: true,
   signature,
   lastValidBlockHeight: "9",
 })
-assert.equal(await warning.count(), 0)
+assert.equal(launchBuilds, 0)
 await p.getByText(/Submitted/).waitFor()
 chain = { confirmationStatus: "finalized", err: null }
 await p.reload()

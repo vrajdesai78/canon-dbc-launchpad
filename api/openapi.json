@@ -564,13 +564,13 @@
                   "$ref": "#/components/schemas/Deployment"
                 },
                 "example": {
-                  "lastValidBlockHeight": "522716922",
+                  "lastValidBlockHeight": "522839206",
                   "network": "devnet",
                   "signers": [
                     "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-                    "TcTDvZZ91ofYU6Ye9B9TfydE36mGPkeVBrXN8JFaQBc"
+                    "3R4yCV9RZenWwPE3JxQoXdvQxwbdmXxHHD9FiYXZckur"
                   ],
-                  "unsignedTransaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAIDp85u6iyWTBDAPEORbZIGeOqCjZxA7KXk68KTjDtia2fBtEv1uniFgVFtMyLGHvCsOLNFxedjSoqx716jsfzrot0mz0lBG2t/wggiYx+s/8CuOTrlPPHtmMAUjNHOSwLjcaWeU7nRabtXRotMW6cc8hBQi8ESsW+EefO0y3l6UX60dVu2WKhmb2NyIg6/Td17poa9QgZQhK5/zPqn4Gjbefp0GygevEiFF91MofeCibgfzXS12J04yQID9ULedGc+wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABpuIV/6rgYT7aH9jRhjANdrEOdwa6ztVmKDwAAAAAAEG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJC3BlsePRfEU4nVJ/awTDzVi4bHMaoP21SbbRvAP4KUZs1syAx7ALJMIQIDhDP0iqD8qO5+gZAzwP4funKN/1DNgNBftB23B97Q492SvuPZiaq75mKfp3a3MOhtBIfZBN2mNoH3KGvMgGcZ4sK1CiAVckO/yWaLEVILxThD7c2wgvRHPqPys047ZdxGFFH1GPqQQSqvxTkaSQURK/IS1VQQEJEAwNAAEHBAIDBQoACAgGCwk9jFXXsGY2aE8FAAAAU21va2UDAAAAU01LIQAAAGh0dHBzOi8vZXhhbXBsZS5vcmcvbWV0YWRhdGEuanNvbg=="
+                  "unsignedTransaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAIDp85u6iyWTBDAPEORbZIGeOqCjZxA7KXk68KTjDtia2fI+HNC2xmRGifLrLDNz472lRwAc9/sZ7x4pK8rnnE/X0OaZJ0nzmCfgDkKdbS4zzvmRw+IFIvfWGRA5DgB1AAalN7fZuIetiIW5ZrUZzFQSUo5NYen7psuJe2E0j65Zm2nafu3PTZxM7kR+EMjB6gSANslqvJsvEXnOA20XWsINTpKWbEUnmagj7hPbwGmUpLXyLcJODtsLS6vOhPRtMTjQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABpuIV/6rgYT7aH9jRhjANdrEOdwa6ztVmKDwAAAAAAEG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJC3BlsePRfEU4nVJ/awTDzVi4bHMaoP21SbbRvAP4KUZs1syAx7ALJMIQIDhDP0iqD8qO5+gZAzwP4funKN/1DNgNBftB23B97Q492SvuPZiaq75mKfp3a3MOhtBIfZBN2mNoH3KGvMgGcZ4sK1CiAVckO/yWaLEVILxThD7c2whjTzCAw7RAuPAK/yb5NC884/PdWONB3Vqw4OSIup76YwEJEAwNAAEHAwUEAgoACAgGCwmCAYxV17BmNmhPCAAAAENhdCBDYWZlBAAAAENBRkViAAAAaHR0cHM6Ly9jYW5vbi52cmFqZGVzYWkuZGV2L2FwaS9hc3NldHMvYmFma3JlaWVvNmxyZGNvcmdicGZ2eGwyd25sa3JrbmhtaGJpbTJ6MmplMjdjcW40YnNxZGRrZWs2dHk="
                 }
               }
             }
@@ -625,13 +625,13 @@
                 "$ref": "#/components/schemas/CreatePool"
               },
               "example": {
-                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-                "config": "H4kyyDMeQRoH4b9miG2d64HDww6VDv2XiQm9PBSz7bz3",
-                "mint": "TcTDvZZ91ofYU6Ye9B9TfydE36mGPkeVBrXN8JFaQBc",
-                "name": "Smoke",
-                "symbol": "SMK",
-                "uri": "https://example.org/metadata.json"
+                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                "mint": "3R4yCV9RZenWwPE3JxQoXdvQxwbdmXxHHD9FiYXZckur",
+                "name": "Cat Cafe",
+                "symbol": "CAFE",
+                "uri": "https://canon.vrajdesai.dev/api/assets/bafkreieo6lrdcorgbpfvxl2wnlkrknhmhbim2z2je27cqn4bsqddkek6ty"
               }
             }
           }
@@ -639,7 +639,7 @@
         "tags": [
           "Launch"
         ],
-        "description": "After config finality supply the same keys and metadata URI. Sign with the builder and fresh mint."
+        "description": "Use the public HTTPS URI returned by /v1/metadata. Canon verifies the JSON, name, symbol, JPEG and both content IDs before building. Local-only drafts fail with 422. Sign with the builder and fresh mint."
       }
     },
     "/v1/launch/inspect": {
@@ -1368,7 +1368,38 @@
           "Launch"
         ],
         "summary": "Store artwork and metadata",
-        "description": "Send a square JPEG or PNG in base64. The JSON body must fit in 2 MiB. A localOnly URI is not pinned to IPFS."
+        "description": "Send a square JPEG or PNG in base64. The JSON body must fit in 2 MiB. A localOnly URI is not pinned to IPFS. Local-only results are for previews and cannot be used to build a pool."
+      },
+      "get": {
+        "operationId": "getMetadataOrigin",
+        "summary": "Read the trusted artwork origin",
+        "description": "An empty origin means public launches are unavailable. Local-only uploads are for previews.",
+        "tags": [
+          "Launch"
+        ],
+        "responses": {
+          "200": {
+            "description": "Public HTTPS origin for metadata and images",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "origin"
+                  ],
+                  "properties": {
+                    "origin": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "origin": "https://assets.example.org"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/assets/{cid}": {
@@ -1838,7 +1869,8 @@
           },
           "uri": {
             "type": "string",
-            "description": "Metadata URI, up to 200 UTF-8 bytes."
+            "description": "HTTPS metadata URL under the origin returned by GET /v1/metadata.",
+            "pattern": "^https://[^/?#@]+/api/assets/bafkrei[a-z2-7]{52}$"
           },
           "migration": {
             "$ref": "#/components/schemas/Signature"

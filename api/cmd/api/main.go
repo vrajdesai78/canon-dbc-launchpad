@@ -40,7 +40,8 @@ func routes(s *launch.Service) *http.ServeMux {
 	var trades freshness
 	history(mux, s, &trades)
 	studio(mux, s)
-	metadataRoutes(mux, "uploads.local", os.Getenv("CANON_METADATA_ORIGIN"))
+	origin := os.Getenv("CANON_METADATA_ORIGIN")
+	metadataRoutes(mux, "uploads.local", origin)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]string{"network": "devnet", "preset": "canon-v1"})
 	})
@@ -58,6 +59,12 @@ func routes(s *launch.Service) *http.ServeMux {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 		defer cancel()
+		if r.PathValue("step") == "pool" {
+			if err := verifyMetadata(ctx, publicAssets, origin, req); err != nil {
+				reply(w, 422, map[string]string{"error": err.Error(), "status": "unverified"})
+				return
+			}
+		}
 		result, err := execute(ctx, s, r.PathValue("step"), req)
 		if err != nil {
 			if errors.Is(err, launch.ErrTargetUnavailable) {

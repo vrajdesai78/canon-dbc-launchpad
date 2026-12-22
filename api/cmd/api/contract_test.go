@@ -117,6 +117,8 @@ func TestDevnetContract(t *testing.T) {
 	if endpoint == "" {
 		t.Skip("set CANON_VERIFY_RPC to a Devnet endpoint")
 	}
+	const fixtureOrigin = "https://canon.vrajdesai.dev"
+	t.Setenv("CANON_METADATA_ORIGIN", fixtureOrigin)
 	s, err := launch.Open(t.Context(), endpoint)
 	require(t, err)
 	defer s.Close()
@@ -172,6 +174,8 @@ func TestDevnetContract(t *testing.T) {
 				params["config"] = signer.String()
 			} else {
 				params["mint"] = signer.String()
+				params["name"], params["symbol"] = "Cat Cafe", "CAFE"
+				params["uri"] = fixtureOrigin + "/api/assets/bafkreieo6lrdcorgbpfvxl2wnlkrknhmhbim2z2je27cqn4bsqddkek6ty"
 			}
 			var result struct {
 				UnsignedTransaction string

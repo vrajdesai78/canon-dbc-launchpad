@@ -16,6 +16,11 @@ func TestMetadata(t *testing.T) {
 		dir := t.TempDir()
 		mux := http.NewServeMux()
 		metadataRoutes(mux, dir, origin)
+		var config struct{ Origin string }
+		exercise(t, mux, "/v1/metadata", nil, 200, &config)
+		if config.Origin != origin {
+			t.Fatal("unexpected public origin", config.Origin)
+		}
 		var picture bytes.Buffer
 		if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 64, 64))); err != nil {
 			t.Fatal(err)
@@ -86,5 +91,26 @@ func TestMetadataExample(t *testing.T) {
 	mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 	if w.Code != 200 || !json.Valid(w.Body.Bytes()) {
 		t.Fatal("asset missing")
+	}
+}
+
+func TestMetadataOrigin(t *testing.T) {
+	for _, test := range []struct{ raw, want string }{
+		{"https://cdn.example.org/", "https://cdn.example.org"},
+		{"https://assets.example.org:8443", "https://assets.example.org:8443"},
+		{"http://cdn.example.org", ""}, {"https://cdn.example.org/path", ""},
+		{"https://user:pass@cdn.example.org", ""}, {"https://127.0.0.1", ""},
+		{"https://cdn.example.org?foo=bar", ""}, {"https://cdn.example.org#frag", ""},
+	} {
+		mux := http.NewServeMux()
+		metadataRoutes(mux, t.TempDir(), test.raw)
+		var cfg struct{ Origin string }
+		exercise(t, mux, "/v1/metadata", nil, 200, &cfg)
+		if cfg.Origin != test.want {
+			t.Fatalf("unexpected origin %q", cfg.Origin)
+		}
+		if test.want == "" {
+			exercise(t, mux, "/v1/metadata", tokenInput{}, 503, nil)
+		}
 	}
 }

@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Connect, useWallet } from "./wallet"
-import { Artwork, checkArtwork, useArtwork, assetPath } from "./artwork"
+import { checkArtwork } from "@/lib/public-metadata"
+import { Artwork, useArtwork, assetPath } from "./artwork"
 import { Button } from "./ui/button"
 import {
   newAccount,
@@ -235,7 +236,11 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         if (!image) throw Error("Choose an image first.")
         const name = String(form.get("name")).trim(),
           symbol = String(form.get("symbol")).toUpperCase().trim()
-        const { uri, localOnly } = await api<{
+        const {
+          uri,
+          localOnly,
+          image: publicImage,
+        } = await api<{
           uri: string
           image: string
           localOnly: boolean
@@ -246,10 +251,11 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
           ...links,
           image: image.split(",")[1],
         })
-        await checkArtwork(uri, name, symbol)
+        if (localOnly !== false || !publicImage)
+          throw Error("Public artwork hosting is unavailable. Try again later.")
+        await checkArtwork(uri, name, symbol, publicImage)
         d = {
           step: "pool",
-          metadataLocalOnly: localOnly,
           parent,
           note: {
             ...empty,
@@ -266,6 +272,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       let p = d.note
       if (address !== p.wallet) throw Error("Reconnect the creator wallet.")
       if (ready && !d.signature && d.step !== "list") {
+        await checkArtwork(p.url, p.title, p.symbol)
         if (
           BigInt(
             await rpc<number>("getBlockHeight", [{ commitment: "confirmed" }])
@@ -300,6 +307,11 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         save({ ...d, step: "list" })
         return
       }
+      if (d.metadataLocalOnly)
+        throw Error(
+          "This draft uses local artwork. Start over and upload the image again."
+        )
+      if (draft) await checkArtwork(p.url, p.title, p.symbol)
       p = { ...p, config: sharedConfigs[quoteMint] }
       save({ ...d, note: p, parent, step: "pool", expired: false })
       setReady(await prepareLaunch(p, treasury, "pool", quoteMint))

@@ -23,24 +23,6 @@ type Document = {
   image: string
   extensions?: Record<string, string>
 }
-// Previously signed external metadata is reviewed at its original link.
-export async function checkArtwork(uri: string, name: string, symbol: string) {
-  const path = assetPath(uri)
-  if (!path) return
-  const message = "Couldn’t verify this token’s artwork. Refresh and try again."
-  const res = await fetch(path, { cache: "no-store" })
-  if (
-    !res.ok ||
-    !res.headers.get("content-type")?.startsWith("application/json")
-  )
-    throw Error(message)
-  const doc: Document = await res.json()
-  if (doc.name !== name || doc.symbol !== symbol || !assetPath(doc.image))
-    throw Error(message)
-  const image = await fetch(assetPath(doc.image), { cache: "no-store" })
-  if (!image.ok || image.headers.get("content-type") !== "image/jpeg")
-    throw Error(message)
-}
 export function useArtwork(uri: string) {
   const path = assetPath(uri)
   const [result, set] = useState<{ path: string; doc: Document }>()

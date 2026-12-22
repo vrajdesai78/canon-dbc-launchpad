@@ -4,7 +4,7 @@
 
 Use the DRIP keys in the embedded catalog to inspect an existing pair. For a new launch, replace builder with the creator wallet, use the parent's shared config and generate a fresh mint signer. Keep the treasury in the legacy `artist` field and the selected parent mint in `quoteMint`. Current parents are MET, JUP, KMNO and BONK.
 
-1. Upload a square image to POST /v1/metadata. Use its returned URI. Local content identifiers are not published to IPFS.
+1. Upload a square image to POST /v1/metadata. Use its returned URI only if `localOnly` is false. Set `CANON_METADATA_ORIGIN` to the permanent public HTTPS origin on the Go API and serve the same persistent upload volume through the public app. Local uploads are previews only.
 2. POST /v1/launch/target with `quoteMint` for the shared config, then POST /v1/launch/pool with that config plus name, symbol and uri. The creator and the fresh mint sign one transaction.
 3. POST /v1/launch/inspect then /v1/launch/list with the five keys. The latter checks the chain and lists the mint at once. Every API also finds it on chain within about a minute, whichever server launched it. No Studio approval is required.
 4. GET /v1/projects returns the public catalog and later parent-v1 listings. Child pairs have independent status. Both mints have six decimals. Parent reserve, threshold, unclaimed and lifetime fee fields use Units in place of Lamports. SupplyBaseUnits describes issuance. Earlier TIDE, NOTES, PROOF, CANON and REEF markets are not listed.
@@ -41,7 +41,7 @@ GET /v1/history/{mint} checks the latest 12 finalized pool signatures per venue.
 
 [OpenAPI 3.1 contract](../api/openapi.json) · [Trading examples](trading-api.md) · [Devnet evidence](devnet.md)
 
-Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **19 operations on 18 paths**. It runs locally on Solana Devnet.
+Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **20 operations on 18 paths**. It runs locally on Solana Devnet.
 
 ## Start and connect
 
@@ -63,6 +63,7 @@ The server checks the Devnet genesis hash at startup, then listens on `http://12
 
 | Method | Path | Client action | Success schema |
 |---|---|---|---|
+| GET | `/v1/metadata` | Read the trusted HTTPS origin for new launches | `{origin}` |
 | POST | `/v1/metadata` | Save token artwork and generate the document | MetadataResult |
 | GET | `/v1/assets/{cid}` | Read immutable JPEG or JSON by content ID | Bytes |
 | GET | `/health` | Check server identity and liveness | Health |
@@ -157,7 +158,7 @@ The four launch routes accept the public-key tuple `{builder,artist,config,mint}
 4. POST the tuple to inspect. Check the public addresses and metadata against the exact proposal. The artist then signs bind. Refresh Studio and projects and verify the exact mint has approval set to approved.
 5. Save each signature before navigating. Use Devnet RPC signature status and account data to reconcile timeouts. If a config already exists, continue with pool. If a pool exists, inspect and resume binding. Never resubmit an uncertain payment automatically. An expired blockhash needs fresh transaction bytes and new signatures. If final review fails, the deployed pool and spent rent remain on-chain.
 
-Launch builders do not simulate or check account freshness. Both return the unsigned envelope even when signing would later fail. The wallet client must check simulation, fee payer, signer set, program IDs, account roles, transfers, network and expiration. The API verifies the metadata URI string, not the contents hosted at that URL.
+Launch builders do not simulate or check account freshness. Both return the unsigned envelope even when signing would later fail. The wallet client must check simulation, fee payer, signer set, program IDs, account roles, transfers, network and expiration. Before issuing a pool transaction the API fetches both assets anonymously from `{origin}/api/assets/{cid}` without redirects. It requires a matching name and symbol, JSON up to 32 KiB, a decodable square JPEG up to 1 MiB and 1024 pixels per side, and matching raw SHA-256 CIDs for both files. Invalid or unreachable assets return 422. The browser reads the current origin from `GET /v1/metadata` via the web proxy and repeats these checks before wallet signing, including for resumed launches. Retry temporary failures. For unsigned local-only drafts, upload the artwork again on the hosted app. Already submitted transactions still reconcile against the chain. These checks establish availability at launch time only.
 
 ## Trading and claims
 

@@ -10,6 +10,7 @@ import (
 	_ "image/png"
 	"io"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -51,14 +52,35 @@ func validLink(s string) bool {
 	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && len(s) <= 300
 }
 
+// Only server configuration can select the host used for public asset reads.
+func publicOrigin(raw string) string {
+	origin := strings.TrimSuffix(raw, "/")
+	u, err := url.Parse(origin)
+	if err != nil || !validLink(origin) || origin != "https://"+u.Host || len(origin+"/api/assets/")+59 > 200 {
+		return ""
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
+		return ""
+	}
+	if ip, err := netip.ParseAddr(host); err == nil && (!ip.IsGlobalUnicast() || ip.IsPrivate()) {
+		return ""
+	}
+	return origin
+}
+
 func metadataRoutes(mux *http.ServeMux, dir, origin string) {
 	metadataWithLimit(mux, dir, origin, 4096)
 }
 func metadataWithLimit(mux *http.ServeMux, dir, origin string, limit int) {
 	var lock sync.Mutex
+	host := publicOrigin(origin)
+	mux.HandleFunc("GET /v1/metadata", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, 200, map[string]string{"origin": host})
+	})
 	prefix := "ipfs://"
-	if origin != "" {
-		prefix = strings.TrimSuffix(origin, "/") + "/api/assets/"
+	if host != "" {
+		prefix = host + "/api/assets/"
 	}
 	mux.HandleFunc("GET /v1/assets/{cid}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("cid")
@@ -94,12 +116,9 @@ func metadataWithLimit(mux *http.ServeMux, dir, origin string, limit int) {
 			fail(415, "Send a JSON request.")
 			return
 		}
-		if origin != "" {
-			u, err := url.Parse(origin)
-			if err != nil || !validLink(origin) || u.RawQuery != "" || u.Fragment != "" || len(prefix)+59 > 200 {
-				fail(503, "Check the server artwork hosting configuration.")
-				return
-			}
+		if origin != "" && host == "" {
+			fail(503, "Check the server artwork hosting configuration.")
+			return
 		}
 		var in tokenInput
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20))

@@ -1,6 +1,6 @@
 # Canon
 
-Launch and trade tokens against MET, JUP, KMNO or BONK on Solana Devnet. Explore lists parent markets. Launch accepts a token image, name, ticker and optional description. The browser prepares metadata and signs two transactions with the connected wallet and local account keys.
+Launch and trade tokens against MET, JUP, KMNO or BONK on Solana Devnet. Explore lists parent markets. Launch accepts a token image, name, ticker and optional description. The browser checks the public metadata and artwork before the mint key and connected wallet sign one shared-config launch transaction.
 
 [Interface guide](DESIGN.md) · [Markets and migrations](docs/markets.md) · [Go API](docs/api.md)
 
@@ -90,7 +90,11 @@ SOLANA_RPC_URL=https://api.devnet.solana.com CANON_AMM_STEP=audit go test -count
 
 Keep api/uploads.local/ on persistent storage alongside the Studio journal. The Go service stores the normalized image and token JSON under their content IDs. A cancelled signature can leave unreferenced files. Use public artwork only. The default local mode creates ipfs:// references without publishing the files externally. Canon can read them through its own server. Public IPFS clients need both raw blocks pinned separately with their exact CIDs.
 
-For a hosted launch, set CANON_METADATA_ORIGIN on the Go API to the permanent public HTTPS origin of the Next.js app before the proposal is signed. It must expose /api/assets/{cid} without authentication. Maintain that origin and the storage volume for the life of the token. An origin change will not rewrite previously signed proposals. Restrict upload access and apply quotas before public deployment.
+Set `CANON_METADATA_ORIGIN` on the Go API to the permanent HTTPS origin serving `/api/assets/{cid}`, for example `https://canon.vrajdesai.dev`. Use a public host without credentials, a path, query or fragment. Restart the API after changing it. The browser reads the origin from `GET /v1/metadata` at runtime. No frontend environment setting is needed. If unset, uploads are for local previews only.
+
+The API and browser must both be able to fetch the JSON and JPEG anonymously without redirects. Allow cross-origin reads from the web app. Both check the content IDs, token name, symbol and image. The browser repeats the check at confirmation. Start over with a hosted upload if an unsigned draft uses local artwork or a previous origin.
+
+Maintain that origin and the storage volume for the life of the token. An origin change will not rewrite previously signed proposals. Restrict upload access and apply quotas before public deployment.
 
 ## Trading API
 
