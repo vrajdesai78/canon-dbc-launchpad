@@ -4,7 +4,13 @@ import Link from "next/link"
 import { type Project } from "@/lib/projects"
 import { parentMints, pairArt } from "@/lib/markets"
 import { Cover, Retry } from "./project-row"
-import { CircleDashed, CircleCheck, Orbit, ChevronRight } from "lucide-react"
+import {
+  CircleDashed,
+  CircleCheck,
+  Orbit,
+  Flame,
+  ChevronRight,
+} from "lucide-react"
 
 function unit(p: Project) {
   return p.quoteSymbol ?? "SOL"
@@ -118,6 +124,9 @@ export function HomeBoard({
 }) {
   const [ecosystem, choose] = useState("")
   const [stage, setStage] = useState<number>()
+  const coin = Object.keys(parentMints).find(
+    (key) => parentMints[key] === ecosystem
+  )
   const query = initialQuery.trim()
   const visible = projects.filter(
     (p) => matches(p, query) && (!ecosystem || p.quoteMint === ecosystem)
@@ -133,7 +142,13 @@ export function HomeBoard({
   return (
     <div className="home-board">
       <div className="board-tools">
-        <h1>Markets</h1>
+        <div className="board-title">
+          <h1>Markets</h1>
+          <Link href={coin ? "/info?coin=" + coin + "#burns" : "/info#burns"}>
+            <Flame size={15} aria-hidden />
+            {coin ? coin + " burns" : "How burns work"}
+          </Link>
+        </div>
         <div
           role="group"
           aria-label="Filter by ecosystem"

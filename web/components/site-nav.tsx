@@ -9,6 +9,7 @@ const links = [
   ["/", "Explore"],
   ["/holdings", "Holdings"],
   ["/creator", "Creator"],
+  ["/info", "Info"],
 ]
 export function SiteNav() {
   const path = usePathname()

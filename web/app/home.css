@@ -141,8 +141,9 @@
 .mast-logo svg {
   color: #fbdc7b;
 }
-.mast .launch-shortcut {
-  background: linear-gradient(110deg, #fbdc7b, #fda24a 70%, #ff9125);
+.mast .launch-shortcut,
+.learn .launch-shortcut {
+  background: var(--gold-fill);
   border: 0;
   color: #15100b;
 }
@@ -166,6 +167,21 @@
   gap: 32px;
   margin-bottom: 30px;
 }
+.board-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.board-title a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: #ffbc75;
+  font-size: 13px;
+}
+.board-title a:hover { text-decoration: underline; }
 .board-tools h1 {
   font-size: 26px;
   font-weight: 600;
