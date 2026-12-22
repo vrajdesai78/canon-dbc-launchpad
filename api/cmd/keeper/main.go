@@ -1,11 +1,18 @@
-// Command keeper watches Canon Devnet pools. Signing requires an explicit mint allowlist.
+// Command keeper migrates completed Canon Devnet pools. It is read-only until
+// -auto or -execute selects pools and CANON_KEEPER_KEYPAIR supplies a payer.
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/ed25519"
+	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -19,55 +26,98 @@ import (
 	"github.com/vrajdesai78/canon/api/internal/launch"
 )
 
+// keeper holds one run's signing policy. A nil payer never signs.
+type keeper struct {
+	service  *launch.Service
+	payer    solana.PrivateKey
+	auto     bool
+	approved map[solana.PublicKey]bool
+	budget   uint64
+	spent    uint64
+	dir      string
+}
+
 func main() {
 	once := flag.Bool("once", false, "scan once")
-	execute := flag.String("execute", "", "comma-separated approved child mints (default read-only)")
+	auto := flag.Bool("auto", false, "migrate every listed pair that uses the standard 1,000-token target")
+	execute := flag.String("execute", "", "comma-separated child mints to migrate whatever their target")
+	budget := flag.Uint64("max-spend", 100_000_000, "most lamports this process may spend")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *once, *execute); err != nil && ctx.Err() == nil {
+	k := keeper{auto: *auto, budget: *budget, approved: map[solana.PublicKey]bool{}, dir: ".keeper"}
+	if err := run(ctx, &k, *once, *execute); err != nil && ctx.Err() == nil {
 		slog.Error("keeper stopped")
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, once bool, execute string) error {
+// loadPayer accepts a keypair file path, or the keypair JSON itself for hosts
+// that only offer secret variables. Errors never include the value.
+func loadPayer(value string) (solana.PrivateKey, error) {
+	bad := errors.New("invalid keeper keypair")
+	if !strings.HasPrefix(strings.TrimSpace(value), "[") {
+		key, err := solana.PrivateKeyFromSolanaKeygenFile(value)
+		if err != nil {
+			return nil, bad
+		}
+		return key, nil
+	}
+	var numbers []uint8
+	var wide []uint16
+	if json.Unmarshal([]byte(value), &wide) != nil || len(wide) != ed25519.PrivateKeySize {
+		return nil, bad
+	}
+	for _, n := range wide {
+		if n > 255 {
+			return nil, bad
+		}
+		numbers = append(numbers, uint8(n))
+	}
+	if !bytes.Equal(ed25519.NewKeyFromSeed(numbers[:ed25519.SeedSize]), numbers) {
+		return nil, bad
+	}
+	return solana.PrivateKey(numbers), nil
+}
+
+func run(ctx context.Context, k *keeper, once bool, execute string) error {
 	s, err := launch.Open(ctx, os.Getenv("SOLANA_RPC_URL"))
 	if err != nil {
 		return err
 	}
 	defer s.Close()
-	approved := map[solana.PublicKey]bool{}
-	var payer solana.PrivateKey
+	k.service = s
 	if execute != "" {
 		for _, str := range strings.Split(execute, ",") {
 			mint, e := solana.PublicKeyFromBase58(str)
 			if e != nil {
 				return e
 			}
-			approved[mint] = true
-		}
-		payer, err = solana.PrivateKeyFromSolanaKeygenFile(os.Getenv("CANON_KEEPER_KEYPAIR"))
-		if err != nil {
-			return err
+			k.approved[mint] = true
 		}
 	}
-	for {
-		s.Studio, err = launch.OpenStudio("studio.local.json")
-		if err != nil {
+	if k.auto || execute != "" {
+		if k.payer, err = loadPayer(os.Getenv("CANON_KEEPER_KEYPAIR")); err != nil {
+			slog.Error("keeper keypair unavailable")
 			return err
 		}
-		rows, e := s.Markets()
-		if e != nil {
-			return e
+		slog.Info("keeper signing enabled", "payer", k.payer.PublicKey().String(), "auto", k.auto, "maxSpendLamports", k.budget)
+	}
+	for {
+		rows, failed := []launch.Market{}, false
+		if rows, err = markets(ctx, s, os.Getenv("CANON_API_URL")); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			slog.Error("market list unavailable")
+			failed = true
 		}
-		var failed bool
 		for _, m := range rows {
-			if m.ParentSymbol() == "" || (execute != "" && !approved[m.Mint]) {
+			if m.ParentSymbol() == "" {
 				continue
 			}
-			op, cancel := context.WithTimeout(ctx, 20*time.Second)
-			state, e := scan(op, s, m, payer)
+			op, cancel := context.WithTimeout(ctx, 25*time.Second)
+			state, e := k.scan(op, m)
 			cancel()
 			if e != nil {
 				failed = true
@@ -93,41 +143,83 @@ func run(ctx context.Context, once bool, execute string) error {
 	}
 }
 
-func scan(ctx context.Context, s *launch.Service, m launch.Market, payer solana.PrivateKey) (string, error) {
+// markets reads the public list from a running API, or the local journal when
+// no URL is set. Every row is verified on chain before the keeper acts on it.
+func markets(ctx context.Context, s *launch.Service, base string) ([]launch.Market, error) {
+	if base == "" {
+		st, err := launch.OpenStudio("studio.local.json")
+		if err != nil {
+			return nil, err
+		}
+		s.Studio = st
+		return s.Markets()
+	}
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(base, "/")+"/v1/projects", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("market list returned %d", res.StatusCode)
+	}
+	var body struct{ Projects []launch.Market }
+	if err = json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&body); err != nil {
+		return nil, err
+	}
+	return body.Projects, nil
+}
+
+func (k *keeper) selected(m launch.Market, target uint64) bool {
+	return k.payer != nil && (k.approved[m.Mint] || (k.auto && launch.StandardTarget(target)))
+}
+
+// afford reserves the cost before sending, so an unclear result still counts.
+func (k *keeper) afford(cost uint64) bool {
+	if cost > k.budget || k.spent > k.budget-cost {
+		return false
+	}
+	k.spent += cost
+	return true
+}
+
+func (k *keeper) scan(ctx context.Context, m launch.Market) (string, error) {
+	s := k.service
 	pool, e := m.Pool()
 	if e != nil {
 		return "invalid", e
-	}
-	path := filepath.Join(".keeper", pool.String())
-	data, e := os.ReadFile(path)
-	if e == nil {
-		sig, e := solana.SignatureFromBase58(string(data))
-		if e != nil {
-			return "invalid receipt", e
-		}
-		if _, e = s.VerifyLocks(ctx, m, sig); e != nil {
-			return "pending or unverified", e
-		}
-		return "locks verified", nil
-	}
-	if !os.IsNotExist(e) {
-		return "receipt unavailable", e
 	}
 	v, e := s.Inspect(ctx, m)
 	if e != nil {
 		return "inspection failed", e
 	}
 	if v.Pool.IsMigrated != 0 {
-		return "already migrated", nil
+		sig, e := s.Migration(ctx, m)
+		if e != nil {
+			return "migrated, waiting for finality", e
+		}
+		if _, e = s.VerifyLocks(ctx, m, sig); e != nil {
+			return "migrated, locks unverified", e
+		}
+		return "migrated, locks verified", nil
 	}
 	if v.Pool.QuoteReserve < v.Config.MigrationQuoteThreshold {
 		return "trading", nil
 	}
-	if payer == nil {
+	if !k.selected(m, v.Config.MigrationQuoteThreshold) {
 		return "ready", nil
 	}
+	path := filepath.Join(k.dir, pool.String())
+	if state, e := k.settle(ctx, path); state != "" {
+		return state, e
+	}
 	first, second := solana.NewWallet(), solana.NewWallet()
-	ix, e := s.DBC.MigrateToDammV2(ctx, sdk.MigrateToDammV2Params{Pool: pool, Payer: payer.PublicKey(), FirstPositionMint: first.PublicKey(), SecondPositionMint: second.PublicKey()})
+	ix, e := s.DBC.MigrateToDammV2(ctx, sdk.MigrateToDammV2Params{Pool: pool, Payer: k.payer.PublicKey(), FirstPositionMint: first.PublicKey(), SecondPositionMint: second.PublicKey()})
 	if e != nil {
 		return "build failed", e
 	}
@@ -135,13 +227,13 @@ func scan(ctx context.Context, s *launch.Service, m launch.Market, payer solana.
 	if e != nil {
 		return "blockhash unavailable", e
 	}
-	tx, e := solana.NewTransaction(ix, block.Value.Blockhash, solana.TransactionPayer(payer.PublicKey()))
+	tx, e := solana.NewTransaction(ix, block.Value.Blockhash, solana.TransactionPayer(k.payer.PublicKey()))
 	if e != nil {
 		return "invalid transaction", e
 	}
-	_, e = tx.Sign(func(k solana.PublicKey) *solana.PrivateKey {
-		for _, key := range []solana.PrivateKey{payer, first.PrivateKey, second.PrivateKey} {
-			if k == key.PublicKey() {
+	_, e = tx.Sign(func(p solana.PublicKey) *solana.PrivateKey {
+		for _, key := range []solana.PrivateKey{k.payer, first.PrivateKey, second.PrivateKey} {
+			if p == key.PublicKey() {
 				return &key
 			}
 		}
@@ -150,18 +242,90 @@ func scan(ctx context.Context, s *launch.Service, m launch.Market, payer solana.
 	if e != nil {
 		return "signing failed", e
 	}
+	sim, e := s.RPC.SimulateTransactionWithOpts(ctx, tx, &rpc.SimulateTransactionOpts{SigVerify: true, Commitment: rpc.CommitmentConfirmed})
+	if e != nil {
+		return "simulation unavailable", e
+	}
+	r := sim.Value
+	if r == nil || r.Err != nil || len(r.PreBalances) == 0 || len(r.PostBalances) == 0 || r.PostBalances[0] > r.PreBalances[0] {
+		return "simulation failed", errors.New("simulation failed")
+	}
+	cost := r.PreBalances[0] - r.PostBalances[0]
+	if !k.afford(cost) {
+		return "spending limit reached", errors.New("spending limit reached")
+	}
 	// Persist before submission. An ambiguous RPC result must never trigger another payment.
-	if e = os.MkdirAll(".keeper", 0700); e != nil {
+	if e = os.MkdirAll(k.dir, 0700); e != nil {
 		return "storage error", e
 	}
-	if e = reserve(path, tx.Signatures[0].String()); e != nil {
+	if e = reserve(path, fmt.Sprintf("%s %d", tx.Signatures[0], block.Value.LastValidBlockHeight)); e != nil {
 		return "receipt reserved", e
 	}
+	slog.Info("submitting migration", "mint", m.Mint.String(), "signature", tx.Signatures[0].String(), "lamports", cost)
 	_, e = s.RPC.SendTransactionWithOpts(ctx, tx, rpc.TransactionOpts{PreflightCommitment: rpc.CommitmentConfirmed})
 	if e != nil {
-		return "check receipt", e
+		return "submission unclear, checking receipt", e
 	}
 	return "submitted", nil
+}
+
+// settle resolves an earlier attempt for a pool that has not migrated. It
+// returns an empty state only when no attempt can still land.
+func (k *keeper) settle(ctx context.Context, path string) (string, error) {
+	data, e := os.ReadFile(path)
+	if os.IsNotExist(e) {
+		return "", nil
+	}
+	if e != nil {
+		return "receipt unavailable", e
+	}
+	sig, height, e := parseReceipt(string(data))
+	if e != nil {
+		return "invalid receipt, check manually", e
+	}
+	// Read the height first. A transaction missing after its last valid
+	// finalized height can no longer land.
+	now, e := k.service.RPC.GetBlockHeight(ctx, rpc.CommitmentFinalized)
+	if e != nil {
+		return "receipt unavailable", e
+	}
+	status, e := k.service.RPC.GetSignatureStatuses(ctx, true, sig)
+	if e != nil || status == nil || len(status.Value) != 1 {
+		return "receipt unavailable", errors.Join(e, errors.New("missing signature status"))
+	}
+	switch retry, state := outcome(status.Value[0], now, height); {
+	case !retry && state == "failed on chain, check manually":
+		return state, errors.New(state)
+	case !retry:
+		return state, nil
+	}
+	if e = os.Rename(path, path+".expired-"+sig.String()); e != nil {
+		return "storage error", e
+	}
+	return "", nil
+}
+
+func outcome(status *rpc.SignatureStatusesResult, now, last uint64) (bool, string) {
+	switch {
+	case status != nil && status.Err != nil:
+		return false, "failed on chain, check manually"
+	case status != nil:
+		return false, "submitted, waiting for confirmation"
+	case now <= last:
+		return false, "submitted, waiting for confirmation"
+	default:
+		return true, ""
+	}
+}
+
+func parseReceipt(text string) (solana.Signature, uint64, error) {
+	var id string
+	var height uint64
+	if n, e := fmt.Sscanf(text, "%s %d", &id, &height); e != nil || n != 2 || height == 0 {
+		return solana.Signature{}, 0, errors.New("invalid receipt")
+	}
+	sig, e := solana.SignatureFromBase58(id)
+	return sig, height, e
 }
 
 func reserve(path, sig string) error {
