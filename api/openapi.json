@@ -96,7 +96,8 @@
                       "symbol": "DRIP",
                       "thresholdUnits": "12239508058",
                       "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
-                      "uri": "https://canon.vrajdesai.dev/ecosystems/DRIP.json"
+                      "uri": "https://canon.vrajdesai.dev/ecosystems/DRIP.json",
+                      "listed": true
                     }
                   ],
                   "unread": []
@@ -119,6 +120,103 @@
           "Markets"
         ],
         "description": "Successful inspections are cached for 25 seconds. Check unread for missing markets."
+      }
+    },
+    "/v1/projects/{mint}": {
+      "get": {
+        "operationId": "getProject",
+        "summary": "Read one market by mint",
+        "description": "Finds any market that pays the Canon treasury, including unlisted ones. listed is false for those.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PublicKey"
+            },
+            "example": "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                },
+                "example": {
+                  "approval": "independent",
+                  "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                  "artistLockedPercentConfigured": 20,
+                  "artistTradingSharePercent": 20,
+                  "artistUnclaimedUnits": "0",
+                  "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                  "builderLockedPercentConfigured": 80,
+                  "builderTradingSharePercent": 80,
+                  "builderUnclaimedUnits": "0",
+                  "burnPercentOfTreasury": 50,
+                  "config": "9nQbrpj1ANGLhkyrVbc8AojxtRQTHfAb59JeFe7ks4P",
+                  "decimals": 6,
+                  "leftoverReceiver": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                  "lifetimeDistributableUnits": "0",
+                  "mint": "8pDWesk72Mz7WSB5FyhkU7QkTCPZhL6HeqYpiDqyKnVm",
+                  "mintAccountsSlot": "535787285",
+                  "name": "Meteor Supply",
+                  "network": "devnet",
+                  "pool": "CJBXL2AGLfgVfTgF39qrwidR5eRbpJ6hh4ffrYJY26K3",
+                  "positionLocks": "unverified",
+                  "preset": "parent-v1",
+                  "protocolUnclaimedUnits": "0",
+                  "quoteDecimals": 6,
+                  "quoteMint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
+                  "quoteReserveUnits": "0",
+                  "quoteSymbol": "MET",
+                  "stats": {
+                    "price": "0.0543978135983642",
+                    "estimatedMarketCap": "0.000000000000",
+                    "fdv": "5439.781359836415",
+                    "supply": "100000.000000",
+                    "estimatedFloat": "0.000000",
+                    "baseReserve": "100000.000000",
+                    "quoteReserve": "0.000000000",
+                    "liquidity": "5439.781359836415",
+                    "pool": "CJBXL2AGLfgVfTgF39qrwidR5eRbpJ6hh4ffrYJY26K3",
+                    "slot": "535787285"
+                  },
+                  "status": "active",
+                  "supplyBaseUnits": "100000000000",
+                  "symbol": "DRIP",
+                  "thresholdUnits": "12239508058",
+                  "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                  "uri": "https://canon.vrajdesai.dev/ecosystems/DRIP.json",
+                  "listed": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "History unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/studio": {
@@ -240,7 +338,7 @@
       "post": {
         "operationId": "graduationTarget",
         "summary": "Read the graduation amount",
-        "description": "Returns 1000000000 raw units, 1,000 six-decimal quote tokens. quoteMint must be MET, JUP, KMNO or BONK.",
+        "description": "Returns the graduation amount and the shared config to launch on. config is absent when an unlisted parent has none yet. Create it with /v1/launch/config.",
         "responses": {
           "200": {
             "description": "Success",
@@ -248,13 +346,37 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["network", "quoteMint", "quoteSymbol", "thresholdUnits", "config"],
+                  "required": [
+                    "network",
+                    "quoteMint",
+                    "quoteSymbol",
+                    "quoteDecimals",
+                    "thresholdUnits",
+                    "listed"
+                  ],
                   "properties": {
-                    "network": { "type": "string" },
-                    "quoteMint": { "type": "string" },
-                    "quoteSymbol": { "type": "string" },
-                    "thresholdUnits": { "type": "string" },
-                    "config": { "$ref": "#/components/schemas/PublicKey", "description": "Shared config for every launch against this parent" }
+                    "network": {
+                      "type": "string"
+                    },
+                    "quoteMint": {
+                      "type": "string"
+                    },
+                    "quoteSymbol": {
+                      "type": "string"
+                    },
+                    "thresholdUnits": {
+                      "type": "string"
+                    },
+                    "config": {
+                      "$ref": "#/components/schemas/PublicKey",
+                      "description": "Shared config for every launch against this parent"
+                    },
+                    "quoteDecimals": {
+                      "type": "integer"
+                    },
+                    "listed": {
+                      "type": "boolean"
+                    }
                   }
                 },
                 "example": {
@@ -262,7 +384,9 @@
                   "quoteMint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
                   "quoteSymbol": "BONK",
                   "thresholdUnits": "1000000000",
-                  "config": "3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP"
+                  "config": "3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP",
+                  "quoteDecimals": 6,
+                  "listed": true
                 }
               }
             }
@@ -312,9 +436,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["quoteMint"],
+                "required": [
+                  "quoteMint"
+                ],
                 "properties": {
-                  "quoteMint": { "type": "string" }
+                  "quoteMint": {
+                    "type": "string"
+                  },
+                  "targetUnits": {
+                    "type": "string",
+                    "description": "Graduation amount in raw parent units. Unlisted parents accept 1,000, 10,000, 100,000 or 1,000,000 whole tokens. Omit for the default."
+                  }
                 }
               },
               "example": {
@@ -323,13 +455,15 @@
             }
           }
         },
-        "tags": ["Launch"]
+        "tags": [
+          "Launch"
+        ]
       }
     },
     "/v1/launch/config": {
       "post": {
         "operationId": "buildConfig",
-        "description": "For MET, JUP, KMNO and BONK, the graduation amount is 1000000000 raw units, 1,000 quote tokens. Existing configurations retain their original threshold.",
+        "description": "Supply a fresh config key and mint. Sign with the builder and config key. Set quoteMint for a parent market and use the designated treasury as artist.",
         "summary": "Prepare a configuration",
         "responses": {
           "200": {
@@ -414,8 +548,7 @@
         },
         "tags": [
           "Launch"
-        ],
-        "description": "Supply a fresh config key and mint. Sign with the builder and config key. Set quoteMint for a parent market and use the designated treasury as artist."
+        ]
       }
     },
     "/v1/launch/pool": {
@@ -1663,13 +1796,12 @@
             "$ref": "#/components/schemas/Signature"
           },
           "quoteMint": {
-            "enum": [
-              "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
-              "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
-              "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
-              "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
-            ],
-            "description": "Supported parent preset. Omit for legacy native pairs."
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "A listed parent, or any standard SPL token with 5 to 9 decimals and no freeze authority. Omit for native SOL pairs."
+          },
+          "targetUnits": {
+            "type": "string",
+            "description": "Graduation amount in raw parent units. Unlisted parents accept 1,000, 10,000, 100,000 or 1,000,000 whole tokens. Omit for the default."
           }
         },
         "required": [
@@ -1712,13 +1844,8 @@
             "$ref": "#/components/schemas/Signature"
           },
           "quoteMint": {
-            "enum": [
-              "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
-              "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
-              "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
-              "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
-            ],
-            "description": "Supported parent preset. Omit for legacy native pairs."
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "A listed parent, or any standard SPL token with 5 to 9 decimals and no freeze authority. Omit for native SOL pairs."
           }
         },
         "required": [
@@ -1763,13 +1890,8 @@
             "$ref": "#/components/schemas/Signature"
           },
           "quoteMint": {
-            "enum": [
-              "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
-              "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
-              "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
-              "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw"
-            ],
-            "description": "Supported parent preset. Omit for legacy native pairs."
+            "$ref": "#/components/schemas/PublicKey",
+            "description": "A listed parent, or any standard SPL token with 5 to 9 decimals and no freeze authority. Omit for native SOL pairs."
           }
         },
         "required": [
@@ -1934,7 +2056,10 @@
             ]
           },
           "quoteDecimals": {
-            "const": 6
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9,
+            "description": "Decimals of the quote token"
           },
           "treasury": {
             "const": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h"
@@ -1944,6 +2069,10 @@
           },
           "stats": {
             "$ref": "#/components/schemas/MarketStats"
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "False for markets that open by mint but are not on the public list"
           }
         },
         "required": [

@@ -23,15 +23,16 @@ func (s *Service) GraduationTarget(ctx context.Context, quote solana.PublicKey) 
 }
 
 // graduationTarget keeps native SOL curves on the 0.1 SOL preset. Parent pairs
-// use a fixed 1,000 quote-token threshold so the browser can verify the config.
+// use a fixed amount so the browser can verify the config.
 func (s *Service) graduationTarget(_ context.Context, m Market) (uint64, error) {
 	if m.QuoteMint.IsZero() {
 		return threshold, nil
 	}
-	if m.ParentSymbol() == "" {
+	p, ok := parentOf(m.QuoteMint)
+	if !ok {
 		return 0, errors.New("unsupported parent")
 	}
-	return parentGraduationUnits, nil
+	return p.DefaultTarget(), nil
 }
 
 // Use a funded Devnet holder only for unsigned simulation. No holder keys

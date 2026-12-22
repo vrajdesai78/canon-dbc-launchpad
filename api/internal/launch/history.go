@@ -135,10 +135,7 @@ func (s *Service) Recent(ctx context.Context, m Market) (History, error) {
 		venues = append([][3]solana.PublicKey{row}, venues...)
 	}
 	limit := 12
-	scale := int64(1000000)
-	if m.quote() == solana.WrappedSol {
-		scale = 1000000000
-	}
+	scale := m.quoteScale()
 	for _, venue := range venues {
 		rows, e := s.RPC.GetSignaturesForAddressWithOpts(ctx, venue[0], &rpc.GetSignaturesForAddressOpts{Limit: &limit, Commitment: rpc.CommitmentFinalized})
 		if e != nil {

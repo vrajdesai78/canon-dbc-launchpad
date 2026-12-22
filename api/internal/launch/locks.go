@@ -19,6 +19,10 @@ import (
 // rounding. It is far below one base unit of either token.
 const lockDust = 10
 
+// splitScale tolerates one part in a trillion between the 80/20 split and the
+// positions, because DBC rounds token amounts before it derives liquidity.
+const splitScale = 1_000_000_000_000
+
 const dammConfig = "7F6dnUcRuyM2TwR8myT1dYypFXpPSxqwKNSFNkxyNESd"
 
 // LockProof reports only a verified Canon v1 migration at a finalized snapshot.
@@ -148,8 +152,8 @@ func checkLocks(m Market, dest, first, second solana.PublicKey, addresses []sola
 		}
 		unlocked, vested, locked := liquidity(pos[152:168]), liquidity(pos[168:184]), liquidity(pos[184:200])
 		held := new(big.Int).Add(locked, unlocked)
-		if unlocked.Cmp(big.NewInt(lockDust)) > 0 || vested.Sign() != 0 || held.Cmp(expectedLock(total, i)) != 0 {
-			return out, fmt.Errorf("position %s fails expected %d%% permanent lock", addresses[j], percent)
+		if unlocked.Cmp(big.NewInt(lockDust)) > 0 || vested.Sign() != 0 || !nearSplit(held, total, i) {
+			return out, fmt.Errorf("position %s fails expected %d%% permanent lock: locked %s, unlocked %s, vested %s, total %s", addresses[j], percent, locked, unlocked, vested, total)
 		}
 		sum.Add(&sum, held)
 		permanent.Add(&permanent, locked)
@@ -164,6 +168,11 @@ func checkLocks(m Market, dest, first, second solana.PublicKey, addresses []sola
 	out.Pool = dest
 	out.Total = total.String()
 	return out, nil
+}
+
+func nearSplit(held, total *big.Int, index int) bool {
+	off := new(big.Int).Sub(held, expectedLock(total, index))
+	return off.Abs(off).Cmp(new(big.Int).Quo(total, big.NewInt(splitScale))) <= 0
 }
 
 func liquidity(b []byte) *big.Int {

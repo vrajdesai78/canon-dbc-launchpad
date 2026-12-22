@@ -47,18 +47,13 @@ func (s *Service) Metrics(ctx context.Context, m Market, v Snapshot) (MarketStat
 	if e != nil {
 		return out, e
 	}
-	scale := int64(1000000000)
-	if m.ParentSymbol() != "" {
-		scale = 1000000
-	}
+	scale := m.quoteScale()
 	issued := v.Issued
 	if v.Pool.IsMigrated == 0 {
 		if v.Pool.BaseReserve > issued {
 			return out, errors.New("reserve exceeds supply")
 		}
-		sqrt := v.Pool.SqrtPrice
-		x := new(big.Int).Lsh(new(big.Int).SetUint64(sqrt.Hi), 64)
-		x.Add(x, new(big.Int).SetUint64(sqrt.Lo))
+		x := v.Pool.SqrtPrice.BigInt()
 		out = stats(x, scale, issued, issued-v.Pool.BaseReserve, units(v.Pool.BaseReserve, 1000000), units(v.Pool.QuoteReserve, scale))
 		out.Pool = pool
 		out.Slot = strconv.FormatUint(v.Slot, 10)

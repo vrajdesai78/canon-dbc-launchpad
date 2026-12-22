@@ -10,15 +10,7 @@ import (
 	"sync"
 	"time"
 
-	dbc "github.com/MeteoraAg/dbc-go/generated"
 	"github.com/gagliardetto/solana-go"
-	"github.com/gagliardetto/solana-go/rpc"
-)
-
-// DBC pool layout: config at byte 72, creator at 104, base mint at 136.
-const (
-	poolConfigAt  = 72
-	poolCreatorAt = 104
 )
 
 // discovery keeps the last complete pool list for each shared config.
@@ -65,21 +57,13 @@ func (s *Service) Refresh(ctx context.Context) error {
 }
 
 func (s *Service) poolsOn(ctx context.Context, p Parent) ([]Market, error) {
-	at, size := uint64(poolCreatorAt), uint64(2*solana.PublicKeyLength)
-	rows, err := s.RPC.GetProgramAccountsWithOpts(ctx, dbc.ProgramID, &rpc.GetProgramAccountsOpts{
-		Commitment: rpc.CommitmentConfirmed, Encoding: solana.EncodingBase64,
-		DataSlice: &rpc.DataSlice{Offset: &at, Length: &size},
-		Filters:   []rpc.RPCFilter{{Memcmp: &rpc.RPCFilterMemcmp{Offset: poolConfigAt, Bytes: p.Config[:]}}},
-	})
+	rows, err := s.DBC.GetPoolsByConfig(ctx, p.Config)
 	if err != nil {
 		return nil, err
 	}
 	found := []Market{}
 	for _, row := range rows {
-		if row.Account == nil || row.Account.Data == nil {
-			continue
-		}
-		if m, ok := poolMarket(p, row.Pubkey, row.Account.Data.GetBinary()); ok {
+		if m, ok := poolMarket(p, row.Address, row.State.Creator, row.State.BaseMint); ok {
 			found = append(found, m)
 		}
 	}
@@ -89,11 +73,8 @@ func (s *Service) poolsOn(ctx context.Context, p Parent) ([]Market, error) {
 
 // poolMarket rebuilds a market from its creator and mint, and accepts it only
 // when those derive the address the pool was found at.
-func poolMarket(p Parent, address solana.PublicKey, data []byte) (Market, bool) {
-	if len(data) != 2*solana.PublicKeyLength {
-		return Market{}, false
-	}
-	m := Market{Builder: solana.PublicKeyFromBytes(data[:32]), Artist: treasury, Config: p.Config, Mint: solana.PublicKeyFromBytes(data[32:]), QuoteMint: p.Mint}
+func poolMarket(p Parent, address, creator, mint solana.PublicKey) (Market, bool) {
+	m := Market{Builder: creator, Artist: treasury, Config: p.Config, Mint: mint, QuoteMint: p.Mint}
 	pool, err := m.Pool()
 	return m, err == nil && pool == address && m.validate() == nil
 }
@@ -119,9 +100,8 @@ func hidden() map[string]bool {
 	return mints
 }
 
-// Markets lists the embedded catalog, then pools found on shared configs, then
-// markets this server saved itself, which covers a pool found by no query yet.
-func (s *Service) Markets() ([]Market, error) {
+// known lists every market this server has already identified, hidden or not.
+func (s *Service) known() ([]Market, error) {
 	rows, err := Catalog()
 	if err != nil {
 		return nil, err
@@ -131,6 +111,16 @@ func (s *Service) Markets() ([]Market, error) {
 		s.Studio.mu.RLock()
 		rows = append(rows, s.Studio.parents...)
 		s.Studio.mu.RUnlock()
+	}
+	return rows, nil
+}
+
+// Markets lists the embedded catalog, then pools found on shared configs, then
+// markets this server saved itself, which covers a pool no query has found yet.
+func (s *Service) Markets() ([]Market, error) {
+	rows, err := s.known()
+	if err != nil {
+		return nil, err
 	}
 	skip := hidden()
 	listed := []Market{}
@@ -142,4 +132,10 @@ func (s *Service) Markets() ([]Market, error) {
 		listed = append(listed, m)
 	}
 	return listed, nil
+}
+
+// Listed reports whether a market appears on the public list.
+func (s *Service) Listed(mint solana.PublicKey) bool {
+	rows, err := s.Markets()
+	return err == nil && slices.ContainsFunc(rows, func(m Market) bool { return m.Mint == mint })
 }

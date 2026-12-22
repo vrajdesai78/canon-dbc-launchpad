@@ -41,7 +41,7 @@ GET /v1/history/{mint} checks the latest 12 finalized pool signatures per venue.
 
 [OpenAPI 3.1 contract](../api/openapi.json) · [Trading examples](trading-api.md) · [Devnet evidence](devnet.md)
 
-Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **18 operations on 17 paths**. It runs locally on Solana Devnet.
+Use the contract to generate client types. This document covers ordering, wallet responsibilities and the decisions a screen needs to make. The live Go mux has **19 operations on 18 paths**. It runs locally on Solana Devnet.
 
 ## Start and connect
 
@@ -230,6 +230,27 @@ off the public list.
 | JUP | `9mwbvkGkgPv6HJzNv89vYQUwGagsy68yHFYLJAaUT6Js` |
 | KMNO | `4xLyCs4fZECB4Z9NQ6oGqZn8Nqq247zM67xBskVQjDoK` |
 | BONK | `3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP` |
+
+### Unlisted parents
+
+The site lists markets for the parents above. The API accepts any other parent
+that is a standard SPL token with 5 to 9 decimals, some supply and no freeze
+authority. Token-2022 is not supported.
+
+1. POST /v1/launch/target with `quoteMint`, and `targetUnits` for 1,000, 10,000,
+   100,000 or 1,000,000 whole tokens. The default is 1,000.
+2. If the reply has no `config`, POST /v1/launch/config with a fresh config signer.
+   Later launches with the same parent and target reuse it.
+3. POST /v1/launch/pool on that config.
+
+The market then opens at /projects/{mint} and GET /v1/projects/{mint}, with
+`listed` false. It does not appear on the home page. A parent whose own ticker is
+unusable, or copies a listed parent, is shown by its address. The keeper never
+migrates these with `-auto`. Name the mint with `-execute`.
+
+`api/scripts/test-any-parent.sh` runs four such markets through launch, trades,
+migration, DAMM trades, claims and burns on a private local validator.
+
 
 Run the keeper from api/ with SOLANA_RPC_URL set to Devnet.
 

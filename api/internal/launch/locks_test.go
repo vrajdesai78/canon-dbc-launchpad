@@ -99,3 +99,17 @@ func TestPositionTampering(t *testing.T) {
 		})
 	}
 }
+
+// The first case is a migration with a 1,000,000-token, nine-decimal target.
+func TestNearSplit(t *testing.T) {
+	n := func(s string) *big.Int { v, _ := new(big.Int).SetString(s, 10); return v }
+	total := n("92049252927917731778118956099555")
+	if !nearSplit(n("73639402342334259209471459803752"), total, 0) {
+		t.Fatal("rejected DBC rounding")
+	}
+	for _, bad := range []string{"73639402342434259209471459803752", "64434477049542412244683269269688", "0"} {
+		if nearSplit(n(bad), total, 0) {
+			t.Fatal("accepted a changed split", bad)
+		}
+	}
+}

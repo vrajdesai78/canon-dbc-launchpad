@@ -11,7 +11,7 @@ import (
 // The creator signed pool creation. No client-provided fee or display data is trusted.
 func (s *Service) ListParent(ctx context.Context, m Market) error {
 	if s.Studio == nil || !CurrentParent(m.QuoteMint) {
-		return Invalid("unsupported market")
+		return Invalid("only listed parents appear on the home page, open this token by its link")
 	}
 	v, e := s.Inspect(ctx, m)
 	if e != nil {
@@ -26,7 +26,7 @@ func (s *Service) ListParent(ctx context.Context, m Market) error {
 			return nil
 		}
 	}
-	if !StandardTarget(v.Config.MigrationQuoteThreshold) {
+	if p, _ := parentOf(m.QuoteMint); !p.Accepts(v.Config.MigrationQuoteThreshold) {
 		return Invalid("unsupported graduation target")
 	}
 	if !symbolPatternParent(v.Symbol) || v.Name == "" {

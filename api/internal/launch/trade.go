@@ -15,7 +15,6 @@ import (
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/programs/token"
 	"github.com/gagliardetto/solana-go/rpc"
-	"github.com/gagliardetto/solana-go/sysvar"
 )
 
 // Invalid describes a public validation failure without exposing endpoint credentials.
@@ -85,17 +84,12 @@ func (s *Service) market(ctx context.Context, mint, wallet solana.PublicKey) (Ma
 	return s.lookupMarket(ctx, mint)
 }
 func (s *Service) lookupMarket(ctx context.Context, mint solana.PublicKey) (Market, Snapshot, error) {
-	rows, err := s.Markets()
+	m, err := s.Find(ctx, mint)
 	if err != nil {
 		return Market{}, Snapshot{}, err
 	}
-	for _, m := range rows {
-		if m.Mint == mint {
-			v, err := s.Inspect(ctx, m)
-			return m, v, err
-		}
-	}
-	return Market{}, Snapshot{}, Invalid("unknown catalog mint")
+	v, err := s.Inspect(ctx, m)
+	return m, v, err
 }
 
 func (s *Service) positions(ctx context.Context, m Market, signature string) (LockProof, error) {
@@ -235,25 +229,22 @@ func (s *Service) prepare(ctx context.Context, o Order, public bool) (Prepared, 
 	if v.Pool.QuoteReserve >= v.Config.MigrationQuoteThreshold {
 		return empty, Invalid("awaiting migration")
 	}
-	info, err := s.RPC.GetAccountInfoWithOpts(ctx, solana.SysVarClockPubkey, &rpc.GetAccountInfoOpts{Commitment: rpc.CommitmentConfirmed})
+	snapshot, err := s.DBC.GetSwapSnapshot(ctx, pool)
 	if err != nil {
 		return empty, err
 	}
-	clock, err := sysvar.DecodeClock(info.Value.Data.GetBinary())
-	if err != nil {
-		return empty, err
-	}
-	quote, err := s.DBC.SwapQuote(sdk.SwapQuoteParams{Pool: v.Pool, Config: v.Config, CurrentSlot: clock.Slot, CurrentTimestamp: uint64(clock.UnixTimestamp), Amount: n, SlippageBps: bps, Direction: dir, Mode: mode})
-	if err != nil || quote.AmountOut == 0 || (mode != sdk.ExactOut && quote.MinimumAmountOut == 0) {
+	quote, err := snapshot.Quote(sdk.QuoteRequest{Direction: dir, Mode: mode, Amount: n, SlippageBps: bps})
+	switch {
+	case errors.Is(err, sdk.ErrPoolCompleted):
+		return empty, Invalid("awaiting migration")
+	case err != nil || quote.AmountOut == 0 || (mode != sdk.ExactOut && quote.MinimumAmountOut == 0):
 		return empty, Invalid("This amount is too small or larger than what is left on the curve. Try another amount or Partial fill.")
 	}
 	q.In, q.Out, q.Min, q.Max = quote.AmountIn, quote.AmountOut, quote.MinimumAmountOut, quote.MaximumAmountIn
 	q.LP, q.Protocol = quote.TradingFee, quote.ProtocolFee
-	sqrt := new(big.Int).Lsh(new(big.Int).SetUint64(v.Pool.SqrtPrice.Hi), 64)
-	sqrt.Add(sqrt, new(big.Int).SetUint64(v.Pool.SqrtPrice.Lo))
-	q.Impact = priceImpact(q, sqrt)
+	q.Impact = priceImpact(q, v.Pool.SqrtPrice.BigInt())
 	if public {
-		q.Slot = v.Slot
+		q.Slot = snapshot.Slot()
 		return Prepared{Quote: q}, nil
 	}
 	p := sdk.SwapParams{Payer: o.Wallet, Pool: pool, Direction: dir, Mode: mode, AmountIn: n, MinOut: q.Min}
@@ -262,7 +253,7 @@ func (s *Service) prepare(ctx context.Context, o Order, public bool) (Prepared, 
 		p.AmountOut = n
 		p.MaxIn = q.Max
 	}
-	ix, err := s.DBC.Swap(ctx, p)
+	ix, err := s.DBC.SwapFromSnapshot(ctx, snapshot, p)
 	if err != nil {
 		return empty, err
 	}
@@ -331,7 +322,7 @@ func (s *Service) PrepareClaim(ctx context.Context, c Claim) (Prepared, error) {
 			return empty, e
 		}
 		if q.Burn > 0 {
-			ix = append(ix, token.NewBurnCheckedInstruction(q.Burn, 6, account, m.QuoteMint, c.Wallet, nil).Build())
+			ix = append(ix, token.NewBurnCheckedInstruction(q.Burn, m.QuoteDecimals(), account, m.QuoteMint, c.Wallet, nil).Build())
 		}
 	}
 	if err != nil {
@@ -500,7 +491,7 @@ func (s *Service) simulate(ctx context.Context, tx *solana.Transaction, q Previe
 // MarshalJSON preserves native API names only for native quotes.
 func (q Preview) MarshalJSON() ([]byte, error) {
 	type wire Preview
-	if parents[q.QuoteMint] == "" {
+	if _, ok := parentOf(q.QuoteMint); !ok {
 		return json.Marshal(wire(q))
 	}
 	return json.Marshal(struct {

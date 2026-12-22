@@ -32,15 +32,11 @@ func TestPoolMarket(t *testing.T) {
 	want := Market{Builder: solana.NewWallet().PublicKey(), Artist: treasury, Config: p.Config, Mint: solana.NewWallet().PublicKey(), QuoteMint: p.Mint}
 	pool, err := want.Pool()
 	check(t, err)
-	data := append(want.Builder.Bytes(), want.Mint.Bytes()...)
-	if got, ok := poolMarket(p, pool, data); !ok || got != want {
+	if got, ok := poolMarket(p, pool, want.Builder, want.Mint); !ok || got != want {
 		t.Fatal(got, ok)
 	}
-	if _, ok := poolMarket(p, solana.NewWallet().PublicKey(), data); ok {
+	if _, ok := poolMarket(p, solana.NewWallet().PublicKey(), want.Builder, want.Mint); ok {
 		t.Fatal("accepted a pool at the wrong address")
-	}
-	if _, ok := poolMarket(p, pool, data[:40]); ok {
-		t.Fatal("accepted short data")
 	}
 }
 

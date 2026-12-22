@@ -27,6 +27,7 @@ type Service struct {
 	history    receiptCache
 	migrations migrationCache
 	discovered discovery
+	finder     finder
 	Studio     *Studio
 	RPC        *rpc.Client
 	DBC        *sdk.DbcClient
@@ -63,8 +64,21 @@ type Market struct {
 var tide = solana.MustPublicKeyFromBase58("HCfvqQtAs7nrJ8BfaFNkaRqWMtiLiEn84qZYxB3mKL7A")
 var treasury = solana.MustPublicKeyFromBase58("DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h")
 
-// ParentSymbol identifies a supported six-decimal Devnet quote mint.
-func (m Market) ParentSymbol() string { return parents[m.QuoteMint] }
+// ParentSymbol names the quote token, or is empty for SOL and unknown mints.
+func (m Market) ParentSymbol() string {
+	p, _ := parentOf(m.QuoteMint)
+	return p.Symbol
+}
+
+// QuoteDecimals is nine for SOL and the parent mint's own decimals otherwise.
+func (m Market) QuoteDecimals() uint8 {
+	if p, ok := parentOf(m.QuoteMint); ok {
+		return p.Decimals
+	}
+	return 9
+}
+
+func (m Market) quoteScale() int64 { return int64(pow10(m.QuoteDecimals())) }
 
 func (m Market) quote() solana.PublicKey {
 	if m.QuoteMint.IsZero() {
@@ -116,6 +130,17 @@ func (s *Service) ConfigInstructions(ctx context.Context, m Market) ([]solana.In
 	if err != nil {
 		return nil, err
 	}
+	return s.ConfigWithTarget(ctx, m, target)
+}
+
+// ConfigWithTarget lets an unlisted parent use another accepted target.
+func (s *Service) ConfigWithTarget(ctx context.Context, m Market, target uint64) ([]solana.Instruction, error) {
+	if err := m.validate(); err != nil {
+		return nil, err
+	}
+	if q, ok := parentOf(m.QuoteMint); ok && !q.Accepts(target) || !ok && target != threshold {
+		return nil, Invalid("unsupported graduation target")
+	}
 	p, err := m.curve(target)
 	if err != nil {
 		return nil, err
@@ -133,8 +158,8 @@ func (s *Service) PoolInstructions(ctx context.Context, m Market, name, symbol, 
 	if err != nil {
 		return nil, err
 	}
-	if m.ParentSymbol() != "" && !StandardTarget(c.MigrationQuoteThreshold) {
-		return nil, errors.New("config does not use the current graduation target")
+	if p, ok := parentOf(m.QuoteMint); ok && !p.Accepts(c.MigrationQuoteThreshold) {
+		return nil, Invalid("config does not use a supported graduation target")
 	}
 	return s.DBC.CreatePool(ctx, sdk.CreatePoolParams{Payer: m.Builder, PoolCreator: m.Builder, Config: m.Config, BaseMint: m.Mint, Name: name, Symbol: symbol, URI: uri})
 }
@@ -162,7 +187,9 @@ func (m Market) check(c *common.PoolConfig) error {
 	target := uint64(threshold)
 	if m.ParentSymbol() != "" {
 		target = c.MigrationQuoteThreshold
-		if target == 0 || target > supply {
+		_, unlisted := learned.Load(m.QuoteMint)
+		q, _ := parentOf(m.QuoteMint)
+		if target == 0 || (unlisted && !q.Accepts(target)) || (!unlisted && target > supply) {
 			return errors.New("invalid parent threshold")
 		}
 	}

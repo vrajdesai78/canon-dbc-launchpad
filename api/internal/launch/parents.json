@@ -2,6 +2,7 @@
   {
     "symbol": "MET",
     "mint": "A6rFcxMCcyXELAqiP6XAVwszaUMzEJdAu4vaT4VmjVje",
+    "decimals": 6,
     "config": "CwEhRfWbvFLYBF2fyVEdWzr5xSCBy8k4hoy1dCe5w6nC",
     "target": "1000000000",
     "image": "/ecosystems/MET.png"
@@ -9,6 +10,7 @@
   {
     "symbol": "JUP",
     "mint": "Anuk5F1ZnaSvQQDieS3M1p5DfY6i1UhHtFdyEJu1JoLv",
+    "decimals": 6,
     "config": "9mwbvkGkgPv6HJzNv89vYQUwGagsy68yHFYLJAaUT6Js",
     "target": "1000000000",
     "image": "/ecosystems/JUP.png"
@@ -16,6 +18,7 @@
   {
     "symbol": "KMNO",
     "mint": "wDfuLEQfgRxgQ1nhHPH6fxVZgtM27UG2Xoj9wyv2o2T",
+    "decimals": 6,
     "config": "4xLyCs4fZECB4Z9NQ6oGqZn8Nqq247zM67xBskVQjDoK",
     "target": "1000000000",
     "image": "/ecosystems/KMNO.png"
@@ -23,6 +26,7 @@
   {
     "symbol": "BONK",
     "mint": "3ra1Bph8S7N4y6mwk6UnfEKuJs6jm5WHZjgjnD7tepdw",
+    "decimals": 6,
     "config": "3XP9cajiGbek5JmBB5HWiVspD9CbLctoq9JyaPcVSceP",
     "target": "1000000000",
     "image": "/ecosystems/BONK.jpg"

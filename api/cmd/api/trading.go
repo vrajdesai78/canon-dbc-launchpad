@@ -35,6 +35,10 @@ func tradeError(w http.ResponseWriter, err error) {
 		reply(w, 422, map[string]string{"error": invalid.Error()})
 		return
 	}
+	if errors.Is(err, launch.ErrBusy) {
+		limited(w, 2)
+		return
+	}
 	reply(w, 503, map[string]string{"error": "unable to verify Devnet state, retry with a fresh quote"})
 }
 

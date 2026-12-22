@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -111,6 +112,19 @@ func run(ctx context.Context, k *keeper, once bool, execute string) error {
 			}
 			slog.Error("market list unavailable")
 			failed = true
+		}
+		for mint := range k.approved {
+			if slices.ContainsFunc(rows, func(m launch.Market) bool { return m.Mint == mint }) {
+				continue
+			}
+			// A named mint may be an unlisted pair.
+			m, e := s.Find(ctx, mint)
+			if e != nil {
+				slog.Warn("named mint not found", "mint", mint.String())
+				failed = true
+				continue
+			}
+			rows = append(rows, m)
 		}
 		for _, m := range rows {
 			if m.ParentSymbol() == "" {

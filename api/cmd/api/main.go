@@ -19,6 +19,7 @@ import (
 type request struct {
 	launch.Market
 	Name, Symbol, URI, Migration string
+	TargetUnits                  string
 }
 
 func reply(w http.ResponseWriter, status int, body any) {
@@ -46,6 +47,7 @@ func routes(s *launch.Service) *http.ServeMux {
 	mux.HandleFunc("GET /v1/projects", catalog(s.Markets, func(ctx context.Context, m launch.Market) (any, error) {
 		return execute(ctx, s, "inspect", request{Market: m})
 	}, &trades))
+	mux.HandleFunc("GET /v1/projects/{mint}", project(s))
 	mux.HandleFunc("POST /v1/launch/{step}", func(w http.ResponseWriter, r *http.Request) {
 		var req request
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -62,6 +64,11 @@ func routes(s *launch.Service) *http.ServeMux {
 				reply(w, 422, map[string]string{"error": launch.ErrTargetUnavailable.Error(), "status": "unverified"})
 				return
 			}
+			var invalid launch.Invalid
+			if errors.As(err, &invalid) {
+				reply(w, 422, map[string]string{"error": invalid.Error(), "status": "unverified"})
+				return
+			}
 			// Never echo RPC URLs or raw network errors to the client.
 			reply(w, 422, map[string]string{"error": "cannot verify or build this Devnet launch", "status": "unverified"})
 			return
@@ -71,27 +78,67 @@ func routes(s *launch.Service) *http.ServeMux {
 	return mux
 }
 
+func chosenTarget(p launch.Parent, units string) (uint64, error) {
+	if units == "" {
+		return p.DefaultTarget(), nil
+	}
+	n, err := strconv.ParseUint(units, 10, 64)
+	if err != nil || !p.Accepts(n) {
+		return 0, launch.Invalid("unsupported graduation target")
+	}
+	return n, nil
+}
+
 func raw(n uint64) string { return strconv.FormatUint(n, 10) }
 
 func execute(ctx context.Context, s *launch.Service, step string, q request) (any, error) {
 	var ix []solana.Instruction
 	var err error
 	m := q.Market
+	if !m.QuoteMint.IsZero() {
+		if _, err = s.LearnParent(ctx, m.QuoteMint); err != nil {
+			return nil, err
+		}
+	}
 	switch step {
 	case "target":
-		parent, ok := launch.ListedParent(m.QuoteMint)
-		if !ok {
-			return nil, errors.New("unsupported parent")
-		}
-		n, err := s.GraduationTarget(ctx, m.QuoteMint)
+		parent, err := s.LearnParent(ctx, m.QuoteMint)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"network": "devnet", "quoteMint": m.QuoteMint, "quoteSymbol": m.ParentSymbol(), "thresholdUnits": raw(n), "config": parent.Config}, nil
+		target, err := chosenTarget(parent, q.TargetUnits)
+		if err != nil {
+			return nil, err
+		}
+		out := map[string]any{"network": "devnet", "quoteMint": m.QuoteMint, "quoteSymbol": parent.Symbol, "quoteDecimals": parent.Decimals, "thresholdUnits": raw(target), "listed": launch.CurrentParent(m.QuoteMint)}
+		config, found, err := s.SharedConfig(ctx, parent, target)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			out["config"] = config
+		}
+		return out, nil
 	case "list":
 		return map[string]any{"mint": m.Mint}, s.ListParent(ctx, m)
 	case "config":
-		ix, err = s.ConfigInstructions(ctx, m)
+		if q.TargetUnits == "" {
+			ix, err = s.ConfigInstructions(ctx, m)
+			break
+		}
+		parent, ok := launch.ListedParent(m.QuoteMint)
+		if !ok {
+			if parent, err = s.LearnParent(ctx, m.QuoteMint); err != nil {
+				return nil, err
+			}
+		}
+		target, err := chosenTarget(parent, q.TargetUnits)
+		if err != nil {
+			return nil, err
+		}
+		if ix, err = s.ConfigWithTarget(ctx, m, target); err != nil {
+			return nil, err
+		}
 	case "pool":
 		if len(q.Name) == 0 || len(q.Name) > 32 || len(q.Symbol) == 0 || len(q.Symbol) > 10 || len(q.URI) > 200 {
 			return nil, errors.New("invalid metadata lengths")
@@ -142,13 +189,14 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 			"status": status, "approval": approval, "positionLocks": "unverified",
 		}
 		out["quoteMint"] = c.QuoteMint
+		out["listed"] = s.Listed(m.Mint)
 		if metrics, e := s.Metrics(ctx, m, v); e == nil {
 			out["stats"] = metrics
 		}
 		if !m.QuoteMint.IsZero() {
 			out["preset"] = "parent-v1"
 			out["quoteSymbol"] = m.ParentSymbol()
-			out["quoteDecimals"] = 6
+			out["quoteDecimals"] = m.QuoteDecimals()
 			out["treasury"] = m.Artist
 			out["burnPercentOfTreasury"] = 50
 			out["approval"] = "independent"

@@ -73,7 +73,7 @@ func (s *Service) Inspect(ctx context.Context, m Market) (Snapshot, error) {
 	if err := bin.NewBinDecoder(info.Value[0].Data.GetBinary()).Decode(&base); err != nil {
 		return v, err
 	}
-	if base.MintAuthority != nil || base.FreezeAuthority != nil || !base.IsInitialized || base.Decimals != 6 || (base.Supply != supply && (parents[m.Mint] == "" || base.Supply > supply)) {
+	if base.MintAuthority != nil || base.FreezeAuthority != nil || !base.IsInitialized || base.Decimals != 6 || base.Supply == 0 || base.Supply > supply {
 		return v, errors.New("mint policy mismatch")
 	}
 	for i, k := range []solana.PublicKey{m.Mint, m.quote()} {
