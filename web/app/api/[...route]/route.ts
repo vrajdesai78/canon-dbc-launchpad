@@ -1,3 +1,4 @@
+import { apiURL } from "@/lib/api-url"
 import type { NextRequest } from "next/server"
 const routes = new Set([
   "metadata",
@@ -39,7 +40,7 @@ async function proxy(r: NextRequest, { params }: Params) {
     return Response.json({ error: "Choose a smaller image." }, { status: 413 })
   try {
     const upstream = await fetch(
-      (process.env.CANON_API_URL ?? "http://127.0.0.1:8080") +
+      apiURL +
         "/v1/" +
         path +
         (path.startsWith("history/") &&

@@ -1,3 +1,4 @@
+import { apiURL } from "@/lib/api-url"
 import { cache } from "react"
 export type Project = {
   stats?: {
@@ -111,7 +112,7 @@ function fallback() {
 }
 export const loadCatalog = cache(
   async function loadCatalog(): Promise<Catalog | null> {
-    const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+    const base = apiURL
     try {
       const response = await fetch(`${base}/v1/projects`, {
         cache: "no-store",
@@ -150,7 +151,7 @@ export const loadProject = cache(async function loadProject(
   mint: string
 ): Promise<Project | "missing" | null> {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return "missing"
-  const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+  const base = apiURL
   try {
     const response = await fetch(`${base}/v1/projects/${mint}`, {
       cache: "no-store",

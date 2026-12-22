@@ -6,6 +6,7 @@ import "./polish.css"
 import "./home.css"
 import { WalletProvider } from "@/components/wallet"
 import { LiveUpdates } from "@/components/live"
+import { apiURL } from "@/lib/api-url"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
@@ -21,11 +22,7 @@ const mono = Source_Code_Pro({
 })
 
 // Browsers listen to the API directly, because the web host has no sockets.
-const live =
-  (process.env.CANON_API_URL ?? "http://127.0.0.1:8080").replace(
-    /^http/,
-    "ws"
-  ) + "/v1/live"
+const live = apiURL.replace(/^http/, "ws") + "/v1/live"
 
 const description =
   "Launch a token priced in MET, JUP, KMNO or BONK and trade it on a bonding curve."

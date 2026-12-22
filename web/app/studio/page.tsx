@@ -1,4 +1,5 @@
 import { ParentLaunch } from "@/components/parent-launch"
+import { apiURL } from "@/lib/api-url"
 import { parentMints } from "@/lib/markets"
 import { loadCatalog } from "@/lib/projects"
 export const metadata = {
@@ -7,7 +8,7 @@ export const metadata = {
     "Add an image, name and ticker, then choose the token your market trades in.",
 }
 async function loadThresholds() {
-  const base = process.env.CANON_API_URL ?? "http://127.0.0.1:8080"
+  const base = apiURL
   const thresholds: Record<string, string> = {}
   for (const [symbol, mint] of Object.entries(parentMints)) {
     try {

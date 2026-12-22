@@ -1,3 +1,4 @@
+import { apiURL } from "@/lib/api-url"
 import Link from "next/link"
 import {
   grouped,
@@ -46,24 +47,20 @@ async function locks({
   preset,
 }: Project) {
   try {
-    const response = await fetch(
-      (process.env.CANON_API_URL ?? "http://127.0.0.1:8080") +
-        "/v1/launch/locks",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mint,
-          config,
-          builder,
-          artist,
-          quoteMint: preset === "parent-v1" ? quoteMint : undefined,
-          migration: migrations[mint],
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(20000),
-      }
-    )
+    const response = await fetch(apiURL + "/v1/launch/locks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mint,
+        config,
+        builder,
+        artist,
+        quoteMint: preset === "parent-v1" ? quoteMint : undefined,
+        migration: migrations[mint],
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    })
     if (!response.ok) return null
     const proof: Proof = await response.json()
     if (
