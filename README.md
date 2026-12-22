@@ -6,6 +6,10 @@ A token launchpad for communities, live on Solana Devnet. New tokens trade again
 - **API** [canonapi.vrajdesai.dev](https://canonapi.vrajdesai.dev/health), with a [reference](https://canonapi.vrajdesai.dev/docs)
 - **SDK** [vrajdesai78/dbc-go](https://github.com/vrajdesai78/dbc-go/pull/1), the Go SDK this backend is built on
 
+[![Watch the Canon demo](web/public/demo.jpg)](https://canon.vrajdesai.dev/demo.mp4)
+
+[Watch the demo](https://canon.vrajdesai.dev/demo.mp4) (3:53, with captions): launch a token, fill its curve and trade it after it graduates.
+
 ## Why Canon
 
 Most launchpads price new tokens in SOL. On Canon you pick a community token instead: MET, JUP, KMNO or BONK. Your token trades against it from the first buy.
