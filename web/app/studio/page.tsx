@@ -1,5 +1,6 @@
 import { ParentLaunch } from "@/components/parent-launch"
 import { parentMints } from "@/lib/markets"
+import { loadCatalog } from "@/lib/projects"
 export const metadata = {
   title: "Launch",
   description:
@@ -36,5 +37,14 @@ async function loadThresholds() {
   return thresholds
 }
 export default async function StudioPage() {
-  return <ParentLaunch thresholds={await loadThresholds()} />
+  const [thresholds, catalog] = await Promise.all([
+    loadThresholds(),
+    loadCatalog(),
+  ])
+  const listed = (catalog?.projects ?? []).map(({ mint, name, symbol }) => ({
+    mint,
+    name,
+    symbol,
+  }))
+  return <ParentLaunch thresholds={thresholds} listed={listed} />
 }

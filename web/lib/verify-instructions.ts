@@ -86,7 +86,8 @@ export async function verifyLaunch(
   n: Note,
   artist: string,
   step: "config" | "pool",
-  quote = native
+  quote = native,
+  buy?: { spend: string; receive: string }
 ) {
   const { config, mint, wallet } = n
   if (quote !== native)
@@ -97,13 +98,22 @@ export async function verifyLaunch(
   const event = pda(dbc, encode("__event_authority"))
   const vault = (m: string) => pda(dbc, encode("token_vault"), key(m), key(id))
   const doc = pda(metadata, encode("metadata"), key(metadata), key(mint))
+  const associated = (m: string) => pda(ata, key(wallet), key(spl), key(m))
+  ensure(!buy || (step === "pool" && quote !== native))
   const signers = [wallet, step === "config" ? config : mint]
   const { take, finish, ix } = inspect(
     raw,
     signers,
     step === "config"
       ? signers
-      : [...signers, id, vault(mint), vault(quote), doc]
+      : [
+          ...signers,
+          id,
+          vault(mint),
+          vault(quote),
+          doc,
+          ...(buy ? [associated(mint), associated(quote)] : []),
+        ]
   )
   if (step === "config") {
     const digest = hex(
@@ -143,6 +153,34 @@ export async function verifyLaunch(
       ],
       "8c55d7b06636684f" + field(n.title) + field(n.symbol) + field(n.url)
     )
+    if (buy) {
+      ensure(BigInt(buy.spend) > BigInt(0) && BigInt(buy.receive) > BigInt(0))
+      const base = associated(mint),
+        payment = associated(quote)
+      take(ata, [wallet, base, wallet, mint, system, spl], "01")
+      take(ata, [wallet, payment, wallet, quote, system, spl], "01")
+      take(
+        dbc,
+        [
+          pda(dbc, encode("pool_authority")),
+          config,
+          id,
+          payment,
+          base,
+          vault(mint),
+          vault(quote),
+          mint,
+          quote,
+          wallet,
+          spl,
+          spl,
+          dbc,
+          event,
+          dbc,
+        ],
+        "414b3f4ceb5b5b88" + le(buy.spend) + le(buy.receive) + "00"
+      )
+    }
   }
   finish()
 }

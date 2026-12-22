@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation"
 import { api, receipt, short } from "@/lib/chain"
 import { migrations } from "@/lib/markets"
 import { type Project, tokens, quoteDecimals } from "@/lib/projects"
-import { Cover, CopyAddress } from "./project-row"
+import { Cover, CopyAddress, ShareMarket } from "./project-row"
 import { TokenInfo } from "./artwork"
 import { Trade } from "./trade"
 
@@ -481,6 +481,7 @@ export function Pair({
           <div className="market-address">
             <a href={address(p.mint)}>{p.mint}</a>
             <CopyAddress address={p.mint} />
+            <ShareMarket p={p} />
           </div>
         </section>
         <Trade project={p} />

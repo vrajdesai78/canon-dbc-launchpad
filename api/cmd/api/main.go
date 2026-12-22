@@ -20,6 +20,7 @@ type request struct {
 	launch.Market
 	Name, Symbol, URI, Migration string
 	TargetUnits                  string
+	FirstBuyUnits                string
 }
 
 func reply(w http.ResponseWriter, status int, body any) {
@@ -96,10 +97,14 @@ func chosenTarget(p launch.Parent, units string) (uint64, error) {
 	return n, nil
 }
 
+// maxTransaction is the size limit of a Solana packet.
+const maxTransaction = 1232
+
 func raw(n uint64) string { return strconv.FormatUint(n, 10) }
 
 func execute(ctx context.Context, s *launch.Service, step string, q request) (any, error) {
 	var ix []solana.Instruction
+	var firstBuy *launch.FirstBuy
 	var err error
 	m := q.Market
 	if !m.QuoteMint.IsZero() {
@@ -150,7 +155,13 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		if len(q.Name) == 0 || len(q.Name) > 32 || len(q.Symbol) == 0 || len(q.Symbol) > 10 || len(q.URI) > 200 {
 			return nil, errors.New("invalid metadata lengths")
 		}
-		ix, err = s.PoolInstructions(ctx, m, q.Name, q.Symbol, q.URI)
+		var spend uint64
+		if q.FirstBuyUnits != "" {
+			if spend, err = strconv.ParseUint(q.FirstBuyUnits, 10, 64); err != nil || spend == 0 {
+				return nil, launch.Invalid("first buy must be a positive whole number of base units")
+			}
+		}
+		ix, firstBuy, err = s.LaunchInstructions(ctx, m, q.Name, q.Symbol, q.URI, spend)
 	case "locks":
 		var sig solana.Signature
 		if q.Migration == "" {
@@ -193,7 +204,8 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 			"artistLockedPercentConfigured":  c.PartnerPermanentLockedLiquidityPercentage,
 			"builderUnclaimedLamports":       raw(p.CreatorQuoteFee), "artistUnclaimedLamports": raw(p.PartnerQuoteFee),
 			"protocolUnclaimedLamports": raw(p.ProtocolQuoteFee), "lifetimeDistributableLamports": raw(p.Metrics.TotalTradingQuoteFee),
-			"status": status, "approval": approval, "positionLocks": "unverified",
+			"launchSlot": raw(p.ActivationPoint),
+			"status":     status, "approval": approval, "positionLocks": "unverified",
 		}
 		out["quoteMint"] = c.QuoteMint
 		out["listed"] = s.Listed(m.Mint)
@@ -234,5 +246,16 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"network": "devnet", "unsignedTransaction": encoded, "signers": tx.Message.AccountKeys[:tx.Message.Header.NumRequiredSignatures], "lastValidBlockHeight": raw(h.Value.LastValidBlockHeight)}, nil
+	data, err := tx.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxTransaction {
+		return nil, launch.Invalid("the token details are too long to include a first buy")
+	}
+	out := map[string]any{"network": "devnet", "unsignedTransaction": encoded, "signers": tx.Message.AccountKeys[:tx.Message.Header.NumRequiredSignatures], "lastValidBlockHeight": raw(h.Value.LastValidBlockHeight)}
+	if firstBuy != nil {
+		out["firstBuy"] = firstBuy
+	}
+	return out, nil
 }

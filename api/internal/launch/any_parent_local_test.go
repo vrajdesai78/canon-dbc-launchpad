@@ -158,9 +158,25 @@ func TestAnyParentLocal(t *testing.T) {
 			if got, found, err := s.SharedConfig(ctx, p, target); err != nil || !found || got != m.Config {
 				t.Fatal("config not reusable", got, found, err)
 			}
-			ix, err = s.PoolInstructions(ctx, m, "Any parent", "ANY", "https://example.org/any.json")
+			spend := uint64(0)
+			if tc.decimals != 9 {
+				spend = target / 50
+			}
+			for _, n := range []uint64{1, target/99*100 + 100, 2 * target, math.MaxUint64} {
+				if _, _, err = s.LaunchInstructions(ctx, m, "Any parent", "ANY", "https://example.org/any.json", n); err == nil {
+					t.Fatal("accepted a first buy of", n)
+				}
+			}
+			ix, first, err := s.LaunchInstructions(ctx, m, "Any parent", "ANY", "https://example.org/any.json", spend)
 			check(t, err)
+			paid := held(owner.PublicKey(), quote)
 			send(ix, owner, mint)
+			if got := paid - held(owner.PublicKey(), quote); got != spend || (first != nil) != (spend > 0) {
+				t.Fatal("first buy paid", got, "expected", spend)
+			}
+			if first != nil && (first.In != spend || held(owner.PublicKey(), m.Mint) != first.Out) {
+				t.Fatal("first buy received", held(owner.PublicKey(), m.Mint), "quoted", first.Out)
+			}
 			found, err := s.Find(ctx, m.Mint)
 			check(t, err)
 			if found != m || s.Listed(m.Mint) {
@@ -276,6 +292,13 @@ func TestAnyParentLocal(t *testing.T) {
 				time.Sleep(time.Second)
 			}
 			check(t, err)
+			if first != nil {
+				launch := h.Fills[len(h.Fills)-1]
+				if launch.Side != "buy" || launch.Base != units(first.Out, 1e6).FloatString(6) || launch.Quote != units(first.In, int64(one)).FloatString(int(tc.decimals)) {
+					t.Fatal("first buy missing from history", launch, *first)
+				}
+				t.Log("first buy", first.In, "received", first.Out)
+			}
 			if len(h.Fills) < 6 {
 				t.Fatal("missing history", len(h.Fills))
 			}

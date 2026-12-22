@@ -103,9 +103,35 @@ export function checkSigners(raw: Uint8Array, expected: string[]) {
     const data = length()
     cursor += data
   }
-  if (core !== 1 || cursor !== raw.length)
+  // Only a launch, co-signed by its new mint, may add a first buy.
+  // verifyLaunch matches both instructions exactly.
+  if (
+    core < 1 ||
+    core > (expected.length === 2 ? 2 : 1) ||
+    cursor !== raw.length
+  )
     throw Error("Malformed Canon transaction.")
   return start
 }
 export const receipt = (sig: string) =>
   "https://explorer.solana.com/tx/" + sig + "?cluster=devnet"
+
+export async function tokenBalance(wallet: string, mint: string) {
+  const { value } = await rpc<{
+    value: {
+      account: {
+        data: { parsed: { info: { tokenAmount: { amount: string } } } }
+      }
+    }[]
+  }>("getTokenAccountsByOwner", [
+    wallet,
+    { mint },
+    { encoding: "jsonParsed", commitment: "confirmed" },
+  ])
+  return String(
+    value.reduce(
+      (n, row) => n + BigInt(row.account.data.parsed.info.tokenAmount.amount),
+      BigInt(0)
+    )
+  )
+}

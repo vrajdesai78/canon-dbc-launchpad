@@ -1,7 +1,7 @@
 "use client"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Check, Copy, RefreshCw } from "lucide-react"
+import { Check, Copy, Link2, RefreshCw } from "lucide-react"
 import { type Project } from "@/lib/projects"
 import { assetPath, useArtwork } from "./artwork"
 import { pairArt } from "@/lib/markets"
@@ -44,6 +44,37 @@ export function Retry() {
       />
       Refresh
     </Button>
+  )
+}
+// Opens the phone's share sheet where there is one, otherwise copies the link.
+export function ShareMarket({ p }: { p: Project }) {
+  const [state, set] = useState("")
+  return (
+    <button
+      type="button"
+      className="copy"
+      title="Share market"
+      aria-label={"Share " + p.symbol}
+      onClick={async () => {
+        const url = location.origin + "/projects/" + p.mint
+        try {
+          if (matchMedia("(pointer: coarse)").matches && navigator.share)
+            return await navigator.share({
+              title: p.symbol + " / " + (p.quoteSymbol ?? "SOL"),
+              url,
+            })
+          await navigator.clipboard.writeText(url)
+          set("Link copied")
+        } catch (e) {
+          if (e instanceof Error && e.name === "AbortError") return
+          set("Copy the address bar link")
+        }
+        setTimeout(() => set(""), 1800)
+      }}
+    >
+      {state === "Link copied" ? <Check size={14} /> : <Link2 size={14} />}
+      {state && <span role="status">{state}</span>}
+    </button>
   )
 }
 export function CopyAddress({ address }: { address: string }) {

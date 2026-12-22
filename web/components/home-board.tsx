@@ -127,7 +127,10 @@ export function HomeBoard({
   const groups: Project[][] = [[], [], []]
   for (const p of visible)
     groups[p.status === "graduated" ? 2 : progress(p) >= 50 ? 1 : 0].push(p)
+  const launched = (p: Project) => Number(p.launchSlot ?? 0)
+  groups[0].sort((a, b) => launched(b) - launched(a))
   groups[1].sort((a, b) => progress(b) - progress(a))
+  groups[2].sort((a, b) => launched(b) - launched(a))
   const active =
     stage !== undefined && groups[stage].length
       ? stage

@@ -8,7 +8,9 @@ import (
 	"math"
 	"math/big"
 	"net"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	sdk "github.com/MeteoraAg/dbc-go/instructions"
@@ -367,6 +369,13 @@ func (s *Service) Recheck(ctx context.Context, p Prepared) error {
 	return err
 }
 
+// shortOfFunds recognises the token and system programs' own messages.
+func shortOfFunds(logs []string) bool {
+	return slices.ContainsFunc(logs, func(l string) bool {
+		return strings.Contains(l, "Error: insufficient funds") || strings.Contains(l, "insufficient lamports")
+	})
+}
+
 func (s *Service) simulate(ctx context.Context, tx *solana.Transaction, q Preview) (Preview, error) {
 	ata, _, err := solana.FindAssociatedTokenAddress(q.Wallet, q.Mint)
 	if err != nil {
@@ -393,6 +402,9 @@ func (s *Service) simulate(ctx context.Context, tx *solana.Transaction, q Previe
 	}
 	sim := res.Value
 	if sim.Err != nil {
+		if shortOfFunds(sim.Logs) {
+			return q, Invalid("Not enough balance for this trade and its network costs.")
+		}
 		return q, Invalid("simulation failed, check funds, rent, slippage and pool state")
 	}
 	if sim.Fee == nil || len(sim.PreBalances) <= int(index) || len(sim.PostBalances) <= int(index) {

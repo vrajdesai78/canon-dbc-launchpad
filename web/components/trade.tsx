@@ -5,11 +5,20 @@ import { useState, useEffect, useId } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useWallet, Connect } from "./wallet"
-import { api, bytes, receipt, rpc, checkSigners, type Tx } from "@/lib/chain"
+import {
+  api,
+  bytes,
+  receipt,
+  rpc,
+  checkSigners,
+  tokenBalance,
+  type Tx,
+} from "@/lib/chain"
 import {
   type Project,
   grouped,
   quoteDecimals,
+  rawAmount,
   sol,
   tokens,
 } from "@/lib/projects"
@@ -46,13 +55,6 @@ type Order = {
   expiresAt: string
   quote: Quote
 }
-function rawAmount(amount: string, decimals: number) {
-  if (!/^([0-9]+([.][0-9]*)?|[.][0-9]+)$/.test(amount)) return ""
-  const [whole, frac = ""] = amount.split(".")
-  if (frac.length > decimals) return ""
-  const n = BigInt(whole + frac.padEnd(decimals, "0"))
-  return n > BigInt(0) && n <= BigInt("18446744073709551615") ? String(n) : ""
-}
 type Built = Tx & { quote: Quote }
 // A replacement quote may be signed only if every reviewed term still holds.
 function noWorse(next: Quote, shown: Quote) {
@@ -74,6 +76,12 @@ function MarketOrder({ p }: { p: Project }) {
   const mode = useState("exactIn")
   const budget = useState("")
   const side = useState("buy")
+  const [, open] = side
+  useEffect(() => {
+    if (location.hash !== "#claim") return
+    const id = setTimeout(() => open("claim"), 0)
+    return () => clearTimeout(id)
+  }, [open])
   const fields = { amount, mode, budget, side }
 
   return (
@@ -100,8 +108,11 @@ function Panel({
   const [built, setBuilt] = useState<Built>(),
     [sig, setSig] = useState(""),
     [status, setStatus] = useState("")
+  // Curve fees can outlast graduation, so offer those first.
   const [source, setSource] = useState(
-    p.status === "graduated" ? "damm" : "dbc"
+    p.status === "graduated" && !Number(p.builderUnclaimedUnits ?? 0)
+      ? "damm"
+      : "dbc"
   )
   // The API finds the migration for any pair not listed here.
   const migration = migrations[p.mint] ?? ""
@@ -137,31 +148,9 @@ function Panel({
   useEffect(() => {
     if (!wallet.address || (!parent && buy) || claim) return
     let active = true
-    rpc<{
-      value: {
-        account: {
-          data: { parsed: { info: { tokenAmount: { amount: string } } } }
-        }
-      }[]
-    }>("getTokenAccountsByOwner", [
-      wallet.address,
-      { mint: payMint },
-      { encoding: "jsonParsed", commitment: "confirmed" },
-    ])
-      .then((result) => {
-        if (active) {
-          const raw = String(
-            result.value.reduce(
-              (n, row) =>
-                n + BigInt(row.account.data.parsed.info.tokenAmount.amount),
-              BigInt(0)
-            )
-          )
-          setFunds({
-            mint: payMint,
-            raw,
-          })
-        }
+    tokenBalance(wallet.address, payMint)
+      .then((raw) => {
+        if (active) setFunds({ mint: payMint, raw })
       })
       .catch(() => {
         if (active) setFunds(undefined)
@@ -189,6 +178,10 @@ function Panel({
   const outputUnit = buy ? p.symbol : currency
   const needsBudget = exact && venue === "damm",
     maxBudget = rawAmount(budget, inputDecimals)
+  // Exact output and partial fills spend what the quote says, so those are
+  // checked against the quote. An exact input is known before quoting.
+  const typed = !exact && !partial && !!raw && held !== undefined
+  const offline = typed && BigInt(raw) > BigInt(held) && venue === "dbc"
   const request =
     (!needsBudget || maxBudget || !wallet.address) &&
     raw &&
@@ -197,7 +190,8 @@ function Panel({
     !built &&
     p.status !== "awaiting-migration"
       ? JSON.stringify({
-          wallet: wallet.address || undefined,
+          // Without the funds, only a public estimate can succeed.
+          wallet: (!offline && wallet.address) || undefined,
           mode,
           budget: needsBudget ? maxBudget : undefined,
           mint: p.mint,
@@ -305,6 +299,16 @@ function Panel({
     !!live &&
     BigInt(live.quote.amountIn) < BigInt(live.quote.requestedAmount)
   const output = live?.quote.amountOut
+  const cost = typed ? raw : live?.quote.maximumAmountIn || live?.quote.amountIn
+  const short =
+    !claim && held !== undefined && !!cost && BigInt(cost) > BigInt(held)
+  // Compares the average price paid with the price before the trade.
+  const impact = live?.quote.priceImpactBps ?? 0
+  const [accepted, accept] = useState({ request: "", impact: 0 })
+  const agreed = accepted.request === request && impact <= accepted.impact
+  const mustAgree = !claim && !!live && !short && impact > 1500 && !agreed
+  const difference =
+    "about " + Math.round(impact / 100) + "% " + (buy ? "more" : "less")
   const [notice, setNotice] = useState<{
     id: string
     state: keyof typeof labels
@@ -746,7 +750,38 @@ function Panel({
             full, trading pauses until {p.symbol} migrates.
           </p>
         )}
-        {overfills && current?.problem && !error ? (
+        {short && (
+          <p role="status" className="text-sm text-destructive">
+            Not enough {unit}. You have{" "}
+            {grouped(tokens(held ?? "0", inputDecimals))} {unit}.
+          </p>
+        )}
+        {!claim && live && !short && impact > 500 && (
+          <div role="status" className="space-y-1 text-sm text-destructive">
+            <p>
+              This order is large for the pool. You’d {buy ? "pay" : "receive"}{" "}
+              {difference} than the current price.
+            </p>
+            {impact > 1500 && (
+              <label className="flex min-h-11 items-center gap-3 text-foreground">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-white"
+                  checked={agreed}
+                  onChange={(e) =>
+                    accept({
+                      request: e.target.checked ? request : "",
+                      // Small moves in a refreshed quote keep the answer.
+                      impact: impact + 100,
+                    })
+                  }
+                />
+                {buy ? "Buy" : "Sell"} at this price anyway
+              </label>
+            )}
+          </div>
+        )}
+        {short ? null : overfills && current?.problem && !error ? (
           <div role="status" className="space-y-3 text-sm">
             <p>
               Only about {format(String(left))} {currency} is left before{" "}
@@ -866,7 +901,16 @@ function Panel({
           </p>
         )}
         {p.status === "awaiting-migration" && !claim ? (
-          <p>Trading paused until migration completes.</p>
+          <p className="text-sm text-muted-foreground">
+            The curve is full.{" "}
+            {p.listed === false
+              ? "Trading resumes once someone migrates " +
+                p.symbol +
+                " to its permanent pool."
+              : "Trading resumes when " +
+                p.symbol +
+                " moves to its permanent pool, usually within a few minutes. This page updates by itself."}
+          </p>
         ) : !wallet.address ? (
           <div className="wide-wallet">
             <Connect />
@@ -875,7 +919,11 @@ function Panel({
           <Button
             className="h-12 w-full"
             aria-busy={busy}
-            disabled={busy || (!claim && (!request || !live || expired))}
+            disabled={
+              busy ||
+              (!claim &&
+                (!request || !live?.quoteId || expired || short || mustAgree))
+            }
             onClick={claim ? (built ? confirmClaim : reviewClaim) : trade}
           >
             {busy ? (
@@ -1016,7 +1064,11 @@ function TradeDetails({
       )}
       <div>
         <span>Price impact</span>
-        <strong>
+        <strong
+          className={
+            (q.priceImpactBps ?? 0) > 500 ? "text-destructive" : undefined
+          }
+        >
           {q.priceImpactBps == null
             ? "Unavailable"
             : q.priceImpactBps / 100 + "%"}

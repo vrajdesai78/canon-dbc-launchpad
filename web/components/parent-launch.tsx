@@ -14,9 +14,10 @@ import {
   prepareLaunch,
   type Note,
 } from "@/lib/studio"
-import { api, rpc, receipt } from "@/lib/chain"
+import { api, rpc, receipt, tokenBalance } from "@/lib/chain"
+import Link from "next/link"
 import { parentMints, sharedConfigs, treasury } from "@/lib/markets"
-import { grouped, sol, tokens } from "@/lib/projects"
+import { grouped, rawAmount, sol, tokens } from "@/lib/projects"
 import { Choice } from "./choice"
 
 import { reconcile, labels, clearLegacy } from "@/lib/pending"
@@ -28,20 +29,26 @@ type Draft = {
   parent?: string
   note: Note
   signature?: string
+  // Raw units of the paired token spent on a first buy, fee included.
+  spend?: string
   // "config" only appears in drafts saved before launches shared a config.
   step: "config" | "pool" | "list"
 }
+type Listed = { mint: string; name: string; symbol: string }
 export function ParentLaunch({
   thresholds,
+  listed,
 }: {
   thresholds: Record<string, string>
+  listed: Listed[]
 }) {
   const { address } = useWallet()
   const [choice, choose] = useState("MET")
   const [image, setImage] = useState(""),
     [title, setTitle] = useState(""),
     [symbol, setSymbol] = useState(""),
-    [description, setDescription] = useState("")
+    [description, setDescription] = useState(""),
+    [first, setFirst] = useState("")
   const [links, setLinks] = useState({ website: "", twitter: "", telegram: "" })
   return (
     <Form
@@ -61,6 +68,9 @@ export function ParentLaunch({
         links,
         setLinks,
         thresholds,
+        listed,
+        first,
+        setFirst,
       }}
     />
   )
@@ -79,6 +89,9 @@ type Fields = {
   links: { website: string; twitter: string; telegram: string }
   setLinks: (v: Fields["links"]) => void
   thresholds: Record<string, string>
+  listed: Listed[]
+  first: string
+  setFirst: (v: string) => void
 }
 function Form({ address, fields }: { address: string; fields: Fields }) {
   const {
@@ -95,6 +108,9 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
     links,
     setLinks,
     thresholds,
+    listed,
+    first,
+    setFirst,
   } = fields
   const wallet = useWallet(),
     router = useRouter()
@@ -114,6 +130,48 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
   const parent =
     draft?.parent && parentMints[draft.parent] ? draft.parent : choice
   const quoteMint = parentMints[parent]
+  const same = (a: string, b: string) =>
+    !!a.trim() && a.trim().toLowerCase() === b.trim().toLowerCase()
+  const taken = listed.find(
+    (p) => same(symbol, p.symbol) || same(title, p.name)
+  )
+  // Every paired token on the list has six decimals.
+  const spend = first.trim() ? rawAmount(first.trim(), 6) : ""
+  const cap = thresholds[parent]
+  const [held, setHeld] = useState<{ key: string; units: string }>()
+  const heldKey = address + quoteMint
+  useEffect(() => {
+    if (!address || !quoteMint) return
+    let active = true
+    tokenBalance(address, quoteMint)
+      .then((units) => {
+        if (active) setHeld({ key: heldKey, units })
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [address, quoteMint, heldKey])
+  const funds = held?.key === heldKey ? held.units : undefined
+  const firstProblem = !first.trim()
+    ? ""
+    : !spend
+      ? "Enter a positive amount with up to 6 decimal places."
+      : funds !== undefined && BigInt(spend) > BigInt(funds)
+        ? "Not enough " +
+          parent +
+          ". You have " +
+          grouped(tokens(funds, 6)) +
+          " " +
+          parent +
+          "."
+        : cap && BigInt(spend) > BigInt(cap) / BigInt(2)
+          ? "Use " +
+            grouped(tokens(String(BigInt(cap) / BigInt(2)), 6)) +
+            " " +
+            parent +
+            " or less, so others can still buy."
+          : ""
   const review = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (ready) review.current?.focus()
@@ -234,6 +292,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       let d = draft
       if (!d) {
         if (!image) throw Error("Choose an image first.")
+        if (firstProblem) throw Error(firstProblem)
         const name = String(form.get("name")).trim(),
           symbol = String(form.get("symbol")).toUpperCase().trim()
         const {
@@ -257,6 +316,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
         d = {
           step: "pool",
           parent,
+          spend: spend || undefined,
           note: {
             ...empty,
             title: name,
@@ -314,7 +374,7 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
       if (draft) await checkArtwork(p.url, p.title, p.symbol)
       p = { ...p, config: sharedConfigs[quoteMint] }
       save({ ...d, note: p, parent, step: "pool", expired: false })
-      setReady(await prepareLaunch(p, treasury, "pool", quoteMint))
+      setReady(await prepareLaunch(p, treasury, "pool", quoteMint, d.spend))
     } catch (e) {
       setReady(undefined)
       setError(e instanceof Error ? e.message : "Check your wallet and retry.")
@@ -340,7 +400,12 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
             </h2>
             <div role="status" className="sr-only">
               {ready &&
-                "Ready to launch, estimated cost " + sol(ready.debit) + " SOL"}
+                "Ready to launch, estimated cost " +
+                  sol(ready.debit) +
+                  " SOL" +
+                  (draft?.spend
+                    ? " and " + tokens(draft.spend, 6) + " " + parent
+                    : "")}
             </div>
             {!draft && (
               <>
@@ -382,6 +447,55 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                       className="field uppercase"
                     />
                   </label>
+                </div>
+                {taken && (
+                  <p role="status" className="text-sm text-destructive">
+                    {taken.name} ({taken.symbol}) already uses this{" "}
+                    {same(symbol, taken.symbol) ? "symbol" : "name"}. Buyers may
+                    confuse the two.{" "}
+                    <Link
+                      className="underline underline-offset-4"
+                      href={"/projects/" + taken.mint}
+                      target="_blank"
+                    >
+                      See that market
+                    </Link>
+                  </p>
+                )}
+                <div>
+                  <div className="pay-label">
+                    <label htmlFor="first-buy">
+                      Buy first with {parent}{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </label>
+                    {funds !== undefined && (
+                      <span className="text-muted-foreground">
+                        Balance {grouped(tokens(funds, 6))} {parent}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="first-buy"
+                    className="field"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={first}
+                    maxLength={32}
+                    aria-describedby="first-buy-note"
+                    onChange={(e) => setFirst(e.target.value)}
+                  />
+                  <p
+                    id="first-buy-note"
+                    className={
+                      "mt-2 text-sm " +
+                      (firstProblem
+                        ? "text-destructive"
+                        : "text-muted-foreground")
+                    }
+                  >
+                    {firstProblem ||
+                      "Your purchase goes through with the launch, before anyone else can trade."}
+                  </p>
                 </div>
                 <label className="block">
                   Description{" "}
@@ -464,6 +578,23 @@ function Form({ address, fields }: { address: string; fields: Fields }) {
                 <dt>After protocol fees</dt>
                 <dd className="text-fee">80% creator, 10% burn, 10% Canon</dd>
               </div>
+              {(draft ? draft.spend : spend && !firstProblem && spend) && (
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>First buy</dt>
+                  <dd>
+                    {grouped(tokens((draft ? draft.spend : spend)!, 6))}{" "}
+                    {parent}
+                  </dd>
+                </div>
+              )}
+              {ready?.receive && (
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>You receive</dt>
+                  <dd>
+                    {grouped(tokens(ready.receive, 6))} {draft?.note.symbol}
+                  </dd>
+                </div>
+              )}
               {ready && (
                 <div className="flex justify-between">
                   <dt>Estimated cost</dt>

@@ -67,9 +67,37 @@ func vaultChange(meta *rpc.TransactionMeta, keys solana.PublicKeySlice, vault, m
 	return post.Sub(post, pre), true
 }
 
+// receiptGap spaces receipt reads to about eight a second, within a free RPC plan.
+const receiptGap = 120 * time.Millisecond
+
+// turn reserves the next read and returns how long to wait for it.
+func (c *receiptCache) turn() time.Duration {
+	c.Lock()
+	defer c.Unlock()
+	now := time.Now()
+	if c.next.Before(now) {
+		c.next = now
+	}
+	wait := c.next.Sub(now)
+	c.next = c.next.Add(receiptGap)
+	return wait
+}
+
+// warm reads receipts side by side. Failed reads are left for a second attempt.
+func (s *Service) warm(ctx context.Context, rows []*rpc.TransactionSignature) {
+	var wg sync.WaitGroup
+	for _, r := range rows {
+		if r.Err == nil && r.BlockTime != nil {
+			wg.Go(func() { _, _ = s.readReceipt(ctx, r.Signature) })
+		}
+	}
+	wg.Wait()
+}
+
 // A finalized signature is immutable. Keep a small cache across polling intervals.
 type receiptCache struct {
 	sync.Mutex
+	next    time.Time
 	group   flight.Group[solana.Signature, *rpc.GetTransactionResult]
 	entries map[solana.Signature]*rpc.GetTransactionResult
 }
@@ -79,7 +107,7 @@ func (s *Service) readReceipt(ctx context.Context, sig solana.Signature) (*rpc.G
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-time.After(490 * time.Millisecond):
+		case <-time.After(s.history.turn()):
 		}
 		version := uint64(0)
 		return s.RPC.GetTransaction(ctx, sig, &rpc.GetTransactionOpts{Commitment: rpc.CommitmentFinalized, Encoding: solana.EncodingBase64, MaxSupportedTransactionVersion: &version})
@@ -147,6 +175,7 @@ func (s *Service) Recent(ctx context.Context, m Market) (History, error) {
 		if len(rows) == limit && (rows[limit-1].BlockTime == nil || int64(*rows[limit-1].BlockTime) > h.AsOf-86400) {
 			h.Complete = false
 		}
+		s.warm(ctx, rows)
 		for _, r := range rows {
 			if ctx.Err() != nil {
 				h.Complete = false
@@ -171,11 +200,24 @@ func (s *Service) Recent(ctx context.Context, m Market) (History, error) {
 			}
 			keys := append(tx.Message.AccountKeys, v.Meta.LoadedAddresses.Writable...)
 			keys = append(keys, v.Meta.LoadedAddresses.ReadOnly...)
+			// A launch creates both vaults, so a bundled first buy has no earlier
+			// balances. The whole supply starts in the curve's base vault.
+			born := venue[0] == pool && vaultBalance(v.Meta.PreTokenBalances, keys, venue[1], m.Mint) == nil
 			base, ok := vaultChange(v.Meta, keys, venue[1], m.Mint)
+			if born {
+				if base = vaultBalance(v.Meta.PostTokenBalances, keys, venue[1], m.Mint); base != nil {
+					base.Sub(base, big.NewInt(supply))
+				}
+				ok = base != nil
+			}
 			if !ok || base.Sign() == 0 {
 				continue
 			}
 			quote, ok := vaultChange(v.Meta, keys, venue[2], m.quote())
+			if born {
+				quote = vaultBalance(v.Meta.PostTokenBalances, keys, venue[2], m.quote())
+				ok = quote != nil
+			}
 			if !ok || base.Sign()*quote.Sign() != -1 {
 				continue
 			}

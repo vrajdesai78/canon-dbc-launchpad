@@ -138,6 +138,8 @@ let count = 0,
   moved = false,
   stale = false,
   oversized = false,
+  impact = 0,
+  funds = "1234567890",
   chain = null,
   height = 1,
   submitted = 0
@@ -155,6 +157,7 @@ await p.route("**/api/quote**", (r) => {
     q.amountOut = String(BigInt(q.amountOut) - 2n)
     q.minimumAmountOut = String(BigInt(q.minimumAmountOut) - 2n)
   }
+  if (impact) q.priceImpactBps = impact
   if (req.wallet) count++
   else {
     publicCalls++
@@ -193,7 +196,7 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
         {
           account: {
             data: {
-              parsed: { info: { tokenAmount: { amount: "1234567890" } } },
+              parsed: { info: { tokenAmount: { amount: funds } } },
             },
           },
         },
@@ -282,6 +285,37 @@ for (const side of [/^sell DRIP$/i, /^buy DRIP$/i]) {
   assert.equal(await panel.locator("input").first().inputValue(), "1234.56789")
 }
 console.log("clicking the balance fills the maximum")
+await panel.locator("input").first().fill("2000")
+await panel.getByText("Not enough MET. You have 1,234.56789 MET.").waitFor()
+assert(await buy.isDisabled())
+console.log("a buy above the balance is explained and blocked")
+for (const [bps, asks] of [
+  [800, false],
+  [2000, true],
+]) {
+  impact = bps
+  await panel.locator("input").first().fill("1")
+  await panel.getByText(`about ${bps / 100}% more than`).waitFor()
+  const anyway = panel.getByLabel("Buy at this price anyway")
+  assert.equal(await anyway.count(), asks ? 1 : 0)
+  assert.equal(await buy.isDisabled(), asks)
+  if (asks) {
+    await anyway.check()
+    assert(await buy.isEnabled())
+    impact = 4000
+    await panel.locator("input").first().fill("1.0")
+    await panel.getByText("about 40% more than").waitFor()
+    assert(await buy.isDisabled(), "a worse price needs a new answer")
+  }
+  await panel.locator("input").first().fill("")
+}
+impact = 0
+console.log("large price differences are flagged and need agreement")
+// Switching sides reads the balance again.
+funds = "50000000000"
+await panel.getByRole("button", { name: /^sell DRIP$/i }).click()
+await panel.getByRole("button", { name: /^buy DRIP$/i }).click()
+await panel.getByRole("button", { name: /^Balance 50,000 / }).waitFor()
 oversized = true
 await panel.locator("input").first().fill("20000")
 await panel.getByText(/Only about [\d.,]+ MET is left/).waitFor()

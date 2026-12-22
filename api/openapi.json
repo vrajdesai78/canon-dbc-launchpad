@@ -1878,6 +1878,10 @@
           "quoteMint": {
             "$ref": "#/components/schemas/PublicKey",
             "description": "A listed parent, or any standard SPL token with 5 to 9 decimals and no freeze authority. Omit for native SOL pairs."
+          },
+          "firstBuyUnits": {
+            "$ref": "#/components/schemas/Units",
+            "description": "Optional. Raw paired-token units the creator spends in the launch transaction, trading fee included."
           }
         },
         "required": [
@@ -2145,6 +2149,10 @@
                 }
               }
             }
+          },
+          "launchSlot": {
+            "$ref": "#/components/schemas/Units",
+            "description": "Slot the pool was created in."
           }
         },
         "required": [
@@ -2693,6 +2701,23 @@
           },
           "lastValidBlockHeight": {
             "$ref": "#/components/schemas/Units"
+          },
+          "firstBuy": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Present when firstBuyUnits was sent. amountOut is also the on-chain minimum.",
+            "properties": {
+              "amountIn": {
+                "$ref": "#/components/schemas/Units"
+              },
+              "amountOut": {
+                "$ref": "#/components/schemas/Units"
+              }
+            },
+            "required": [
+              "amountIn",
+              "amountOut"
+            ]
           }
         },
         "required": [

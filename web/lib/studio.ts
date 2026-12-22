@@ -51,7 +51,8 @@ export async function prepareLaunch(
   p: Note,
   artist: string,
   step: "config" | "pool",
-  quoteMint?: string
+  quoteMint?: string,
+  spend = ""
 ) {
   const signer = step === "config" ? p.config : p.mint
   const db = await keys()
@@ -64,19 +65,32 @@ export async function prepareLaunch(
     throw Error(
       "Use the browser where you signed this proposal. The launch key is stored there."
     )
-  const tx = await api<Tx>("launch/" + step, {
+  const tx = await api<
+    Tx & { firstBuy?: { amountIn: string; amountOut: string } }
+  >("launch/" + step, {
     ...market(p, artist),
     quoteMint,
     name: p.title,
     symbol: p.symbol,
     uri: p.url,
+    ...(spend ? { firstBuyUnits: spend } : {}),
   })
+  const receive = tx.firstBuy?.amountOut ?? ""
+  if (spend ? tx.firstBuy?.amountIn !== spend || !receive : tx.firstBuy)
+    throw Error("Unexpected first buy.")
   if (tx.network !== "devnet") throw Error("Unexpected network")
   const raw = bytes(tx),
     offset = checkSigners(raw, [p.wallet, signer])
   await (
     await import("./verify-instructions")
-  ).verifyLaunch(raw, p, artist, step, quoteMint)
+  ).verifyLaunch(
+    raw,
+    p,
+    artist,
+    step,
+    quoteMint,
+    spend ? { spend, receive } : undefined
+  )
   raw.set(
     new Uint8Array(await crypto.subtle.sign("Ed25519", key, raw.slice(offset))),
     65
@@ -93,6 +107,7 @@ export async function prepareLaunch(
   return {
     raw,
     signer,
+    receive,
     debit: String(v.preBalances[0] - v.postBalances[0]),
     height: tx.lastValidBlockHeight,
   }

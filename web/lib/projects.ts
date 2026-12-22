@@ -42,6 +42,8 @@ export type Project = {
   symbol: string
   uri: string
   mintAccountsSlot: string
+  // The slot the pool was created in. Older API responses leave it out.
+  launchSlot?: string
   supplyBaseUnits: string
   decimals: number
   quoteReserveLamports: string
@@ -164,3 +166,12 @@ export const loadProject = cache(async function loadProject(
     return null
   }
 })
+
+// Whole-token text to raw units, or nothing when it is not a usable amount.
+export function rawAmount(amount: string, decimals: number) {
+  if (!/^([0-9]+([.][0-9]*)?|[.][0-9]+)$/.test(amount)) return ""
+  const [whole, frac = ""] = amount.split(".")
+  if (frac.length > decimals) return ""
+  const n = BigInt(whole + frac.padEnd(decimals, "0"))
+  return n > BigInt(0) && n <= BigInt("18446744073709551615") ? String(n) : ""
+}
