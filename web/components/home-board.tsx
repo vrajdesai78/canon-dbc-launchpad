@@ -1,10 +1,10 @@
 "use client"
-import { useMemo } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { type Project } from "@/lib/projects"
-import { pairArt } from "@/lib/markets"
+import { parentMints, pairArt } from "@/lib/markets"
 import { Cover, Retry } from "./project-row"
-import { figure } from "./pair"
+import { CircleDashed, CircleCheck, Orbit, ChevronRight } from "lucide-react"
 
 function unit(p: Project) {
   return p.quoteSymbol ?? "SOL"
@@ -12,7 +12,7 @@ function unit(p: Project) {
 // Board figures are rounded for scanning. The market page keeps full precision.
 function brief(value?: string | number) {
   const n = Number(value)
-  if (value === undefined || !Number.isFinite(n)) return figure(value)
+  if (value === undefined || !Number.isFinite(n)) return "—"
   if (Math.abs(n) >= 1000)
     return n.toLocaleString("en-US", {
       notation: "compact",
@@ -39,8 +39,8 @@ function shortMint(mint: string) {
 function matches(p: Project, query: string) {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [p.name, p.symbol, p.mint, p.quoteSymbol ?? "", p.quoteMint].some(
-    (x) => x.toLowerCase().includes(q)
+  return [p.name, p.symbol, p.mint, unit(p), p.quoteMint].some((x) =>
+    x.toLowerCase().includes(q)
   )
 }
 
@@ -69,9 +69,11 @@ function MarketRow({ p }: { p: Project }) {
       <Art p={p} />
       <div className="home-id">
         <p>
-          <strong>{p.symbol}</strong> <span>{p.name}</span>
+          <strong>
+            {p.symbol} <small>/ {unit(p)}</small>
+          </strong>
         </p>
-        <span className="home-pair">Pairs with {unit(p)}</span>
+        <span className="home-pair">{p.name}</span>
         {open ? (
           <span className="home-progress">
             <progress
@@ -82,7 +84,7 @@ function MarketRow({ p }: { p: Project }) {
             {pct.toFixed(1)}%
           </span>
         ) : (
-          <span>Migrated</span>
+          <span className="venue">DAMM v2</span>
         )}
       </div>
       <div className="home-chips">
@@ -94,31 +96,16 @@ function MarketRow({ p }: { p: Project }) {
         </span>
       </div>
       <span className="home-mint">{shortMint(p.mint)}</span>
-      <span className="home-action">{open ? "Trade" : "Open"}</span>
+      <span className="home-action">
+        {p.status === "awaiting-migration" ? "View" : "Trade"}{" "}
+        <ChevronRight size={14} aria-hidden />
+      </span>
     </Link>
   )
 }
 
-function Stage({
-  title,
-  markets,
-  empty,
-}: {
-  title: string
-  markets: Project[]
-  empty: string
-}) {
-  return (
-    <section className="home-section">
-      <h2>{title}</h2>
-      {markets.length ? (
-        markets.map((p) => <MarketRow key={p.mint} p={p} />)
-      ) : (
-        <p className="home-empty">{empty}</p>
-      )}
-    </section>
-  )
-}
+const stages = ["New", "Migrating soon", "Graduated"]
+const icons = [CircleDashed, Orbit, CircleCheck]
 
 export function HomeBoard({
   projects,
@@ -129,52 +116,102 @@ export function HomeBoard({
   unread: boolean
   initialQuery?: string
 }) {
+  const [ecosystem, choose] = useState("")
+  const [stage, setStage] = useState<number>()
   const query = initialQuery.trim()
-  const visible = useMemo(
-    () =>
-      projects.filter(
-        // Quote tokens are reached from the trade panel, not listed here.
-        (p) => p.quoteSymbol && matches(p, query)
-      ),
-    [projects, query]
+  const visible = projects.filter(
+    (p) => matches(p, query) && (!ecosystem || p.quoteMint === ecosystem)
   )
-  const migrating = visible.filter((p) => p.status !== "graduated")
-  const migrated = visible.filter((p) => p.status === "graduated")
+  const groups: Project[][] = [[], [], []]
+  for (const p of visible)
+    groups[p.status === "graduated" ? 2 : progress(p) >= 50 ? 1 : 0].push(p)
+  groups[1].sort((a, b) => progress(b) - progress(a))
+  const active =
+    stage !== undefined && groups[stage].length
+      ? stage
+      : groups.findIndex((g) => g.length)
   return (
     <div className="home-board">
-      <h1>Markets</h1>
+      <div className="board-tools">
+        <h1>Markets</h1>
+        <div
+          role="group"
+          aria-label="Filter by ecosystem"
+          className="ecosystems"
+        >
+          <button aria-pressed={!ecosystem} onClick={() => choose("")}>
+            All
+          </button>
+          {Object.entries(parentMints).map(([name, mint]) => (
+            <button
+              key={mint}
+              aria-pressed={ecosystem === mint}
+              onClick={() => choose(ecosystem === mint ? "" : mint)}
+            >
+              <span
+                aria-hidden
+                style={{ backgroundImage: "url(" + pairArt[mint] + ")" }}
+              />
+              {name}
+            </button>
+          ))}
+        </div>
+        <Retry />
+      </div>
       {!visible.length ? (
-        <div className="surface space-y-4">
-          <p>{unread ? "Markets unavailable." : "No matching markets."}</p>
-          {query && (
-            <Link className="underline" href="/">
-              Show all markets
-            </Link>
-          )}
+        <div className="home-empty">
+          <p>{unread ? "Markets unavailable" : "No matching markets"}</p>
+          <Link href="/" onClick={() => choose("")}>
+            Show all markets
+          </Link>
         </div>
       ) : (
-        <div className="home-columns">
-          <Stage
-            title="Migrating Soon"
-            markets={migrating}
-            empty="No curve markets in this view."
-          />
-          <Stage
-            title="Migrated"
-            markets={migrated}
-            empty={
-              query
-                ? "No migrated markets in this view."
-                : "No migrated markets yet."
-            }
-          />
-        </div>
+        <>
+          <div className="mobile-stages" role="group" aria-label="Market stage">
+            {stages.map((title, i) => (
+              <button
+                key={title}
+                aria-pressed={active === i}
+                disabled={!groups[i].length}
+                onClick={() => setStage(i)}
+              >
+                {title} <small>{groups[i].length}</small>
+              </button>
+            ))}
+          </div>
+          <div className="home-columns">
+            {groups.map((markets, i) => {
+              const Icon = icons[i]
+              return (
+                <section
+                  key={i}
+                  className="home-section"
+                  data-visible={active === i}
+                >
+                  <h2>
+                    <Icon size={18} aria-hidden />
+                    {stages[i]} <small>{markets.length}</small>
+                  </h2>
+                  {markets.length ? (
+                    markets.map((p) => <MarketRow p={p} key={p.mint} />)
+                  ) : (
+                    <p className="home-empty">
+                      {
+                        [
+                          "No new markets",
+                          "No curves at 50% or above",
+                          "No graduated markets",
+                        ][i]
+                      }
+                    </p>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        </>
       )}
-      {unread && (
-        <div className="mt-5 flex items-center gap-3">
-          Some markets unavailable <Retry />
-        </div>
-      )}
+      {unread && <p className="home-empty">Some markets are unavailable.</p>}
     </div>
   )
 }
