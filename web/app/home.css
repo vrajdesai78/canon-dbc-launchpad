@@ -164,36 +164,17 @@
   margin-bottom: 30px;
 }
 .home-pitch {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px 48px;
-  flex-wrap: wrap;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 .home-pitch p {
-  max-width: 62ch;
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--muted-foreground);
 }
 .home-pitch p a {
   color: var(--gold);
+  white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.home-pitch dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-}
-.home-pitch dt {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-.home-pitch dd {
-  color: var(--fee);
-  font-size: 20px;
-  font-weight: 600;
 }
 .board-tools > button {
   margin-left: auto;

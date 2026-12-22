@@ -18,7 +18,7 @@ Trading fees are paid in that token, so every launch works for the community it 
 | Burned | 10% |
 | Canon | 10% |
 
-Canon claims its 20% once a day and burns half in the same transaction. Each burn has a receipt on the token's page, and the home page adds them up.
+Canon claims its 20% once a day and burns half in the same transaction. Each burn has a receipt on the token's page, and the Info page adds them up.
 
 The four tokens on Devnet are stand-ins we minted for this project. They are not the mainnet tokens.
 

@@ -422,3 +422,6 @@ main.content:has(.learn) {
     }
   }
 }
+.learn-visual .learn-total b {
+  color: var(--fee);
+}

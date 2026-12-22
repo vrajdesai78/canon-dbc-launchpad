@@ -42,7 +42,13 @@ const topics = [
   "Graduation",
 ]
 
-export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
+export function Walkthrough({
+  initialCoin,
+  burned,
+}: {
+  initialCoin?: string
+  burned: Record<string, string>
+}) {
   const [choice, select] = useState(() =>
     Math.max(
       0,
@@ -321,6 +327,14 @@ export function Walkthrough({ initialCoin }: { initialCoin?: string }) {
                     <span>Kept by Canon</span>
                     <b>50%</b>
                   </div>
+                  {burned[symbol] && (
+                    <div className="learn-line learn-total">
+                      <span>Burned so far</span>
+                      <b>
+                        {burned[symbol]} {symbol}
+                      </b>
+                    </div>
+                  )}
                 </>
               )}
               {slide === 4 && (

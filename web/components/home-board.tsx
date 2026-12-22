@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
-import { type Project, tokens } from "@/lib/projects"
+import { type Project } from "@/lib/projects"
 import { parentMints, pairArt } from "@/lib/markets"
 import { Cover, Retry } from "./project-row"
 import { ChevronRight } from "lucide-react"
@@ -112,42 +112,14 @@ function MarketRow({ p }: { p: Project }) {
   )
 }
 
-// Finalized burns only, added up by the token that was burned.
-function burned(projects: Project[]) {
-  const totals = new Map<string, bigint>()
-  for (const p of projects)
-    for (const b of p.burns ?? [])
-      totals.set(
-        unit(p),
-        (totals.get(unit(p)) ?? BigInt(0)) + BigInt(b.burnedUnits)
-      )
-  return Object.keys(parentMints).flatMap((symbol) => {
-    const total = totals.get(symbol)
-    return total ? [{ symbol, total: tokens(String(total), 6) }] : []
-  })
-}
-function Pitch({ projects }: { projects: Project[] }) {
-  const totals = burned(projects)
+function Pitch() {
   return (
     <section className="home-pitch">
-      <div>
-        <h1 className="page-title">Launch a token that burns its pair</h1>
-        <p>
-          Every Canon token trades against MET, JUP, KMNO or BONK. After
-          Meteora’s share, creators earn 80% of trading fees and 10% burns the
-          paired token. <Link href="/info">How it works</Link>
-        </p>
-      </div>
-      {totals.length > 0 && (
-        <dl aria-label="Burned so far">
-          {totals.map(({ symbol, total }) => (
-            <div key={symbol}>
-              <dt>{symbol} burned</dt>
-              <dd>{brief(total)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <h1 className="page-title">Launch a token that burns its pair</h1>
+      <p>
+        You keep 80% of fees after Meteora’s cut, and 10% burns the token you
+        pair with. <Link href="/info">How it works</Link>
+      </p>
     </section>
   )
 }
@@ -182,7 +154,7 @@ export function HomeBoard({
       : groups.findIndex((g) => g.length)
   return (
     <div className="home-board">
-      {!query && <Pitch projects={projects} />}
+      {!query && <Pitch />}
       <div className="board-tools">
         {query ? (
           <h1 className="section-title">Search results</h1>
