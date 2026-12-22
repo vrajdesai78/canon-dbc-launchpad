@@ -187,7 +187,17 @@ await p.route("https://api.devnet.solana.com/**", (r) => {
   const result = {
     getGenesisHash: "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
     getBalance: { value: 50000000 },
-    getTokenAccountsByOwner: { value: [] },
+    getTokenAccountsByOwner: {
+      value: [
+        {
+          account: {
+            data: {
+              parsed: { info: { tokenAmount: { amount: "1234567890" } } },
+            },
+          },
+        },
+      ],
+    },
     getSignatureStatuses: { value: [chain] },
     getBlockHeight: height,
     getAccountInfo: { value: { data: [poolData, "base64"] } },
@@ -263,6 +273,14 @@ assert.equal(builds, 2)
 assert.equal(submitted, 0)
 stale = moved = false
 console.log("worse replacement quote held for confirmation")
+for (const side of [/^sell DRIP$/i, /^buy DRIP$/i]) {
+  await panel.getByRole("button", { name: side }).click()
+  const held = panel.getByRole("button", { name: /^Balance 1,234.56789 / })
+  await held.click()
+  assert((await held.boundingBox()).height >= 44)
+  assert.equal(await panel.locator("input").first().inputValue(), "1234.56789")
+}
+console.log("clicking the balance fills the maximum")
 oversized = true
 await panel.locator("input").first().fill("20000")
 await panel.getByText(/Only about [\d.,]+ MET is left/).waitFor()

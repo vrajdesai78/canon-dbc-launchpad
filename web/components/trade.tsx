@@ -1,7 +1,7 @@
 "use client"
 import { ReviewMismatch } from "@/lib/wallet-review"
 import { Spinner } from "./progress"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useId } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useWallet, Connect } from "./wallet"
@@ -131,7 +131,6 @@ function Panel({
   const [slippage, setSlippage] = useState(50)
   const [funds, setFunds] = useState<{
     mint: string
-    value: string
     raw: string
   }>()
   const payMint = buy ? p.quoteMint : p.mint
@@ -160,7 +159,6 @@ function Panel({
           )
           setFunds({
             mint: payMint,
-            value: tokens(raw, inputDecimals),
             raw,
           })
         }
@@ -171,7 +169,21 @@ function Panel({
     return () => {
       active = false
     }
-  }, [wallet.address, payMint, buy, parent, claim, inputDecimals, sig])
+  }, [wallet.address, payMint, buy, parent, claim, sig])
+  const amountId = useId()
+  const paysSol = buy && !parent
+  const held = !wallet.address
+    ? undefined
+    : paysSol
+      ? wallet.balance.endsWith(" SOL")
+        ? rawAmount(wallet.balance.slice(0, -4), 9) || "0"
+        : undefined
+      : funds?.mint === payMint
+        ? funds.raw
+        : undefined
+  // Paying in SOL also covers network fees and account rent.
+  const spare = BigInt(held || 0) - BigInt(paysSol ? 10_000_000 : 0)
+  const spendable = spare > BigInt(0) ? String(spare) : ""
   const q = built?.quote
   const raw = rawAmount(amount, decimals)
   const outputUnit = buy ? p.symbol : currency
@@ -598,30 +610,47 @@ function Panel({
             )}
           </>
         ) : (
-          <label className="block">
-            <span className="pay-label">
-              {exact
-                ? "Receive " + outputUnit
-                : partial
-                  ? "Maximum offered"
-                  : buy
-                    ? "Pay " + currency
-                    : "Sell " + p.symbol}{" "}
-              {!parent && buy && wallet.address && wallet.balance && (
+          <div>
+            <div className="pay-label">
+              <label htmlFor={amountId}>
+                {exact
+                  ? "Receive " + outputUnit
+                  : partial
+                    ? "Maximum offered"
+                    : buy
+                      ? "Pay " + currency
+                      : "Sell " + p.symbol}
+              </label>
+              {held === undefined ? (
+                wallet.balance === "Balance unavailable" &&
+                !parent &&
+                buy && <span>{wallet.balance}</span>
+              ) : exact || !spendable ? (
                 <span>
-                  {wallet.balance === "Balance unavailable"
-                    ? wallet.balance
-                    : "Balance " + wallet.balance}
+                  Balance {grouped(tokens(held, inputDecimals))} {unit}
                 </span>
+              ) : (
+                <button
+                  type="button"
+                  className="use-max"
+                  title={
+                    paysSol ? "Use max, keeping 0.01 SOL for fees" : "Use max"
+                  }
+                  onClick={() => {
+                    reset()
+                    setAmount(tokens(spendable, inputDecimals))
+                  }}
+                >
+                  Balance{" "}
+                  <b>
+                    {grouped(tokens(held, inputDecimals))} {unit}
+                  </b>
+                </button>
               )}
-              {funds?.mint === payMint && (
-                <span>
-                  Balance {funds.value} {unit}
-                </span>
-              )}
-            </span>
+            </div>
             <span className="amount-entry">
               <input
+                id={amountId}
                 className="field"
                 inputMode="decimal"
                 placeholder="0.00"
@@ -634,7 +663,7 @@ function Panel({
               />
               <strong>{exact ? outputUnit : unit}</strong>
             </span>
-          </label>
+          </div>
         )}
         {!claim && needsBudget && (
           <label className="block">
@@ -770,28 +799,6 @@ function Panel({
               </Button>
             ))}
           </div>
-        )}
-        {!buy && !exact && !claim && wallet.address && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full"
-            disabled={!funds || funds.mint !== payMint || funds.raw === "0"}
-            title={
-              !funds || funds.mint !== payMint
-                ? "Balance unavailable"
-                : funds.raw === "0"
-                  ? "No " + p.symbol + " to sell"
-                  : "Sell all " + funds.value + " " + p.symbol
-            }
-            onClick={() => {
-              if (!funds || funds.mint !== payMint || funds.raw === "0") return
-              reset()
-              setAmount(funds.value)
-            }}
-          >
-            Max
-          </Button>
         )}
         {parent && p.listed !== false && buy && !q && (
           <Link

@@ -578,9 +578,25 @@ textarea:focus-visible {
 .amount-entry .field:focus {
   outline: 0;
 }
-.pay-label span {
+.pay-label span,
+.pay-label .use-max {
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+.pay-label .use-max {
+  margin-block: -12px;
+  color: var(--muted-foreground);
+  text-align: right;
+}
+.pay-label .use-max b {
+  color: var(--foreground);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+.pay-label .use-max:hover b {
+  text-decoration-color: currentColor;
 }
 .wide-wallet button {
   width: 100%;
