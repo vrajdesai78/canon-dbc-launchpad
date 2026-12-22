@@ -1,0 +1,177 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/vrajdesai78/canon/api/internal/launch"
+)
+
+func TestCatalogConcurrency(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rows, err := launch.Catalog()
+		require(t, err)
+		count := 0
+		h := catalog(func() ([]launch.Market, error) { return rows[:2], nil }, func(ctx context.Context, m launch.Market) (any, error) {
+			if m == rows[0] {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
+			count++
+			return "ready", nil
+		})
+		for range 2 {
+			w := httptest.NewRecorder()
+			h(w, httptest.NewRequest("GET", "/", nil))
+			if !strings.Contains(w.Body.String(), "ready") {
+				t.Fatal(w.Body.String())
+			}
+		}
+		if count != 1 {
+			t.Fatal(count)
+		}
+	})
+}
+
+func TestLimits(t *testing.T) {
+	a := admission{limit: 1}
+	now := time.Unix(0, 0)
+	if !a.allow("a", now) || a.allow("a", now) || !a.allow("b", now) || !a.allow("a", now.Add(time.Minute)) || len(a.counts) != 1 {
+		t.Fatal("window")
+	}
+	t.Setenv("CANON_MAX_IN_FLIGHT_POSTS", "1")
+	t.Setenv("CANON_POST_RATE_LIMIT", "3")
+	mux := http.NewServeMux()
+	started := make(chan struct{}, 2)
+	release := make(chan struct{})
+	mux.HandleFunc("POST /v1/launch/{step}", func(w http.ResponseWriter, r *http.Request) { started <- struct{}{}; <-release })
+	h := withAdmission(mux)
+	var logs bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	defer slog.SetDefault(old)
+	call := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/v1/launch/SECRET?token=SECRET", strings.NewReader("SECRET"))
+		r.Header.Set("X-Forwarded-For", time.Now().String())
+		h.ServeHTTP(w, r)
+		return w
+	}
+	done := make(chan int)
+	go func() { done <- call().Code }()
+	<-started
+	w := call()
+	close(release)
+	if <-done != 200 || w.Code != 429 || w.Header().Get("Retry-After") != "1" || call().Code != 200 || call().Code != 429 {
+		t.Fatal("admission")
+	}
+	if strings.Contains(logs.String(), "SECRET") || !strings.Contains(logs.String(), "{step}") {
+		t.Fatal("unsafe log")
+	}
+}
+
+func TestCapacity(t *testing.T) {
+	var c quoteCache
+	for i := range 1024 {
+		if !c.reserve(fmt.Sprint(i)) {
+			t.Fatal(i)
+		}
+	}
+	if c.reserve("extra") {
+		t.Fatal("overbooked")
+	}
+	if _, ok := c.get("0"); ok {
+		t.Fatal("pending")
+	}
+	c.release("0")
+	if !c.reserve("extra") {
+		t.Fatal("leaked")
+	}
+	c.complete("extra", launch.Prepared{}, time.Now().Add(-time.Second))
+	if _, ok := c.get("extra"); ok || !c.reserve("0") {
+		t.Fatal("expired")
+	}
+	mux := http.NewServeMux()
+	metadataWithLimit(mux, t.TempDir(), "", 0)
+	exercise(t, mux, "/v1/metadata", "invalid", 503, nil)
+}
+
+func TestDrain(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		l, e := net.Listen("tcp", "127.0.0.1:0")
+		require(t, e)
+		ctx, cancel := context.WithCancel(t.Context())
+		started := make(chan struct{})
+		release := make(chan struct{})
+		finished := make(chan struct{})
+		s := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer close(finished)
+			close(started)
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			}
+		})}
+		done := make(chan error, 1)
+		timeout := 2 * time.Second
+		if force {
+			timeout = 40 * time.Millisecond
+		}
+		go func() { done <- serve(ctx, s, l, timeout) }()
+		result := make(chan error, 1)
+		go func() {
+			res, err := http.Get("http://" + l.Addr().String())
+			if res != nil {
+				res.Body.Close()
+			}
+			result <- err
+		}()
+		<-started
+		cancel()
+		if !force {
+			close(release)
+		}
+		err := <-done
+		clientErr := <-result
+		<-finished
+		if force {
+			if !errors.Is(err, context.DeadlineExceeded) || clientErr == nil {
+				t.Fatal(err, clientErr)
+			}
+		} else if err != nil || clientErr != nil {
+			t.Fatal(err, clientErr)
+		}
+	}
+}
+
+func TestQuoteAdmissionBeforePrepare(t *testing.T) {
+	var cache quoteCache
+	calls := 0
+	prepare := func(context.Context, launch.Order) (launch.Prepared, error) {
+		calls++
+		return launch.Prepared{}, launch.Invalid("failed")
+	}
+	h := quoteHandler(&cache, prepare, bytes.NewReader(make([]byte, 32)))
+	exercise(t, h, "/v1/quote", map[string]string{}, 422, nil)
+	if len(cache.entries) != 0 || calls != 1 {
+		t.Fatal("leaked reservation")
+	}
+	for i := range 1024 {
+		cache.reserve(fmt.Sprint(i))
+	}
+	exercise(t, h, "/v1/quote", map[string]string{}, 429, nil)
+	exercise(t, h, "/v1/quote", map[string]string{}, 503, nil)
+	if calls != 1 {
+		t.Fatal("unexpected preparation")
+	}
+}

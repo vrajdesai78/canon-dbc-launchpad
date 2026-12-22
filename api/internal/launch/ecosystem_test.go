@@ -12,7 +12,7 @@ func TestParentPreset(t *testing.T) {
 	check(t, e)
 	m := rows[3]
 	check(t, m.validate())
-	c, e := m.curve()
+	c, e := m.curve(1000000000)
 	check(t, e)
 	if c.MigrationQuoteThreshold != 1000000000 || c.CreatorTradingFeePercentage != 80 || c.CollectFeeMode != 0 || c.PartnerPermanentLockedLiquidityPercentage != 20 {
 		t.Fatal("wrong parent economics")
@@ -58,7 +58,7 @@ func TestExistingParentMarkets(t *testing.T) {
 			t.Fatal("unexpected or duplicate seed pair", name)
 		}
 		seen[name] = true
-		c, e := m.curve()
+		c, e := m.curve(1000000000)
 		check(t, e)
 		if c.MigrationQuoteThreshold != 1_000_000_000 || c.CreatorTradingFeePercentage != 80 || c.PartnerPermanentLockedLiquidityPercentage != 20 {
 			t.Fatal("wrong child preset", name)

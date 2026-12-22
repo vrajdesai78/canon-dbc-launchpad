@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-
 	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -141,7 +141,7 @@ func TestDevnetHTTP(t *testing.T) {
 		post("quote", o, 200, &response)
 		var built launch.Prepared
 		post("buy", map[string]any{"wallet": o.Wallet, "quoteId": response.QuoteID}, 200, &built)
-		if built.Quote != response.Quote || built.Quote.Venue != "dbc" || built.Quote.In == 0 || built.Quote.In >= 110000000 || built.Quote.Out == 0 {
+		if !reflect.DeepEqual(built.Quote, response.Quote) || built.Quote.Venue != "dbc" || built.Quote.In == 0 || built.Quote.In >= 110000000 || built.Quote.Out == 0 {
 			t.Fatal("expected partial fill")
 		}
 		t.Logf("simulated partial fill %+v", built.Quote)
@@ -271,7 +271,7 @@ func TestDevnetHTTP(t *testing.T) {
 			return
 		}
 		post(o.Side, build, 200, &result)
-		if result.Quote != response.Quote || result.Quote.Side != o.Side {
+		if !reflect.DeepEqual(result.Quote, response.Quote) || result.Quote.Side != o.Side {
 			t.Fatal("quote changed")
 		}
 	default:

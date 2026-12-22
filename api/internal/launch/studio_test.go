@@ -3,10 +3,11 @@ package launch
 import (
 	"context"
 	"encoding/json"
-	"github.com/gagliardetto/solana-go"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/gagliardetto/solana-go"
 )
 
 // TestStudioSignatures exercises the public journal without publishing or paying.
@@ -43,7 +44,22 @@ func TestStudioSignatures(t *testing.T) {
 	if s.Publish(t.Context(), sign(changed, a)) == nil {
 		t.Fatal("substituted mint")
 	}
-	check(t, s.Publish(t.Context(), sign(p, a)))
+	decision := sign(p, a)
+	decline := p
+	decline.Action = "decline"
+	competing := sign(decline, a)
+	// A separate journal lets either decision win without changing the bind fixture.
+	race, err := OpenStudio(path)
+	check(t, err)
+	race.file = filepath.Join(t.TempDir(), "conflict.json")
+	results := make(chan error, 2)
+	for _, entry := range []StudioEntry{decision, competing} {
+		go func() { results <- race.add(t.Context(), s, entry) }()
+	}
+	if (<-results == nil) == (<-results == nil) {
+		t.Fatal("conflicting decisions")
+	}
+	check(t, s.Publish(t.Context(), decision))
 	approved := p
 	p.Action = "decline"
 	if s.Publish(t.Context(), sign(p, a)) == nil {
@@ -63,7 +79,30 @@ func TestStudioSignatures(t *testing.T) {
 		t.Fatal("accepted changed metadata")
 	}
 	fixture.URI = approved.URL
-	check(t, reopened.add(t.Context(), fixture, bind))
+	cancelGate := blockedInspector{fixture, make(chan struct{}, 1), make(chan struct{})}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancelled := make(chan error, 1)
+	go func() { cancelled <- reopened.add(ctx, cancelGate, bind) }()
+	<-cancelGate.started
+	cancel()
+	close(cancelGate.release)
+	if <-cancelled != context.Canceled || len(reopened.Entries()) != 3 {
+		t.Fatal("cancelled bind")
+	}
+	gate := blockedInspector{fixture, make(chan struct{}, 2), make(chan struct{})}
+	done := make(chan error, 2)
+	for range 2 {
+		go func() { done <- reopened.add(t.Context(), gate, bind) }()
+	}
+	<-gate.started
+	<-gate.started
+	if len(reopened.Entries()) != 3 {
+		t.Fatal("premature bind")
+	}
+	close(gate.release)
+	if (<-done == nil) == (<-done == nil) {
+		t.Fatal("expected one bind")
+	}
 	if reopened.add(t.Context(), fixture, bind) == nil {
 		t.Fatal("duplicate bind")
 	}
@@ -84,3 +123,14 @@ func TestStudioSignatures(t *testing.T) {
 type observedMarket struct{ Snapshot }
 
 func (f observedMarket) Inspect(context.Context, Market) (Snapshot, error) { return f.Snapshot, nil }
+
+type blockedInspector struct {
+	observedMarket
+	started, release chan struct{}
+}
+
+func (b blockedInspector) Inspect(ctx context.Context, m Market) (Snapshot, error) {
+	b.started <- struct{}{}
+	<-b.release
+	return b.Snapshot, nil
+}

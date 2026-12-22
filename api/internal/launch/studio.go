@@ -57,7 +57,7 @@ type inspector interface {
 	Inspect(context.Context, Market) (Snapshot, error)
 }
 
-func (s *Studio) validate(ctx context.Context, svc inspector, e StudioEntry) (note, *Market, error) {
+func (s *Studio) validate(live bool, e StudioEntry) (note, *Market, error) {
 	bad := Invalid("invalid or outdated Studio record")
 	var n note
 	body, ok := strings.CutPrefix(e.Message, prefix)
@@ -89,7 +89,7 @@ func (s *Studio) validate(ctx context.Context, svc inspector, e StudioEntry) (no
 	if n.Action == "proposal" && parent.Action == "original" && validText && (validURL || localMetadata.MatchString(n.URL)) && len(n.Title) <= 32 && ticker.MatchString(n.Symbol) && n.Wallet != parent.Wallet {
 		m, err := deployment(n, parent)
 		until, dErr := time.Parse(time.RFC3339, n.Deadline)
-		if err != nil || dErr != nil || (svc != nil && (until.Before(time.Now()) || until.After(time.Now().Add(8*24*time.Hour)))) {
+		if err != nil || dErr != nil || (live && (until.Before(time.Now()) || until.After(time.Now().Add(8*24*time.Hour)))) {
 			return n, nil, bad
 		}
 		for _, other := range s.notes {
@@ -113,7 +113,7 @@ func (s *Studio) validate(ctx context.Context, svc inspector, e StudioEntry) (no
 	}
 	original := s.notes[proposal.Parent]
 	until, _ := time.Parse(time.RFC3339, proposal.Deadline)
-	if n.Wallet != original.Wallet || n.Config != proposal.Config || n.Mint != proposal.Mint || n.Title != proposal.Title || n.Deadline != proposal.Deadline || n.URL != proposal.URL || n.Symbol != proposal.Symbol || n.Details != proposal.Details || (svc != nil && time.Now().After(until)) {
+	if n.Wallet != original.Wallet || n.Config != proposal.Config || n.Mint != proposal.Mint || n.Title != proposal.Title || n.Deadline != proposal.Deadline || n.URL != proposal.URL || n.Symbol != proposal.Symbol || n.Details != proposal.Details || (live && time.Now().After(until)) {
 		return n, nil, bad
 	}
 	if n.Action != "bind" {
@@ -122,12 +122,6 @@ func (s *Studio) validate(ctx context.Context, svc inspector, e StudioEntry) (no
 	m, err := deployment(proposal, original)
 	if err != nil {
 		return n, nil, bad
-	}
-	if svc != nil {
-		v, err := svc.Inspect(ctx, m)
-		if err != nil || v.Name != n.Title || v.Symbol != n.Symbol || v.URI != n.URL {
-			return n, nil, Invalid("deployment does not match the signed proposal or is still confirming")
-		}
 	}
 	return n, &m, nil
 }
@@ -171,14 +165,29 @@ func OpenStudio(path string) (*Studio, error) {
 // Publish verifies the signer, preceding records and final chain identity.
 func (svc *Service) Publish(ctx context.Context, e StudioEntry) error {
 	s := svc.Studio
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	return s.add(ctx, svc, e)
 }
 func (s *Studio) add(ctx context.Context, svc inspector, e StudioEntry) error {
 	hash := sha256.Sum256([]byte(e.Message))
 	e.ID = hex.EncodeToString(hash[:])
-	n, m, err := s.validate(ctx, svc, e)
+	s.mu.Lock()
+	n, m, err := s.validate(svc != nil, e)
+	if err == nil && m != nil && svc != nil {
+		s.mu.Unlock()
+		v, inspectErr := svc.Inspect(ctx, *m)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if inspectErr != nil || v.Name != n.Title || v.Symbol != n.Symbol || v.URI != n.URL {
+			return Invalid("deployment does not match the signed proposal or is still confirming")
+		}
+		s.mu.Lock()
+		n, m, err = s.validate(svc != nil, e)
+	}
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	if err != nil {
 		return err
 	}
@@ -190,6 +199,10 @@ func (s *Studio) add(ctx context.Context, svc inspector, e StudioEntry) error {
 		}
 		if err = os.WriteFile(s.file+".tmp", data, 0600); err != nil {
 			return err
+		}
+		if ctx.Err() != nil {
+			os.Remove(s.file + ".tmp")
+			return ctx.Err()
 		}
 		if err = os.Rename(s.file+".tmp", s.file); err != nil {
 			return err

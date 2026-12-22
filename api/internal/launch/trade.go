@@ -40,6 +40,8 @@ type Claim struct {
 
 // Preview reports amounts in raw mint units. Network costs are lamports. LP and protocol fees use quote units.
 type Preview struct {
+	Requested uint64           `json:"requestedAmount,string,omitempty"`
+	Impact    *uint64          `json:"priceImpactBps,omitempty"`
 	QuoteMint solana.PublicKey `json:"quoteMint"`
 	Burn      uint64           `json:"burnUnits,string,omitempty"`
 	Network   string           `json:"network"`
@@ -80,6 +82,9 @@ func (s *Service) market(ctx context.Context, mint, wallet solana.PublicKey) (Ma
 	if wallet.IsZero() || !wallet.IsOnCurve() {
 		return Market{}, Snapshot{}, Invalid("invalid wallet")
 	}
+	return s.lookupMarket(ctx, mint)
+}
+func (s *Service) lookupMarket(ctx context.Context, mint solana.PublicKey) (Market, Snapshot, error) {
 	rows, err := s.Markets()
 	if err != nil {
 		return Market{}, Snapshot{}, err
@@ -119,6 +124,60 @@ func (s *Service) positions(ctx context.Context, m Market, signature string) (Lo
 
 // Prepare validates an order against live pool state and simulates the protected swap.
 func (s *Service) Prepare(ctx context.Context, o Order) (Prepared, error) {
+	if o.Wallet.IsZero() || !o.Wallet.IsOnCurve() {
+		return Prepared{}, Invalid("invalid wallet")
+	}
+	return s.prepare(ctx, o, false)
+}
+
+// Estimate returns a wallet-independent curve quote without any transaction fields.
+func (s *Service) Estimate(ctx context.Context, o Order) (map[string]any, error) {
+	if !o.Wallet.IsZero() {
+		return nil, Invalid("public estimates do not accept wallets")
+	}
+	p, err := s.prepare(ctx, o, true)
+	if err != nil {
+		return nil, err
+	}
+	q := p.Quote
+	raw := func(n uint64) string { return strconv.FormatUint(n, 10) }
+	fields := map[string]any{"network": q.Network, "venue": q.Venue, "mint": q.Mint, "quoteMint": q.QuoteMint, "pool": q.Pool, "slot": raw(q.Slot), "requestedAmount": raw(q.Requested), "side": q.Side, "mode": q.Mode, "amountIn": raw(q.In), "amountOut": raw(q.Out), "priceImpactBps": q.Impact}
+	if q.Mode == "exactOut" {
+		fields["maximumAmountIn"] = raw(q.Max)
+	} else {
+		fields["minimumAmountOut"] = raw(q.Min)
+	}
+	suffix := "Units"
+	if q.QuoteMint == solana.WrappedSol {
+		suffix = "Lamports"
+	}
+	fields["distributableFee"+suffix] = raw(q.LP)
+	fields["protocolFee"+suffix] = raw(q.Protocol)
+	return fields, nil
+}
+
+// Absolute deviation of quote per base from pre-trade Q64.64 spot, including fees.
+func priceImpact(q Preview, sqrt *big.Int) *uint64 {
+	if q.In == 0 || q.Out == 0 || sqrt.Sign() <= 0 {
+		return nil
+	}
+	base, quote := q.In, q.Out
+	if q.Side == "buy" {
+		base, quote = quote, base
+	}
+	observed := new(big.Int).Lsh(new(big.Int).SetUint64(quote), 128)
+	spot := new(big.Int).Mul(sqrt, sqrt)
+	spot.Mul(spot, new(big.Int).SetUint64(base))
+	diff := new(big.Int).Sub(observed, spot)
+	diff.Abs(diff).Mul(diff, big.NewInt(10000)).Quo(diff, spot)
+	if !diff.IsUint64() {
+		return nil
+	}
+	n := diff.Uint64()
+	return &n
+}
+
+func (s *Service) prepare(ctx context.Context, o Order, public bool) (Prepared, error) {
 	var empty Prepared
 	n, err := amount(o.Amount)
 	if err != nil {
@@ -144,7 +203,7 @@ func (s *Service) Prepare(ctx context.Context, o Order) (Prepared, error) {
 	if !ok {
 		return empty, Invalid("unsupported swap mode")
 	}
-	m, v, err := s.market(ctx, o.Mint, o.Wallet)
+	m, v, err := s.lookupMarket(ctx, o.Mint)
 	if err != nil {
 		return empty, err
 	}
@@ -152,8 +211,11 @@ func (s *Service) Prepare(ctx context.Context, o Order) (Prepared, error) {
 	if err != nil {
 		return empty, err
 	}
-	q := Preview{QuoteMint: m.quote(), Network: "devnet", Venue: "dbc", Pool: pool, Wallet: o.Wallet, Mint: o.Mint, Side: o.Side, Mode: o.Mode}
+	q := Preview{Requested: n, QuoteMint: m.quote(), Network: "devnet", Venue: "dbc", Pool: pool, Wallet: o.Wallet, Mint: o.Mint, Side: o.Side, Mode: o.Mode}
 	if v.Pool.IsMigrated != 0 {
+		if public {
+			return empty, Invalid("Connect for an exact DAMM quote")
+		}
 		proof, err := s.positions(ctx, m, o.Migration)
 		if err != nil {
 			return empty, err
@@ -181,6 +243,13 @@ func (s *Service) Prepare(ctx context.Context, o Order) (Prepared, error) {
 	}
 	q.In, q.Out, q.Min, q.Max = quote.AmountIn, quote.AmountOut, quote.MinimumAmountOut, quote.MaximumAmountIn
 	q.LP, q.Protocol = quote.TradingFee, quote.ProtocolFee
+	sqrt := new(big.Int).Lsh(new(big.Int).SetUint64(v.Pool.SqrtPrice.Hi), 64)
+	sqrt.Add(sqrt, new(big.Int).SetUint64(v.Pool.SqrtPrice.Lo))
+	q.Impact = priceImpact(q, sqrt)
+	if public {
+		q.Slot = v.Slot
+		return Prepared{Quote: q}, nil
+	}
 	p := sdk.SwapParams{Payer: o.Wallet, Pool: pool, Direction: dir, Mode: mode, AmountIn: n, MinOut: q.Min}
 	if mode == sdk.ExactOut {
 		p.AmountIn = 0
@@ -405,6 +474,9 @@ func (s *Service) simulate(ctx context.Context, tx *solana.Transaction, q Previe
 		next := sim.Accounts[0].Data.GetBinary()
 		if len(prior) != 1112 || len(next) != 1112 {
 			return q, errors.New("unexpected DAMM layout")
+		}
+		if q.Impact == nil && q.Side != "claim" {
+			q.Impact = priceImpact(q, liquidity(prior[456:472]))
 		}
 		lp := new(big.Int).Sub(liquidity(next[584:600]), liquidity(prior[584:600]))
 		prev, now := binary.LittleEndian.Uint64(prior[608:616]), binary.LittleEndian.Uint64(next[608:616])

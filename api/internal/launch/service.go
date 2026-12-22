@@ -77,12 +77,6 @@ func (m Market) quote() solana.PublicKey {
 	}
 	return m.QuoteMint
 }
-func (m Market) target() uint64 {
-	if m.ParentSymbol() != "" {
-		return 1_000_000_000
-	}
-	return threshold
-}
 
 // Pool derives the canonical DBC market address.
 func (m Market) Pool() (solana.PublicKey, error) {
@@ -104,14 +98,14 @@ func (m Market) validate() error {
 }
 
 func preset() (dbc.ConfigParameters, error) {
-	return Market{}.curve()
+	return Market{}.curve(threshold)
 }
-func (m Market) curve() (dbc.ConfigParameters, error) {
+func (m Market) curve(target uint64) (dbc.ConfigParameters, error) {
 	return sdk.BuildCurve(dbc.ConfigParameters{
 		PoolFees:     dbc.PoolFeeParameters{BaseFee: dbc.BaseFeeParameters{CliffFeeNumerator: feeNumerator}},
 		TokenDecimal: 6, TokenUpdateAuthority: 1, // Immutable metadata.
 		MigrationOption:                           1, // DAMM v2, fixed 25 bps option zero.
-		MigrationQuoteThreshold:                   m.target(),
+		MigrationQuoteThreshold:                   target,
 		CreatorTradingFeePercentage:               builderPercent,
 		CreatorPermanentLockedLiquidityPercentage: builderPercent,
 		PartnerPermanentLockedLiquidityPercentage: artistPercent,
@@ -123,7 +117,11 @@ func (s *Service) ConfigInstructions(ctx context.Context, m Market) ([]solana.In
 	if err := m.validate(); err != nil {
 		return nil, err
 	}
-	p, err := m.curve()
+	target, err := s.graduationTarget(ctx, m)
+	if err != nil {
+		return nil, err
+	}
+	p, err := m.curve(target)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +160,14 @@ func checkConfig(c *common.PoolConfig, artist solana.PublicKey) error {
 }
 func (m Market) check(c *common.PoolConfig) error {
 	artist := m.Artist
-	p, err := m.curve()
+	target := uint64(threshold)
+	if m.ParentSymbol() != "" {
+		target = c.MigrationQuoteThreshold
+		if target == 0 || target > supply {
+			return errors.New("invalid parent threshold")
+		}
+	}
+	p, err := m.curve(target)
 	if err != nil {
 		return err
 	}
@@ -201,7 +206,7 @@ func (m Market) check(c *common.PoolConfig) error {
 		c.MigrationFeeOption != 0 ||
 		c.MigrationFeePercentage != 0 ||
 		c.CreatorMigrationFeePercentage != 0 ||
-		c.MigrationQuoteThreshold != m.target() ||
+		c.MigrationQuoteThreshold != target ||
 		c.MigratedCompoundingFeeBps != 0 ||
 		c.MigratedPoolFeeBps != 0 || c.MigratedDynamicFee != 0 || c.MigratedCollectFeeMode != 0 ||
 		c.MigratedPoolBaseFeeMode != 0 || c.MigratedPoolBaseFeeBytes != [16]byte{} {

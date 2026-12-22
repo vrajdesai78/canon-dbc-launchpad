@@ -6,11 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/gagliardetto/solana-go"
@@ -31,7 +29,12 @@ func reply(w http.ResponseWriter, status int, body any) {
 }
 
 func handler(s *launch.Service) http.Handler {
+	return withAdmission(routes(s))
+}
+
+func routes(s *launch.Service) *http.ServeMux {
 	mux := http.NewServeMux()
+	documentation(mux)
 	trading(mux, s)
 	history(mux, s)
 	studio(mux, s)
@@ -39,50 +42,9 @@ func handler(s *launch.Service) http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]string{"network": "devnet", "preset": "canon-v1"})
 	})
-	// Coalesce simultaneous catalog reads without caching trading or signing requests.
-	var catalogMu sync.Mutex
-	type marketRead struct {
-		result any
-		until  time.Time
-	}
-	reads := make(map[launch.Market]marketRead)
-	mux.HandleFunc("GET /v1/projects", func(w http.ResponseWriter, r *http.Request) {
-		catalogMu.Lock()
-		defer catalogMu.Unlock()
-		markets, err := s.Markets()
-		if err != nil {
-			reply(w, 500, map[string]string{"error": "catalog is unreadable"})
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
-		defer cancel()
-		projects := make([]any, 0, len(markets))
-		unread := make([]map[string]string, 0)
-		for _, m := range markets {
-			if cached, ok := reads[m]; ok && time.Now().Before(cached.until) {
-				projects = append(projects, cached.result)
-				continue
-			}
-			if ctx.Err() != nil {
-				unread = append(unread, map[string]string{"mint": m.Mint.String(), "error": "market unavailable"})
-				continue
-			}
-			result, err := execute(ctx, s, "inspect", request{Market: m})
-			if err != nil && ctx.Err() == nil {
-				time.Sleep(250 * time.Millisecond)
-				result, err = execute(ctx, s, "inspect", request{Market: m})
-			}
-			if err != nil {
-				unread = append(unread, map[string]string{"mint": m.Mint.String(), "error": "cannot verify this Devnet project"})
-				continue
-			}
-			if fields, ok := result.(map[string]any); ok && fields["stats"] != nil {
-				reads[m] = marketRead{result, time.Now().Add(25 * time.Second)}
-			}
-			projects = append(projects, result)
-		}
-		reply(w, 200, map[string]any{"network": "devnet", "projects": projects, "unread": unread})
-	})
+	mux.HandleFunc("GET /v1/projects", catalog(s.Markets, func(ctx context.Context, m launch.Market) (any, error) {
+		return execute(ctx, s, "inspect", request{Market: m})
+	}))
 	mux.HandleFunc("POST /v1/launch/{step}", func(w http.ResponseWriter, r *http.Request) {
 		var req request
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -95,6 +57,10 @@ func handler(s *launch.Service) http.Handler {
 		defer cancel()
 		result, err := execute(ctx, s, r.PathValue("step"), req)
 		if err != nil {
+			if errors.Is(err, launch.ErrTargetUnavailable) {
+				reply(w, 422, map[string]string{"error": launch.ErrTargetUnavailable.Error(), "status": "unverified"})
+				return
+			}
 			// Never echo RPC URLs or raw network errors to the client.
 			reply(w, 422, map[string]string{"error": "cannot verify or build this Devnet launch", "status": "unverified"})
 			return
@@ -195,23 +161,4 @@ func execute(ctx context.Context, s *launch.Service, step string, q request) (an
 		return nil, err
 	}
 	return map[string]any{"network": "devnet", "unsignedTransaction": encoded, "signers": tx.Message.AccountKeys[:tx.Message.Header.NumRequiredSignatures], "lastValidBlockHeight": raw(h.Value.LastValidBlockHeight)}, nil
-}
-
-func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	s, err := launch.Open(ctx, os.Getenv("SOLANA_RPC_URL"))
-	cancel()
-	if err != nil {
-		log.Fatal("set SOLANA_RPC_URL to a reachable Devnet RPC")
-	}
-	defer s.Close()
-	s.Studio, err = launch.OpenStudio("studio.local.json")
-	if err != nil {
-		log.Fatal("cannot load signed Studio records")
-	}
-	server := &http.Server{Addr: "127.0.0.1:8080", Handler: handler(s), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second}
-	log.Print("Canon Devnet API on ", server.Addr)
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Print(err)
-	}
 }

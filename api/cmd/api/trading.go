@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/gagliardetto/solana-go"
@@ -41,39 +40,27 @@ func tradeError(w http.ResponseWriter, err error) {
 
 // Keep only short-lived unsigned messages. Clients cannot override limits or accounts.
 func trading(mux *http.ServeMux, s *launch.Service) {
-	var mu sync.Mutex
-	quotes := map[string]cachedTrade{}
-	mux.HandleFunc("POST /v1/quote", func(w http.ResponseWriter, r *http.Request) {
-		var q launch.Order
-		if !decode(w, r, &q) {
+	var quotes quoteCache
+	mux.HandleFunc("POST /v1/quote/preview", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Mint                                  solana.PublicKey
+			Side, Mode, Amount, Migration, Budget string
+			SlippageBps                           *uint16
+		}
+		if !decode(w, r, &req) {
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
 		defer cancel()
-		trade, err := s.Prepare(ctx, q)
+		q, err := s.Estimate(ctx, launch.Order{Mint: req.Mint, Side: req.Side, Mode: req.Mode, Amount: req.Amount, Migration: req.Migration, Budget: req.Budget, SlippageBps: req.SlippageBps})
 		if err != nil {
 			tradeError(w, err)
 			return
 		}
-		var nonce [16]byte
-		rand.Read(nonce[:])
-		id := hex.EncodeToString(nonce[:])
-		expires := time.Now().Add(10 * time.Second)
-		mu.Lock()
-		for k, v := range quotes {
-			if time.Now().After(v.expires) {
-				delete(quotes, k)
-			}
-		}
-		if len(quotes) >= 1024 {
-			mu.Unlock()
-			reply(w, 429, map[string]string{"error": "too many open quotes"})
-			return
-		}
-		quotes[id] = cachedTrade{trade, expires}
-		mu.Unlock()
-		reply(w, 200, map[string]any{"quoteId": id, "expiresAt": expires.UTC(), "quote": trade.Quote})
+		now := time.Now().UTC()
+		reply(w, 200, map[string]any{"quote": q, "quotedAt": now, "expiresAt": now.Add(10 * time.Second)})
 	})
+	mux.HandleFunc("POST /v1/quote", quoteHandler(&quotes, s.Prepare, rand.Reader))
 	for _, side := range []string{"buy", "sell"} {
 		mux.HandleFunc("POST /v1/"+side, func(w http.ResponseWriter, r *http.Request) {
 			var q struct {
@@ -83,9 +70,7 @@ func trading(mux *http.ServeMux, s *launch.Service) {
 			if !decode(w, r, &q) {
 				return
 			}
-			mu.Lock()
-			v, ok := quotes[q.QuoteID]
-			mu.Unlock()
+			v, ok := quotes.get(q.QuoteID)
 			if !ok || v.trade.Quote.Side != side || v.trade.Quote.Wallet != q.Wallet || time.Now().After(v.expires) {
 				reply(w, 409, map[string]string{"error": "missing, expired or mismatched quote"})
 				return
@@ -113,4 +98,38 @@ func trading(mux *http.ServeMux, s *launch.Service) {
 		}
 		reply(w, 200, result)
 	})
+}
+
+func quoteHandler(quotes *quoteCache, prepare func(context.Context, launch.Order) (launch.Prepared, error), random io.Reader) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var q launch.Order
+		if !decode(w, r, &q) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
+		defer cancel()
+		var nonce [16]byte
+		if _, err := io.ReadFull(random, nonce[:]); err != nil {
+			tradeError(w, err)
+			return
+		}
+		id := hex.EncodeToString(nonce[:])
+		if !quotes.reserve(id) {
+			limited(w, 1)
+			return
+		}
+		defer quotes.release(id)
+		trade, err := prepare(ctx, q)
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
+			tradeError(w, err)
+			return
+		}
+		now := time.Now().UTC()
+		expires := now.Add(10 * time.Second)
+		quotes.complete(id, trade, expires)
+		reply(w, 200, map[string]any{"quoteId": id, "quotedAt": now, "expiresAt": expires, "quote": trade.Quote})
+	}
 }

@@ -2,19 +2,19 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Canon Devnet HTTP API",
-    "version": "1.2.0",
-    "description": "Loopback Go API. Amounts, slots and heights use decimal strings. Request bodies are limited to 4096 bytes except for the 2 MiB metadata upload. Send public keys only. The API never signs or broadcasts transactions. See docs/api.md for the Studio signing format."
+    "version": "1.3.0",
+    "description": "Solana Devnet. Use public wallet addresses only. Canon returns unsigned transactions. Example quotes, blockhashes and signatures are historical. Request fresh values before review. POST requests share a per-IP limit and a global concurrency limit. On 429 wait the number of seconds in Retry-After."
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:8080"
+      "url": "/"
     }
   ],
   "paths": {
     "/health": {
       "get": {
         "operationId": "health",
-        "summary": "Check process liveness",
+        "summary": "Check API availability",
         "responses": {
           "200": {
             "description": "Success",
@@ -30,13 +30,17 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Service"
+        ],
+        "description": "Checks the HTTP process only."
       }
     },
     "/v1/projects": {
       "get": {
         "operationId": "listProjects",
-        "summary": "Read catalog markets and unread mints",
+        "summary": "Browse markets",
         "responses": {
           "200": {
             "description": "Success",
@@ -44,6 +48,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Catalog"
+                },
+                "example": {
+                  "network": "devnet",
+                  "projects": [
+                    {
+                      "approval": "independent",
+                      "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                      "artistLockedPercentConfigured": 20,
+                      "artistTradingSharePercent": 20,
+                      "artistUnclaimedUnits": "12998",
+                      "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                      "builderLockedPercentConfigured": 80,
+                      "builderTradingSharePercent": 80,
+                      "builderUnclaimedUnits": "51991",
+                      "burnPercentOfTreasury": 50,
+                      "config": "5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF",
+                      "decimals": 6,
+                      "leftoverReceiver": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                      "lifetimeDistributableUnits": "487345",
+                      "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                      "mintAccountsSlot": "535746088",
+                      "name": "Ink",
+                      "network": "devnet",
+                      "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                      "positionLocks": "unverified",
+                      "preset": "parent-v1",
+                      "protocolUnclaimedUnits": "121835",
+                      "quoteDecimals": 6,
+                      "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                      "quoteReserveUnits": "38582228",
+                      "quoteSymbol": "NOTES",
+                      "stats": {
+                        "price": "0.0051568144771634",
+                        "estimatedMarketCap": "41.559402298875",
+                        "fdv": "515.681447716344",
+                        "supply": "100000.000000",
+                        "estimatedFloat": "8059.123027",
+                        "baseReserve": "91940.876973",
+                        "quoteReserve": "38.582228000",
+                        "liquidity": "512.704273417469",
+                        "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                        "slot": "535746088"
+                      },
+                      "status": "active",
+                      "supplyBaseUnits": "100000000000",
+                      "symbol": "INK",
+                      "thresholdUnits": "1000000000",
+                      "treasury": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                      "uri": "http://localhost:3000/INK.json"
+                    }
+                  ],
+                  "unread": []
                 }
               }
             }
@@ -58,13 +114,17 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Markets"
+        ],
+        "description": "Successful inspections are cached for 25 seconds. Check unread for missing markets."
       }
     },
     "/v1/studio": {
       "get": {
         "operationId": "listStudio",
-        "summary": "Read the public signed journal",
+        "summary": "Read signed entries",
         "responses": {
           "200": {
             "description": "Success",
@@ -72,15 +132,20 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Journal"
-                }
+                },
+                "example": []
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Studio"
+        ],
+        "description": "Legacy journal. Sign the canonical message locally with the named wallet. Replays and altered messages are rejected."
       },
       "post": {
         "operationId": "publishStudio",
-        "summary": "Append one signed message and return the complete journal",
+        "summary": "Publish a signed entry",
         "responses": {
           "200": {
             "description": "Success",
@@ -88,7 +153,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Journal"
-                }
+                },
+                "example": [
+                  {
+                    "id": "52b5d6f6598c2f77dc173ab5f53641a73a5d650f77d3a8a2ea46903feaed90c9",
+                    "message": "Canon v1 • Solana Devnet • Public record • 80% builder / 20% artist\n{\n  \"action\": \"original\",\n  \"wallet\": \"BmaBS5mv8SM4pbfPUy4QvuWSy2onDJby45fY3n8UU7gR\",\n  \"parent\": \"\",\n  \"title\": \"Test work\",\n  \"details\": \"Credit the artist\",\n  \"url\": \"https://example.org/work\",\n  \"symbol\": \"\",\n  \"config\": \"\",\n  \"mint\": \"\",\n  \"deadline\": \"\"\n}",
+                    "signature": "2PR2X5ACjYKKLGpDmTmmZ88JqiQQHoPLPEdp1TDxV6Znyi2PHzTgkExApK2DDFdEcqG4nwEWvMXpw42Hmq39uie4"
+                  }
+                ]
               }
             }
           },
@@ -121,6 +193,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -129,16 +222,25 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Submission"
+              },
+              "example": {
+                "message": "Canon v1 • Solana Devnet • Public record • 80% builder / 20% artist\n{\n  \"action\": \"original\",\n  \"wallet\": \"BmaBS5mv8SM4pbfPUy4QvuWSy2onDJby45fY3n8UU7gR\",\n  \"parent\": \"\",\n  \"title\": \"Test work\",\n  \"details\": \"Credit the artist\",\n  \"url\": \"https://example.org/work\",\n  \"symbol\": \"\",\n  \"config\": \"\",\n  \"mint\": \"\",\n  \"deadline\": \"\"\n}",
+                "signature": "1111111111111111111111111111111111111111111111111111111111111111"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Studio"
+        ],
+        "description": "Legacy journal. Sign the canonical message locally with the named wallet. Replays and altered messages are rejected. The example signature is a placeholder. Replace it before submitting."
       }
     },
     "/v1/launch/config": {
       "post": {
         "operationId": "buildConfig",
-        "summary": "Build unsigned configuration",
+        "description": "For TIDE, NOTES, PROOF and CANON, the fixed graduation amount is the raw input of a simulated exact-output sale for 100000000 lamports at configuration time. Returns 422 if unavailable. Existing configurations retain their original threshold.",
+        "summary": "Prepare a configuration",
         "responses": {
           "200": {
             "description": "Success",
@@ -146,6 +248,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Deployment"
+                },
+                "example": {
+                  "lastValidBlockHeight": "522716900",
+                  "network": "devnet",
+                  "signers": [
+                    "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "ANFTkxkG3uugrYkmVKuyaJY3hMyCyXut7dsjcj8FnhiU"
+                  ],
+                  "unsignedTransaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAFB585u6iyWTBDAPEORbZIGeOqCjZxA7KXk68KTjDtia2fiyq7Fx5WPlddzda66oxDy4BTxDO9MDH2wLkC2w7dAk0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAABCWAMpST3sbfWzLHDlzqgMw0ZA9pgHMm13uPGYrTK0UlQP+sNqk3xVmk0BLrk+jeJBZInW6erxN4UegTstgxwdWzWzIDHsAskwhAgOEM/SKoPyo7n6BkDPA/h+6co3/UMDYscf4N6lwG6v8g0jOaUhZKlnYGt5//naPlDEzJLWsABBAgBBQUDAAIGBOQBCcoYy4/U/FGAlpgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAYAFABQAOH1BQAAAADsiYL8xJ5lBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAOh2SBcAAAAA6HZIFwAAAFABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAASHI6oE7cMBAAAAAAAAAAABXJUsdv+beUVmVdjQAAAAAA"
                 }
               }
             }
@@ -166,6 +277,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
                 }
               }
             }
@@ -177,16 +309,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Launch"
+              },
+              "example": {
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                "config": "ANFTkxkG3uugrYkmVKuyaJY3hMyCyXut7dsjcj8FnhiU",
+                "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5",
+                "name": "Smoke",
+                "symbol": "SMK",
+                "uri": "https://example.org/metadata.json"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "description": "Supply a fresh config key and mint. Sign with the builder and config key. Set quoteMint for a parent market and use the designated treasury as artist."
       }
     },
     "/v1/launch/pool": {
       "post": {
         "operationId": "buildPool",
-        "summary": "Build unsigned pool using confirmed configuration",
+        "summary": "Prepare a pool",
         "responses": {
           "200": {
             "description": "Success",
@@ -194,6 +339,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Deployment"
+                },
+                "example": {
+                  "lastValidBlockHeight": "522716922",
+                  "network": "devnet",
+                  "signers": [
+                    "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "TcTDvZZ91ofYU6Ye9B9TfydE36mGPkeVBrXN8JFaQBc"
+                  ],
+                  "unsignedTransaction": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAIDp85u6iyWTBDAPEORbZIGeOqCjZxA7KXk68KTjDtia2fBtEv1uniFgVFtMyLGHvCsOLNFxedjSoqx716jsfzrot0mz0lBG2t/wggiYx+s/8CuOTrlPPHtmMAUjNHOSwLjcaWeU7nRabtXRotMW6cc8hBQi8ESsW+EefO0y3l6UX60dVu2WKhmb2NyIg6/Td17poa9QgZQhK5/zPqn4Gjbefp0GygevEiFF91MofeCibgfzXS12J04yQID9ULedGc+wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABpuIV/6rgYT7aH9jRhjANdrEOdwa6ztVmKDwAAAAAAEG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJC3BlsePRfEU4nVJ/awTDzVi4bHMaoP21SbbRvAP4KUZs1syAx7ALJMIQIDhDP0iqD8qO5+gZAzwP4funKN/1DNgNBftB23B97Q492SvuPZiaq75mKfp3a3MOhtBIfZBN2mNoH3KGvMgGcZ4sK1CiAVckO/yWaLEVILxThD7c2wgvRHPqPys047ZdxGFFH1GPqQQSqvxTkaSQURK/IS1VQQEJEAwNAAEHBAIDBQoACAgGCwk9jFXXsGY2aE8FAAAAU21va2UDAAAAU01LIQAAAGh0dHBzOi8vZXhhbXBsZS5vcmcvbWV0YWRhdGEuanNvbg=="
                 }
               }
             }
@@ -217,6 +371,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -225,16 +400,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreatePool"
+              },
+              "example": {
+                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
+                "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
+                "mint": "TcTDvZZ91ofYU6Ye9B9TfydE36mGPkeVBrXN8JFaQBc",
+                "name": "Smoke",
+                "symbol": "SMK",
+                "uri": "https://example.org/metadata.json"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "description": "After config finality supply the same keys and metadata URI. Sign with the builder and fresh mint."
       }
     },
     "/v1/launch/inspect": {
       "post": {
         "operationId": "inspectMarket",
-        "summary": "Check preset, mint, vaults, metadata and approval",
+        "summary": "Inspect an existing pool",
         "responses": {
           "200": {
             "description": "Success",
@@ -258,14 +446,27 @@
                   "leftoverReceiver": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
                   "lifetimeDistributableLamports": "808082",
                   "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5",
-                  "mintAccountsSlot": "534685652",
+                  "mintAccountsSlot": "535746359",
                   "name": "Canon Devnet Trial",
                   "network": "devnet",
                   "pool": "GXsJeuV2xps7MBdr9ee5wGGqbiyzAaAwwDe6oAcutpjT",
                   "positionLocks": "unverified",
                   "preset": "canon-v1",
                   "protocolUnclaimedLamports": "202020",
+                  "quoteMint": "So11111111111111111111111111111111111111112",
                   "quoteReserveLamports": "100000000",
+                  "stats": {
+                    "price": "0.0000038547124291",
+                    "estimatedMarketCap": "0.385470792430",
+                    "fdv": "0.385470792430",
+                    "supply": "99999.883135",
+                    "estimatedFloat": "99999.883135",
+                    "baseReserve": "25415.845109",
+                    "quoteReserve": "0.097970773",
+                    "liquidity": "0.195941547038",
+                    "pool": "26XmjKztwkTUHeicEjSeixahjTepxbB4NsMQQ85emYyw",
+                    "slot": "535746359"
+                  },
                   "status": "graduated",
                   "supplyBaseUnits": "100000000000",
                   "symbol": "CANON",
@@ -294,6 +495,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -312,13 +534,17 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "description": "Reads the live configuration, mint and vaults. Compare the metadata with the approved draft."
       }
     },
     "/v1/launch/locks": {
       "post": {
         "operationId": "verifyLocks",
-        "summary": "Verify finalized DAMM v2 position ownership and permanent liquidity",
+        "summary": "Verify permanent liquidity",
         "responses": {
           "200": {
             "description": "Success",
@@ -330,7 +556,7 @@
                 "example": {
                   "pool": "26XmjKztwkTUHeicEjSeixahjTepxbB4NsMQQ85emYyw",
                   "migrationSlot": "534458556",
-                  "slot": "534685655",
+                  "slot": "535746361",
                   "totalLiquidity": "29108529724041892683391270390",
                   "builder": {
                     "position": "6D9HJn6Jo92RWVPzJ4z2w7iXmj1TYGNWf9cZjbBhgMgy",
@@ -373,6 +599,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -391,13 +638,17 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "description": "Provide the finalized migration signature to inspect both position owners and lock amounts."
       }
     },
     "/v1/quote": {
       "post": {
         "operationId": "quote",
-        "summary": "Simulate a wallet-specific order. DAMM requires migration and exactOut on DAMM requires budget",
+        "summary": "Simulate a wallet order",
         "responses": {
           "200": {
             "description": "Success",
@@ -407,25 +658,29 @@
                   "$ref": "#/components/schemas/Quote"
                 },
                 "example": {
-                  "expiresAt": "2026-12-19T06:06:27.586585Z",
+                  "expiresAt": "2026-12-22T04:40:03.317809Z",
                   "quote": {
+                    "requestedAmount": "1000000",
+                    "priceImpactBps": 119,
+                    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
                     "network": "devnet",
                     "venue": "dbc",
-                    "pool": "6J1gtPkcCiLa2YWPKga3aLU4oGFCSck3quJ2gEXNH7Ka",
-                    "wallet": "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq",
-                    "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                    "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
                     "side": "buy",
                     "mode": "exactIn",
                     "amountIn": "1000000",
-                    "amountOut": "1542037678",
-                    "minimumAmountOut": "1534327489",
-                    "distributableFeeLamports": "8000",
-                    "protocolFeeLamports": "2000",
+                    "amountOut": "191626742",
+                    "minimumAmountOut": "190668608",
                     "networkFeeLamports": "5000",
                     "ataRentLamports": "0",
-                    "slot": "534685669"
+                    "slot": "535746157",
+                    "distributableFeeUnits": "8000",
+                    "protocolFeeUnits": "2000"
                   },
-                  "quoteId": "8e7576a84bf0c40f41563df39f7386a1"
+                  "quoteId": "d13817f546204712636add2437178dee",
+                  "quotedAt": "2026-12-22T04:39:53.317809Z"
                 }
               }
             }
@@ -451,11 +706,22 @@
             }
           },
           "429": {
-            "description": "Quote cache full",
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
                 }
               }
             }
@@ -481,19 +747,23 @@
               "example": {
                 "amount": "1000000",
                 "migration": "",
-                "mint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
                 "side": "buy",
-                "wallet": "2KiGq47z3erbVyojKm8xFTDAtmA2EDNXFCUFbyskdSvq"
+                "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Trading"
+        ],
+        "description": "Use a funded wallet address. For DAMM provide migration and an input budget for exactOut. Use quoteId within ten seconds with the original wallet and side. Use positive decimal strings in raw units. exactIn spends the input, exactOut requests the output and partialFill caps the input. Slippage defaults to 50 bps. Compare requestedAmount with the original order."
       }
     },
     "/v1/buy": {
       "post": {
         "operationId": "buy",
-        "summary": "Recheck the cached buy and return the unsigned transaction",
+        "summary": "Build a buy",
         "responses": {
           "200": {
             "description": "Success",
@@ -501,6 +771,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Prepared"
+                },
+                "example": {
+                  "quote": {
+                    "requestedAmount": "1000000",
+                    "priceImpactBps": 119,
+                    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "network": "devnet",
+                    "venue": "dbc",
+                    "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                    "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                    "side": "buy",
+                    "mode": "exactIn",
+                    "amountIn": "1000000",
+                    "amountOut": "191626742",
+                    "minimumAmountOut": "190668608",
+                    "networkFeeLamports": "5000",
+                    "ataRentLamports": "0",
+                    "slot": "535746157",
+                    "distributableFeeUnits": "8000",
+                    "protocolFeeUnits": "2000"
+                  },
+                  "unsignedTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAkPnzm7qLJZMEMA8Q5FtkgZ46oKNnEDspeTrwpOMO2JrZ8Ugr6/spZsg1ZOSFfQ+X2IY9ueE3h9Z4dkit+GF8XDZRyFdLOyOxwoF93gYoEjHBQV4w4ZwQ/grls2WQ9vzC1KJQlPzF1XJYbOkw7hw43Tt8PFv+Vc14ADLKtggLz+HAC4j5ybnMImMxfECKtgueSUxJBn3KySshffvd86A+rSJeBHbvKKP9C2IoQXGMlWoYQjVt8/hGSHn/BZLZtU4ZP6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJMr5F6jrt0x3QIMCaDJs9VtZUhYflCepIXVcy3rBPModGSz0V4B+5rPelMF/WqIq30TRt5zLKe9tqAoWrUCZukGzWzIDHsAskwhAgOEM/SKoPyo7n6BkDPA/h+6co3/UMjJclj04kifG7PRApFI4NgwtaE5na/xCEBI572Nvp+FnaY2gfcoa8yAZxniwrUKIBVyQ7/JZosRUgvFOEPtzbCNs8tgF27m2c0uPlDv9IblBK88h1tUjux6vshLPfEpUnkrd9ck9z6uz04QH5if76ex6bVX1f2Pd+cxIWYOGswZUDDAYAAgAOBgcBAQwGAAQACQYHAQEIDw0KAQQCBQMOCQAHBwgLCBlBSz9M61tbiEBCDwAAAAAAQF9dCwAAAAAA",
+                  "lastValidBlockHeight": "522716674",
+                  "signers": [
+                    "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
+                  ]
                 }
               }
             }
@@ -524,6 +821,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -532,16 +850,24 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Build"
+              },
+              "example": {
+                "quoteId": "d13817f546204712636add2437178dee",
+                "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Trading"
+        ],
+        "description": "Replace quoteId with a fresh buy quote. Replays the simulation and returns 409 if expired, changed or mismatched."
       }
     },
     "/v1/sell": {
       "post": {
         "operationId": "sell",
-        "summary": "Recheck the cached sell and return the unsigned transaction",
+        "summary": "Build a sell",
         "responses": {
           "200": {
             "description": "Success",
@@ -549,6 +875,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Prepared"
+                },
+                "example": {
+                  "quote": {
+                    "requestedAmount": "10000000",
+                    "priceImpactBps": 101,
+                    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "network": "devnet",
+                    "venue": "dbc",
+                    "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                    "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                    "side": "sell",
+                    "mode": "exactIn",
+                    "amountIn": "10000000",
+                    "amountOut": "51047",
+                    "minimumAmountOut": "50791",
+                    "networkFeeLamports": "5000",
+                    "ataRentLamports": "0",
+                    "slot": "535746487",
+                    "distributableFeeUnits": "413",
+                    "protocolFeeUnits": "103"
+                  },
+                  "unsignedTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAkPnzm7qLJZMEMA8Q5FtkgZ46oKNnEDspeTrwpOMO2JrZ8Ugr6/spZsg1ZOSFfQ+X2IY9ueE3h9Z4dkit+GF8XDZRyFdLOyOxwoF93gYoEjHBQV4w4ZwQ/grls2WQ9vzC1KJQlPzF1XJYbOkw7hw43Tt8PFv+Vc14ADLKtggLz+HAC4j5ybnMImMxfECKtgueSUxJBn3KySshffvd86A+rSJeBHbvKKP9C2IoQXGMlWoYQjVt8/hGSHn/BZLZtU4ZP6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJMr5F6jrt0x3QIMCaDJs9VtZUhYflCepIXVcy3rBPModGSz0V4B+5rPelMF/WqIq30TRt5zLKe9tqAoWrUCZukGzWzIDHsAskwhAgOEM/SKoPyo7n6BkDPA/h+6co3/UMjJclj04kifG7PRApFI4NgwtaE5na/xCEBI572Nvp+FnaY2gfcoa8yAZxniwrUKIBVyQ7/JZosRUgvFOEPtzbCNs8tgF27m2c0uPlDv9IblBK88h1tUjux6vshLPfEpUnNu0DwFDPg0C5U8hP4GGmCJ5fgMO5bOOQPztKE/uN0xwDDAYAAgAOBgcBAQwGAAQACQYHAQEIDw0KAQIEBQMOCQAHBwgLCBlBSz9M61tbiICWmAAAAAAAZ8YAAAAAAAAA",
+                  "lastValidBlockHeight": "522717004",
+                  "signers": [
+                    "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
+                  ]
                 }
               }
             }
@@ -572,6 +925,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -580,16 +954,24 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Build"
+              },
+              "example": {
+                "quoteId": "191a38eaf24b6d2009f4282700db4f70",
+                "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Trading"
+        ],
+        "description": "Supply the wallet and fresh sell quoteId. Review amounts and block height before signing."
       }
     },
     "/v1/fees/claim": {
       "post": {
         "operationId": "claimFees",
-        "summary": "Build a claim for one role and source. DAMM requires migration",
+        "summary": "Prepare a fee claim",
         "responses": {
           "200": {
             "description": "Success",
@@ -597,6 +979,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Prepared"
+                },
+                "example": {
+                  "quote": {
+                    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "network": "devnet",
+                    "venue": "dbc",
+                    "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                    "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                    "side": "claim",
+                    "amountIn": "0",
+                    "amountOut": "51991",
+                    "networkFeeLamports": "5000",
+                    "ataRentLamports": "0",
+                    "slot": "535746323",
+                    "distributableFeeUnits": "0",
+                    "protocolFeeUnits": "0"
+                  },
+                  "unsignedTransaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAgOnzm7qLJZMEMA8Q5FtkgZ46oKNnEDspeTrwpOMO2JrZ8Ugr6/spZsg1ZOSFfQ+X2IY9ueE3h9Z4dkit+GF8XDZRyFdLOyOxwoF93gYoEjHBQV4w4ZwQ/grls2WQ9vzC1KJQlPzF1XJYbOkw7hw43Tt8PFv+Vc14ADLKtggLz+HAC4j5ybnMImMxfECKtgueSUxJBn3KySshffvd86A+rSJeBHbvKKP9C2IoQXGMlWoYQjVt8/hGSHn/BZLZtU4ZP6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQlgDKUk97G31syxw5c6oDMNGQPaYBzJtd7jxmK0ytFJMr5F6jrt0x3QIMCaDJs9VtZUhYflCepIXVcy3rBPMods1syAx7ALJMIQIDhDP0iqD8qO5+gZAzwP4funKN/1DIyXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZ2mNoH3KGvMgGcZ4sK1CiAVckO/yWaLEVILxThD7c2wjbPLYBdu5tnNLj5Q7/SG5QSvPIdbVI7ser7ISz3xKVJ5xrKkM5EbO+wD2Iw79MPY/+gWLuocLyy8ZfKY6s10IgAwsGAAIADQYHAQELBgAEAAkGBwEBCA0MAQIEBQMNCQAHBwoIGFLc+r0DVWstAAAAAAAAAAAXywAAAAAAAA==",
+                  "lastValidBlockHeight": "522716840",
+                  "signers": [
+                    "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
+                  ]
                 }
               }
             }
@@ -630,6 +1035,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -638,10 +1064,20 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Claim"
+              },
+              "example": {
+                "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                "role": "builder",
+                "source": "dbc",
+                "wallet": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Fees"
+        ],
+        "description": "Use the beneficiary wallet and source. DAMM requires migration. Parent treasury claims include a burn of half the gross payout rounded down. Empty claims return 422."
       }
     },
     "/v1/metadata": {
@@ -653,6 +1089,15 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MetadataInput"
+              },
+              "example": {
+                "name": "Paper Kite",
+                "symbol": "KITE",
+                "description": "",
+                "image": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAYklEQVR4nOzQAQ0AAAwCoO/9Q9tDIQJ/4wQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgICCgAwAkXAAgflLnLMAAAAASUVORK5CYII=",
+                "website": "",
+                "twitter": "",
+                "telegram": ""
               }
             }
           }
@@ -664,6 +1109,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MetadataResult"
+                },
+                "example": {
+                  "image": "ipfs://bafkreib65orgf2r5t43hpeqr6t5ubavrwo2ecolvkjwr47hcthv2mpb66i",
+                  "localOnly": true,
+                  "uri": "ipfs://bafkreigkyrt4el6d5qehme6grn4ubrc4yzq6p53cdqeyz4v3qbieypnnqe"
                 }
               }
             }
@@ -679,8 +1129,34 @@
           },
           "503": {
             "description": "Storage unavailable"
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "summary": "Store artwork and metadata",
+        "description": "Send a square JPEG or PNG in base64. The JSON body must fit in 2 MiB. A localOnly URI is not pinned to IPFS."
       }
     },
     "/v1/assets/{cid}": {
@@ -694,7 +1170,8 @@
             "schema": {
               "type": "string",
               "pattern": "^bafkrei[a-z2-7]{52}$"
-            }
+            },
+            "example": "bafkreigkyrt4el6d5qehme6grn4ubrc4yzq6p53cdqeyz4v3qbieypnnqe"
           }
         ],
         "responses": {
@@ -705,6 +1182,12 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                },
+                "example": {
+                  "name": "Paper Kite",
+                  "symbol": "KITE",
+                  "description": "",
+                  "image": "ipfs://bafkreib65orgf2r5t43hpeqr6t5ubavrwo2ecolvkjwr47hcthv2mpb66i"
                 }
               }
             }
@@ -712,13 +1195,18 @@
           "404": {
             "description": "Asset unavailable"
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "summary": "Read a stored asset",
+        "description": "Pass the CID from the metadata response. The result is JSON or JPEG."
       }
     },
     "/v1/launch/list": {
       "post": {
         "operationId": "listParent",
-        "summary": "Persist a verified parent market. Pass the launch keys and quoteMint.",
+        "summary": "List a verified market",
         "responses": {
           "200": {
             "description": "Idempotent listing",
@@ -734,6 +1222,9 @@
                       "$ref": "#/components/schemas/PublicKey"
                     }
                   }
+                },
+                "example": {
+                  "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr"
                 }
               }
             }
@@ -757,6 +1248,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -767,21 +1279,25 @@
                 "$ref": "#/components/schemas/Launch"
               },
               "example": {
-                "artist": "6QG9S4ZMp65w4LvgehH4eKCvyDGBWQYRzm4k5prUe8ag",
                 "builder": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
-                "config": "FYNagJ7cWyajSinUtvL9Y97k4yFPUPwbG4DBN87G4MYG",
-                "migration": "42oQKDiVyUHEaERbTfGPkoMTM5oFahhKzUukMrWK8zpfGZV8RaBEPDMTwCs6q2qFGrijpDGcgwYFywvSLQfr43UR",
-                "mint": "AUp3umzCoMauG7PxM6WpATobCBzvFH3aaj2T9SD8zHz5"
+                "artist": "DjYdSSekAf3JXmCQTmZrQHZZV1aWCRzQo8LX9uhEN58h",
+                "config": "5jQ5eyswxX53FGszifokXuo8oWyvq9CAqnV8osaph1nF",
+                "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Launch"
+        ],
+        "description": "After pool finality register a parent pair in the local journal. Repeating the same listing is safe."
       }
     },
     "/v1/history/{mint}": {
       "get": {
         "operationId": "recentTrades",
-        "summary": "Finalized net swaps from at most twelve recent signatures per venue",
+        "summary": "Read finalized trades",
         "parameters": [
           {
             "name": "mint",
@@ -789,7 +1305,18 @@
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/PublicKey"
-            }
+            },
+            "example": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr"
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Bypass cached results older than three seconds."
           }
         ],
         "responses": {
@@ -799,6 +1326,34 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/History"
+                },
+                "example": {
+                  "fills": [
+                    {
+                      "estimatedMarketCap": "41.3141924780914437",
+                      "payer": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                      "venue": "dbc",
+                      "signature": "5usamyBtpLTpETMuZCWHBs8Tf31iysDQUvwWmVrfvSQFpnY4fV9nBA7gUK7pUNaXZCibCMvdNkZiAS6PVzoFoXpa",
+                      "at": 1797851087,
+                      "side": "sell",
+                      "price": "0.0051263881119173",
+                      "quote": "2.208256",
+                      "base": "430.762547"
+                    },
+                    {
+                      "estimatedMarketCap": "44.3451796435164664",
+                      "payer": "BiYtEZCSyZLHPj1eK2zrx5xd8AHfQoxwkQxz15ZRtMZQ",
+                      "venue": "dbc",
+                      "signature": "3RkEUw3LsCwzxWUSWo9pRCsWGBWgo34382zh5o2e4xUHTpGyoXrRf2o4hiPH2aAsZno8maH8CowLA36JZHAcRmo",
+                      "at": 1797851077,
+                      "side": "buy",
+                      "price": "0.0052232953267736",
+                      "quote": "3.000000",
+                      "base": "574.350063"
+                    }
+                  ],
+                  "complete24h": true,
+                  "asOf": 1797914423
                 }
               }
             }
@@ -823,7 +1378,120 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Markets"
+        ],
+        "description": "Scans up to 12 recent signatures per venue. Use complete24h before calculating daily volume."
+      }
+    },
+    "/v1/quote/preview": {
+      "post": {
+        "operationId": "quotePreview",
+        "summary": "Estimate a DBC order",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuote"
+                },
+                "example": {
+                  "expiresAt": "2026-12-22T04:41:12.176482Z",
+                  "quote": {
+                    "amountIn": "1000000",
+                    "amountOut": "191626742",
+                    "distributableFeeUnits": "8000",
+                    "minimumAmountOut": "190668608",
+                    "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                    "mode": "exactIn",
+                    "network": "devnet",
+                    "pool": "2P4nZk8FpadKtKmm8vLvM8GG8jByNgyiVxxiRuv34jyN",
+                    "priceImpactBps": 119,
+                    "protocolFeeUnits": "2000",
+                    "quoteMint": "4R5fUdm2hiVJWEtdDBaeUDoC28bbqRHQFcrbkGBEkDNE",
+                    "requestedAmount": "1000000",
+                    "side": "buy",
+                    "slot": "535746443",
+                    "venue": "dbc"
+                  },
+                  "quotedAt": "2026-12-22T04:41:02.176482Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or oversized JSON or unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation, verification or simulation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request capacity reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "request capacity reached"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service or upstream unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicOrder"
+              },
+              "example": {
+                "amount": "1000000",
+                "mint": "FkoymzFxBRv9mX2pPwL3HpGe4639mQG9i9qqspWGkwgr",
+                "side": "buy"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Trading"
+        ],
+        "description": "No wallet, rent, affordability check or network costs. Cannot be used to build. Graduated pools return 422 and require a wallet quote. Use positive decimal strings in raw units. exactIn spends the input, exactOut requests the output and partialFill caps the input. Slippage defaults to 50 bps. Compare requestedAmount with the original order."
       }
     }
   },
@@ -1649,6 +2317,17 @@
           "burnUnits": {
             "type": "string",
             "description": "Amount burned from gross amountOut in the same treasury transaction."
+          },
+          "requestedAmount": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "priceImpactBps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Absolute difference between the execution price including fees and pre-trade spot, in whole basis points. Missing or null means unavailable."
           }
         },
         "required": [
@@ -1694,12 +2373,17 @@
           },
           "quote": {
             "$ref": "#/components/schemas/Preview"
+          },
+          "quotedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
           "quoteId",
           "expiresAt",
-          "quote"
+          "quote",
+          "quotedAt"
         ]
       },
       "Deployment": {
@@ -1948,6 +2632,186 @@
           "asOf"
         ],
         "additionalProperties": false
+      },
+      "PublicOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "description": "Positive base units, at most 18446744073709551615."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "exactIn",
+              "exactOut",
+              "partialFill"
+            ],
+            "default": "exactIn"
+          },
+          "budget": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "description": "Positive base units, at most 18446744073709551615."
+          },
+          "slippageBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 50
+          },
+          "migration": {
+            "type": "string",
+            "description": "Finalized migration signature for DAMM. Omit or leave empty on DBC."
+          }
+        },
+        "required": [
+          "mint",
+          "side",
+          "amount"
+        ]
+      },
+      "Estimate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "devnet"
+            ]
+          },
+          "venue": {
+            "const": "dbc"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "mint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "side": {
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "amountIn": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "amountOut": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "distributableFeeLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "protocolFeeLamports": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "exactIn",
+              "exactOut",
+              "partialFill"
+            ]
+          },
+          "minimumAmountOut": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "maximumAmountIn": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "quoteMint": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "distributableFeeUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "protocolFeeUnits": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Raw parent token units, six decimals."
+          },
+          "requestedAmount": {
+            "$ref": "#/components/schemas/Units"
+          },
+          "priceImpactBps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Absolute difference between the execution price including fees and pre-trade spot, in whole basis points. Missing or null means unavailable."
+          }
+        },
+        "required": [
+          "network",
+          "venue",
+          "pool",
+          "mint",
+          "side",
+          "amountIn",
+          "amountOut",
+          "slot",
+          "quoteMint",
+          "requestedAmount",
+          "mode",
+          "priceImpactBps"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "distributableFeeLamports",
+              "protocolFeeLamports"
+            ]
+          },
+          {
+            "required": [
+              "distributableFeeUnits",
+              "protocolFeeUnits"
+            ]
+          }
+        ]
+      },
+      "PublicQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Estimate"
+          },
+          "quotedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "quote",
+          "quotedAt"
+        ]
       }
     }
   }

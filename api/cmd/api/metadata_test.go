@@ -30,8 +30,14 @@ func TestMetadata(t *testing.T) {
 			if w.Code != status {
 				t.Fatalf("status %d: %s", w.Code, w.Body)
 			}
-			var result struct{ URI string }
+			var result struct {
+				URI       string
+				LocalOnly *bool
+			}
 			json.Unmarshal(w.Body.Bytes(), &result)
+			if status == 200 && (result.LocalOnly == nil || *result.LocalOnly != (origin == "")) {
+				t.Fatal("localOnly mismatch")
+			}
 			return result.URI
 		}
 		uri := upload(200)
@@ -65,5 +71,20 @@ func TestMetadata(t *testing.T) {
 		draft.Website = ""
 		draft.Image = []byte("invalid")
 		upload(422)
+	}
+}
+
+func TestMetadataExample(t *testing.T) {
+	mux := http.NewServeMux()
+	metadataRoutes(mux, t.TempDir(), "")
+	var picture bytes.Buffer
+	require(t, png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 64, 64))))
+	var response struct{ URI string }
+	exercise(t, mux, "/v1/metadata", tokenInput{Name: "Paper Kite", Symbol: "KITE", Image: picture.Bytes()}, 200, &response)
+	w := httptest.NewRecorder()
+	path := "/v1/assets/" + strings.TrimPrefix(response.URI, "ipfs://")
+	mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+	if w.Code != 200 || !json.Valid(w.Body.Bytes()) {
+		t.Fatal("asset missing")
 	}
 }

@@ -3,14 +3,16 @@ package launch
 import (
 	"context"
 	"errors"
-	"github.com/MeteoraAg/dbc-go/common"
-	"github.com/MeteoraAg/dbc-go/helpers"
-	"github.com/gagliardetto/solana-go"
-	"github.com/gagliardetto/solana-go/rpc"
 	"math/big"
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/MeteoraAg/dbc-go/common"
+	"github.com/MeteoraAg/dbc-go/helpers"
+	"github.com/gagliardetto/solana-go"
+	"github.com/gagliardetto/solana-go/rpc"
+	"github.com/vrajdesai78/canon/api/internal/flight"
 )
 
 // Fill is a finalized net swap across one pool's classic SPL vaults.
@@ -68,30 +70,42 @@ func vaultChange(meta *rpc.TransactionMeta, keys solana.PublicKeySlice, vault, m
 // A finalized signature is immutable. Keep a small cache across polling intervals.
 type receiptCache struct {
 	sync.Mutex
+	group   flight.Group[solana.Signature, *rpc.GetTransactionResult]
 	entries map[solana.Signature]*rpc.GetTransactionResult
 }
 
 func (s *Service) readReceipt(ctx context.Context, sig solana.Signature) (*rpc.GetTransactionResult, error) {
-	c := &s.history
-	c.Lock()
-	defer c.Unlock()
-	if v := c.entries[sig]; v != nil {
+	return s.history.read(ctx, sig, func(ctx context.Context) (*rpc.GetTransactionResult, error) {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(490 * time.Millisecond):
+		}
+		version := uint64(0)
+		return s.RPC.GetTransaction(ctx, sig, &rpc.GetTransactionOpts{Commitment: rpc.CommitmentFinalized, Encoding: solana.EncodingBase64, MaxSupportedTransactionVersion: &version})
+	})
+}
+
+func (c *receiptCache) read(ctx context.Context, sig solana.Signature, fetch func(context.Context) (*rpc.GetTransactionResult, error)) (*rpc.GetTransactionResult, error) {
+	lookup := func() *rpc.GetTransactionResult { c.Lock(); defer c.Unlock(); return c.entries[sig] }
+	if v := lookup(); v != nil {
 		return v, nil
 	}
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-time.After(490 * time.Millisecond):
-	}
-	version := uint64(0)
-	v, e := s.RPC.GetTransaction(ctx, sig, &rpc.GetTransactionOpts{Commitment: rpc.CommitmentFinalized, Encoding: solana.EncodingBase64, MaxSupportedTransactionVersion: &version})
-	if e == nil && v != nil {
-		if c.entries == nil || len(c.entries) >= 256 {
-			c.entries = make(map[solana.Signature]*rpc.GetTransactionResult)
+	return c.group.Do(ctx, sig, func(ctx context.Context) (*rpc.GetTransactionResult, error) {
+		if v := lookup(); v != nil {
+			return v, nil
 		}
-		c.entries[sig] = v
-	}
-	return v, e
+		v, e := fetch(ctx)
+		if e == nil && v != nil && ctx.Err() == nil {
+			c.Lock()
+			defer c.Unlock()
+			if c.entries == nil || len(c.entries) >= 256 {
+				c.entries = make(map[solana.Signature]*rpc.GetTransactionResult)
+			}
+			c.entries[sig] = v
+		}
+		return v, e
+	})
 }
 
 // Recent returns up to twelve signatures per venue, newest venue first.

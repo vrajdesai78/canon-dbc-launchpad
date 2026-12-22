@@ -1,0 +1,107 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/vrajdesai78/canon/api/internal/flight"
+	"github.com/vrajdesai78/canon/api/internal/launch"
+)
+
+type inspectFunc func(context.Context, launch.Market) (any, error)
+type marketRead struct {
+	result any
+	until  time.Time
+}
+
+func catalog(markets func() ([]launch.Market, error), inspect inspectFunc) http.HandlerFunc {
+	var mu sync.Mutex
+	reads := map[launch.Market]marketRead{}
+	var group flight.Group[launch.Market, any]
+	cached := func(m launch.Market) (any, bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		v, ok := reads[m]
+		return v.result, ok && time.Now().Before(v.until)
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		rows, err := markets()
+		if err != nil {
+			reply(w, 500, map[string]string{"error": "catalog is unreadable"})
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
+		defer cancel()
+		type item struct {
+			i int
+			v any
+		}
+		results := make(chan item, len(rows))
+		values := make([]any, len(rows))
+		ready := false
+		pending := 0
+		for i, m := range rows {
+			if v, ok := cached(m); ok {
+				ready = true
+				values[i] = v
+				continue
+			}
+			pending++
+			go func() {
+				v, err := group.Do(ctx, m, func(ctx context.Context) (any, error) {
+					if v, ok := cached(m); ok {
+						return v, nil
+					}
+					v, e := inspect(ctx, m)
+					if e != nil {
+						select {
+						case <-ctx.Done():
+							return nil, ctx.Err()
+						case <-time.After(250 * time.Millisecond):
+						}
+						v, e = inspect(ctx, m)
+					}
+					if e == nil && ctx.Err() == nil {
+						mu.Lock()
+						reads[m] = marketRead{v, time.Now().Add(25 * time.Second)}
+						mu.Unlock()
+					}
+					return v, e
+				})
+				if err != nil {
+					v = nil
+				}
+				results <- item{i, v}
+			}()
+		}
+		// Bound the wait for a partial response once usable results exist.
+		var grace <-chan time.Time
+		for pending > 0 {
+			if grace == nil && ready {
+				grace = time.After(3 * time.Second)
+			}
+			select {
+			case it := <-results:
+				ready = ready || it.v != nil
+				values[it.i] = it.v
+				pending--
+			case <-ctx.Done():
+				pending = 0
+			case <-grace:
+				pending = 0
+			}
+		}
+		projects := []any{}
+		unread := []map[string]string{}
+		for i, v := range values {
+			if v != nil {
+				projects = append(projects, v)
+			} else {
+				unread = append(unread, map[string]string{"mint": rows[i].Mint.String(), "error": "market unavailable"})
+			}
+		}
+		reply(w, 200, map[string]any{"network": "devnet", "projects": projects, "unread": unread})
+	}
+}

@@ -52,6 +52,9 @@ func validLink(s string) bool {
 }
 
 func metadataRoutes(mux *http.ServeMux, dir, origin string) {
+	metadataWithLimit(mux, dir, origin, 4096)
+}
+func metadataWithLimit(mux *http.ServeMux, dir, origin string, limit int) {
 	var lock sync.Mutex
 	prefix := "ipfs://"
 	if origin != "" {
@@ -80,6 +83,13 @@ func metadataRoutes(mux *http.ServeMux, dir, origin string) {
 	})
 	mux.HandleFunc("POST /v1/metadata", func(w http.ResponseWriter, r *http.Request) {
 		fail := func(code int, msg string) { reply(w, code, map[string]string{"error": msg}) }
+		lock.Lock()
+		existing, readErr := os.ReadDir(dir)
+		lock.Unlock()
+		if (readErr != nil && !os.IsNotExist(readErr)) || len(existing) >= limit {
+			fail(503, "Artwork storage unavailable or full.")
+			return
+		}
 		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			fail(415, "Send a JSON request.")
 			return
@@ -138,7 +148,13 @@ func metadataRoutes(mux *http.ServeMux, dir, origin string) {
 			return
 		}
 		files, err := os.ReadDir(dir)
-		if err != nil || len(files) >= 4096 {
+		count := len(files)
+		for _, key := range []string{photoID, id} {
+			if _, e := os.Stat(filepath.Join(dir, key)); os.IsNotExist(e) {
+				count++
+			}
+		}
+		if err != nil || count > limit {
 			fail(503, "Artwork storage unavailable or full.")
 			return
 		}
